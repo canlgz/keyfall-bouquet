@@ -1,0 +1,2085 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>鍵落成花</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* 版面：整個畫面是一張字元畫布，花束在正中央；資訊只放在上下兩條極細的邊列。單一深色主題（終端機世界）。 */
+:root{
+  --bg:#06040a;
+  --fg:#ece4f5;
+  --dim:#8f84a0;
+  --accent:#ff86dc;
+  --line:#2b2236;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK TC",monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--mono);overflow:hidden}
+#stage{position:relative;height:100%;overflow:hidden;cursor:text}
+#view{touch-action:none;position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{
+  position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px));
+  padding-block:12px;font-size:12px;letter-spacing:.04em;pointer-events:none;
+}
+.bar.top{top:0}
+.bar.bottom{bottom:0}
+.brand{font-weight:700;font-size:13px;letter-spacing:.3em}
+.stats{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-variant-numeric:tabular-nums}
+.stats b{color:var(--fg);font-weight:700}
+button{
+  pointer-events:auto;font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);
+  padding:6px 12px;border-radius:2px;cursor:pointer;letter-spacing:.1em;
+}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#hint{
+  position:absolute;left:0;right:0;bottom:56px;text-align:center;font-size:13px;color:var(--fg);letter-spacing:.12em;
+  padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px));
+  pointer-events:none;transition:opacity .8s;text-wrap:balance;
+}
+#hint.off{opacity:0}
+#hint i{font-style:normal;color:var(--accent);animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#hint i{animation:none}}
+#kb{position:absolute;left:50%;top:40%;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;background:transparent;color:transparent;caret-color:transparent}
+*{box-sizing:border-box}
+.bar{z-index:1}
+.bar.top{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.bar.bottom{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.actions,.dialog-head,.choice{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.actions button{background:var(--bg)}
+#more{display:none}
+#secondary{display:contents}
+#hint small{display:block;color:var(--dim);margin-top:6px;letter-spacing:.06em}
+#hint{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+#toast{position:absolute;top:19%;width:100%;text-align:center;font-size:12px;color:var(--fg);pointer-events:none}
+#energy{width:clamp(54px,16vw,126px);height:3px;appearance:none;border:none;border-radius:2px;overflow:hidden;background:var(--line);color:var(--accent)}
+#energy::-webkit-progress-bar{background:var(--line)}
+#energy::-webkit-progress-value{background:var(--accent)}
+#energy::-moz-progress-bar{background:var(--accent)}
+dialog{width:min(560px,calc(100% - 2 * (16px + max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))));max-height:80dvh;overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:18px}
+dialog::backdrop{background:rgb(0 0 0 / .74)}
+.dialog-head{justify-content:space-between;margin-bottom:16px}
+dialog h2{font-size:16px;letter-spacing:.18em;margin:0}
+#entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:14px}
+figure{margin:0;min-width:0}
+figure img{width:100%;height:110px;object-fit:contain;background:black;border-radius:3px}
+figcaption,dialog p{color:var(--dim);font-size:13px;line-height:1.6}
+figure button{margin:4px 4px 0 0}
+#preview img,#preview video{display:block;width:100%;max-height:52dvh;object-fit:contain;margin-top:14px}
+[hidden]{display:none!important}
+@media(max-width:620px){
+  .brand{letter-spacing:.17em}.bar{gap:6px}.stats{gap:10px}
+  .actions{position:relative;gap:4px}
+  button{min-width:40px;min-height:40px}
+  .actions button{padding:7px 9px;letter-spacing:0}
+  #more{display:block;font-size:18px;line-height:1}
+  #secondary{display:none}
+  #more[aria-expanded="true"] + #secondary{position:absolute;top:calc(100% + 4px);right:0;display:grid;
+    min-width:7em;padding:4px;gap:2px;background:var(--bg);border:1px solid var(--line);pointer-events:auto}
+}
+@media(prefers-reduced-motion:reduce){#hint{transition:none}}
+</style>
+
+<div id="stage">
+  <canvas id="view" aria-label="會隨按鍵綻放的旋轉字元花束"></canvas>
+  <input id="kb" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="輸入文字滋養花束">
+  <div class="bar top">
+    <span class="brand">鍵落成花</span>
+    <div class="actions">
+      <button id="sound" aria-pressed="true">聲音開</button><button id="keyboard">鍵盤</button>
+      <button id="more" aria-label="更多操作" aria-controls="secondary" aria-expanded="false">⋯</button>
+      <div id="secondary">
+        <button id="save">收藏</button><button id="garden">花園</button><button id="export">匯出</button>
+        <button id="reset">重新播種</button>
+      </div>
+    </div>
+  </div>
+  <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small>打下去的字不會被留下，只會變成花。</small></div>
+  <div id="toast" role="status"></div>
+  <div class="bar bottom">
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span></div>
+    <progress id="energy" aria-label="綻放能量" max="1" value="0"></progress>
+  </div>
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <div class="dialog-head"><h2 id="panelTitle">花園</h2><button id="close" autofocus>關閉</button></div>
+    <div id="entries"></div>
+    <div id="exports" hidden>
+      <div class="choice"><button id="png">匯出圖片</button><button id="clip" hidden>錄製五秒短片</button></div>
+      <div id="preview"></div><p id="exportStatus" role="status"></p>
+    </div>
+  </dialog>
+</div>
+
+<script>
+(() => {
+  const el = (id) => document.getElementById(id);
+  const panel = el('panel');
+  const STEPS = 11,
+    STEP_TIME = 0.6,
+    TRAVEL = 0.78,
+    PEAK_INPUTS = 256,
+    PEAK_COOLDOWN = 12,
+    MEMORY = 24;
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const TAU = Math.PI * 2;
+  const RAMP = " .'`^,:;~+!i?/|()rcvunxzjftLCJUYXZO0Qoahkbdpqwm*WMB8&%$#@";
+  const BLACK = 0.06,
+    EDGE = 1.62,
+    MAXF = 38,
+    SS = 2;
+  const MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.18 : 1;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const stage = document.getElementById('stage'),
+    cv = document.getElementById('view');
+  const ctx = cv.getContext('2d', { alpha: false });
+  const kb = document.getElementById('kb');
+  const FONT = getComputedStyle(document.documentElement).getPropertyValue('--mono');
+  const GLYPHS = RAMP + '-\\';
+  const VERTICAL = GLYPHS.indexOf('|'),
+    SLASH = GLYPHS.indexOf('/');
+  const DASH = GLYPHS.indexOf('-'),
+    BACKSLASH = GLYPHS.indexOf('\\');
+  const CURVE = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) CURVE[i] = Math.round(255 * Math.min(1, 1.055 * Math.pow(i / 255, 0.78)));
+
+  let W, H, dpr, cw, ch, cols, rows, ar, px, py, stride, sceneWidth, sceneHeight;
+  let samples, depth, lum, ink, output, bitmap, masks, fallFont;
+  let owner, cellGlyph, rampCoverage, sortedCoverage, glyphContext, tileContext, tileOwner, tileTone, tileCols;
+  const LETTER_SHADOW = 0.24, LARGE_FACE_LIGHT = 0.56;
+  const TILE_W = 3,
+    TILE_H = 2;
+  const glyphCache = new Map();
+  function cacheGlyphs() {
+    const atlas = document.createElement('canvas');
+    atlas.width = GLYPHS.length * px;
+    atlas.height = py;
+    const a = atlas.getContext('2d', { willReadFrequently: true });
+    a.font = `700 ${Math.min(px / 0.6, py * 1.04)}px ${FONT}`;
+    a.textAlign = 'center';
+    a.textBaseline = 'alphabetic';
+    a.fillStyle = '#fff';
+    const metrics = a.measureText('M');
+    const baseline = Math.round((py + metrics.actualBoundingBoxAscent) / 2);
+    for (let g = 0; g < GLYPHS.length; g++) a.fillText(GLYPHS[g], (g + 0.5) * px, baseline);
+    const rgba = a.getImageData(0, 0, atlas.width, py).data;
+    masks = new Uint8Array(GLYPHS.length * px * py);
+    for (let g = 0; g < GLYPHS.length; g++) {
+      for (let y = 0; y < py; y++)
+        for (let x = 0; x < px; x++) {
+          const coverage = rgba[(y * atlas.width + g * px + x) * 4 + 3] / 255;
+          masks[(g * py + y) * px + x] = Math.round(255 * coverage ** 0.68);
+        }
+    }
+    rampCoverage = Array.from(GLYPHS, (_, i) => {
+      const start = i * px * py;
+      let sum = 0;
+      for (let j = start; j < start + px * py; j++) sum += masks[j];
+      return sum / (255 * px * py);
+    });
+    sortedCoverage = rampCoverage.slice(0, RAMP.length).sort((a, b) => a - b);
+    glyphCache.clear();
+    function makeCell(w, h) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      return canvas.getContext('2d', { willReadFrequently: true });
+    }
+    glyphContext = makeCell(px, py);
+    tileContext = makeCell(px * TILE_W, py * TILE_H);
+    for (const f of flowers || []) f.dirty = true;
+  }
+  // Each mask is a single cell, even for a full-width or joined glyph.
+  function glyphInk(c, large, light) {
+    const key = (large ? 'L' : 'S') + (light ? '4' : '7') + c;
+    if (glyphCache.has(key)) return glyphCache.get(key);
+    const a = large ? tileContext : glyphContext;
+    const w = a.canvas.width,
+      h = a.canvas.height;
+    a.setTransform(1, 0, 0, 1, 0, 0);
+    a.clearRect(0, 0, w, h);
+    a.font = `${light ? 400 : 700} ${h * 1.1}px ${FONT}`;
+    a.textBaseline = 'alphabetic';
+    a.textAlign = 'left';
+    const m = a.measureText(c);
+    const width = m.actualBoundingBoxLeft + m.actualBoundingBoxRight || m.width || 1;
+    const height = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent || h;
+    const scale = light ? 0.82 : 1;
+    const sy = Math.min(1, h / height) * scale;
+    const sx = Math.min(sy, w * scale / width);
+    a.setTransform(sx, 0, 0, sy, (w - width * sx) / 2, (h - height * sy) / 2);
+    a.fillStyle = '#fff';
+    a.fillText(c, m.actualBoundingBoxLeft || 0, m.actualBoundingBoxAscent || 0);
+    const rgba = a.getImageData(0, 0, w, h).data;
+    const mask = new Uint8Array(w * h);
+    let sum = 0;
+    for (let i = 0; i < mask.length; i++) sum += mask[i] = Math.round(255 * (rgba[i * 4 + 3] / 255) ** 0.68);
+    const item = { mask, coverage: sum / (255 * mask.length) };
+    if (glyphCache.size >= 384) glyphCache.delete(glyphCache.keys().next().value);
+    glyphCache.set(key, item);
+    return item;
+  }
+  function toneTable(chars, large) {
+    const tones = [];
+    for (const light of [true, false]) {
+      const inks = chars.map((c) => glyphInk(c, large, light)).filter((g) => g.coverage > 0);
+      const split = large ? 48 : 34;
+      for (let i = light ? 0 : split; inks.length && i < (light ? split : 64); i++) {
+        const goal = sortedCoverage[Math.round((i * (RAMP.length - 1)) / 63)];
+        tones[i] = inks.reduce((a, b) => Math.abs(a.coverage - goal) <= Math.abs(b.coverage - goal) ? a : b);
+      }
+    }
+    return tones;
+  }
+  function mapTones(f) {
+    const chars = [...new Set(f.chars)];
+    f.tones = toneTable(chars, false);
+    f.large = toneTable(chars, true);
+    f.dirty = false;
+  }
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    W = Math.max(1, r.width);
+    H = Math.max(1, r.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1800000 / (W * H)));
+    px = Math.max(3, Math.round(Math.max(3.2, W / 365) * dpr));
+    py = Math.round(px * 1.56);
+    cw = px / dpr;
+    ch = py / dpr;
+    ar = px / py;
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    cols = Math.ceil(cv.width / px);
+    rows = Math.ceil(cv.height / py);
+    sceneWidth = SS * cols;
+    sceneHeight = SS * rows;
+    samples = new Uint32Array(sceneWidth * sceneHeight);
+    depth = new Float32Array(samples.length);
+    lum = new Float32Array(cols * rows);
+    ink = new Uint32Array(lum.length);
+    owner = new Uint8Array(lum.length);
+    cellGlyph = new Uint8Array(lum.length);
+    tileCols = Math.ceil(cols / TILE_W);
+    tileOwner = new Uint8Array(tileCols * Math.ceil(rows / TILE_H));
+    tileTone = new Uint8Array(tileOwner.length);
+    stride = cols * px;
+    bitmap = ctx.createImageData(stride, rows * py);
+    output = new Uint32Array(bitmap.data.buffer);
+    cacheGlyphs();
+    fallFont = `700 ${Math.max(12, cw * 2.3)}px ${FONT}`;
+  }
+  // ---------- 字符 → 花的性格 ----------
+  const letterHue = [
+    348, 12, 280, 327, 39, 8, 358, 304, 27, 260, 43, 344, 286, 22, 336, 267, 47, 354, 318, 15, 291, 245, 35, 340,
+    54, 271
+  ];
+  function classify(c) {
+    const code = c.codePointAt(0);
+    const low = c.toLowerCase();
+    if (low >= 'a' && low <= 'z' && low.length === 1) {
+      const up = c !== low;
+      return {
+        hue: letterHue[low.charCodeAt(0) - 97],
+        sat: up ? 94 : 84,
+        kind: 'aeiou'.includes(low) ? 'peony' : 'rose',
+        big: up ? 1.28 : 1
+      };
+    }
+    if (c.length === 1 && code >= 48 && code <= 57)
+      return { hue: 26 + +c * 5, sat: 100, kind: 'star', big: 1 + +c * 0.03 };
+    if (c === ' ') return { hue: 125, sat: 80, kind: 'spray', big: 1 };
+    if (code < 128) return { hue: 175 + ((code * 23) % 70), sat: 55, kind: 'spray', big: 1 };
+    if (code >= 0x2e80) return { hue: (code * 47) % 360, sat: 100, kind: 'peony', big: 1.3 };
+    return { hue: (code * 61) % 360, sat: 95, kind: 'rose', big: 1.1 };
+  }
+  const lerpHue = (a, b, t) => {
+    const d = ((b - a + 540) % 360) - 180;
+    return (a + d * t + 360) % 360;
+  };
+
+  // Indexed patches are built once. Each vertex stores position, normal and pigment tone.
+  const mesh = () => ({ vertices: [], indices: [], materials: [] });
+  const vec = (x, y, z) => [x, y, z];
+  function normal(x, y, z) {
+    const length = Math.hypot(x, y, z) || 1;
+    return [x / length, y / length, z / length];
+  }
+  const cross = (a, b) => normal(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
+  function patch(m, mat, nu, nv, surface) {
+    const base = m.vertices.length / 7;
+    for (let j = 0; j <= nv; j++)
+      for (let i = 0; i <= nu; i++) {
+        const u = i / nu,
+          v = j / nv,
+          p = surface(u, v);
+        const a = surface(u + 0.001, v),
+          b = surface(u, v + 0.001);
+        const n = cross(vec(a[0] - p[0], a[1] - p[1], a[2] - p[2]), vec(b[0] - p[0], b[1] - p[1], b[2] - p[2]));
+        m.vertices.push(p[0], p[1], p[2], ...n, p[3] ?? 0.65);
+        if (i && j) {
+          const k = base + j * (nu + 1) + i;
+          m.indices.push(k - nu - 2, k - nu - 1, k, k - nu - 2, k, k - 1);
+          m.materials.push(mat, mat);
+        }
+      }
+  }
+  function solid(m, mat, x, y, z, rx, ry, rz, tone = 0.8) {
+    patch(m, mat, m.compact ? 4 : 6, m.compact ? 2 : 3, (u, v) => {
+      const a = u * TAU,
+        b = (v - 0.5) * Math.PI,
+        r = Math.cos(b);
+      return [x + rx * r * Math.cos(a), y + ry * Math.sin(b), z + rz * r * Math.sin(a), tone];
+    });
+  }
+  function stalk(m, a, b, radius, mat) {
+    const axis = normal(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const p = cross(axis, Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]),
+      q = cross(axis, p);
+    patch(m, mat, 5, 1, (u, v) => {
+      const c = radius * Math.cos(TAU * u),
+        s = radius * Math.sin(TAU * u);
+      return [
+        a[0] + (b[0] - a[0]) * v + p[0] * c + q[0] * s,
+        a[1] + (b[1] - a[1]) * v + p[1] * c + q[1] * s,
+        a[2] + (b[2] - a[2]) * v + p[2] * c + q[2] * s,
+        0.76
+      ];
+    });
+  }
+  function finish(m) {
+    m.vertices = Float32Array.from(m.vertices);
+    m.indices = Uint16Array.from(m.indices);
+    m.materials = Uint8Array.from(m.materials);
+    m.screen = new Float32Array((m.vertices.length / 7) * 4);
+    return m;
+  }
+
+  const PETAL = 0,
+    GOLD = 1,
+    HEART = 2,
+    LEAF = 3,
+    VEIN = 4,
+    STEM = 5,
+    PAPER = 6,
+    FOLD = 7,
+    SILK = 8,
+    PEARL = 9,
+    LETTER_PETAL = 10;
+  function flowerModel(kind, compact = false) {
+    const m = mesh();
+    m.compact = compact;
+    m.layers = [];
+    // Local z points out of the cup. The broad edge rolls back over the darker throat.
+    function whorl(count, reach, breadth, base, offset, spiral, serration) {
+      m.layers.push({ start: m.vertices.length, reach });
+      for (let k = 0; k < count; k++) {
+        const angle = offset + (k * TAU) / count,
+          length = reach * (0.97 + 0.04 * Math.sin(k * 17 + offset));
+        const face = m.layers.length % 2 ? LETTER_PETAL + k % 4 : PETAL;
+        patch(m, face, compact ? 3 : 5, compact ? 3 : 4, (u, v) => {
+          const side = v * 2 - 1,
+            mid = 1 - side * side;
+          const scallop = Math.cos(side * Math.PI * 2) * serration;
+          const tip = kind === 'star' ? 0.3 + 0.7 * mid : 0.75 + 0.25 * mid + scallop;
+          const radius = length * (0.12 + 0.88 * u) * tip;
+          const width = 0.22 + 0.82 * Math.sin(Math.PI * (0.045 + 0.8 * u));
+          const a = angle + side * breadth * width + spiral * (u - 0.24);
+          const curl = Math.sin(u * Math.PI * 0.87);
+          const height =
+            base + length * (0.39 * curl + 0.08 * u + 0.21 * side * side * u + 0.065 * Math.sin(3 * a) * u);
+          // A dark pinched base, one shadowed side and a pale curled lip.
+          const seam = Math.abs(side) ** 3;
+          const tone = 0.15 + 0.48 * u + 0.39 * mid * curl + 0.33 * u ** 5 - 0.2 * seam - 0.11 * side;
+          return [radius * Math.cos(a), radius * Math.sin(a), height, tone];
+        });
+      }
+    }
+    if (kind === 'spray') {
+      for (let k = 0; k < 7; k++) {
+        const a = k * 2.4,
+          r = 0.87 * Math.sqrt(k / 7),
+          x = Math.cos(a) * r,
+          y = Math.sin(a) * r,
+          z = 0.2 + 0.11 * Math.cos(2 * a);
+        m.layers.push({ start: m.vertices.length, reach: 0.24 + (0.74 * k) / 6 });
+        stalk(m, [0, 0, -0.2], [x, y, z], 0.023, STEM);
+        patch(m, k % 2 ? PETAL : LETTER_PETAL + k % 4, compact ? 12 : 15, 2, (u, v) => {
+          const theta = TAU * u,
+            reach = v * (0.16 + 0.055 * Math.cos(5 * theta));
+          return [x + reach * Math.cos(theta), y + reach * Math.sin(theta), z + 0.07 * v * v, 0.54 + 0.47 * v];
+        });
+        solid(m, GOLD, x, y, z + 0.045, 0.064, 0.064, 0.048);
+      }
+    } else {
+      if (kind === 'rose') {
+        whorl(6, 1, 0.71, -0.16, 0, 0.64, 0.014);
+        whorl(5, 0.72, 0.77, 0.07, 0.53, 0.58, 0);
+        whorl(4, 0.48, 0.91, 0.25, 0.95, 0.73, 0);
+        whorl(3, 0.27, 1.1, 0.38, 0.28, 0.84, 0);
+      } else if (kind === 'peony') {
+        whorl(5, 1, 0.69, -0.12, 0, 0.05, 0.055);
+        whorl(5, 0.72, 0.7, 0.1, 0.53, -0.12, 0.035);
+      } else {
+        whorl(6, 1, 0.51, -0.08, 0, 0.03, 0);
+        whorl(6, 0.71, 0.46, 0.1, 0.52, -0.03, 0);
+      }
+      m.layers.push({ start: m.vertices.length, reach: 0 });
+      const core = kind === 'rose' ? 0.105 : 0.215,
+        z = kind === 'rose' ? 0.49 : 0.32;
+      solid(m, HEART, 0, 0, z, core, core, core * 0.44, 0.65);
+      for (let k = 0; k < 9; k++) {
+        const a = k * 2.4,
+          r = core * 0.95 * Math.sqrt(k / 9);
+        solid(
+          m,
+          GOLD,
+          r * Math.cos(a),
+          r * Math.sin(a),
+          z + core * (0.45 - (0.2 * r) / core),
+          core * 0.21,
+          core * 0.23,
+          core * 0.17,
+          1
+        );
+      }
+      solid(m, LEAF, 0, 0, -0.14, 0.33, 0.33, 0.18);
+      for (let k = 0; k < 5; k++)
+        patch(m, LEAF, compact ? 2 : 3, 2, (u, v) => {
+          const a = (k * TAU) / 5 + (v - 0.5) * (1 - u) * 1.35,
+            r = 0.08 + 0.59 * u;
+          return [Math.cos(a) * r, Math.sin(a) * r, -0.29 + 0.25 * u, 0.52 + 0.2 * u];
+        });
+    }
+    return finish(m);
+  }
+
+  function posedHead(f) {
+    const model = (f.size < 0.4 ? smallHeads : heads)[f.kind];
+    if (f.open >= 1) return model;
+    if (f.poseAt === f.open && f.pose) return f.pose;
+    if (!f.pose) f.pose = { ...model, vertices: model.vertices.slice() };
+    const src = model.vertices,
+      dst = f.pose.vertices;
+    for (let k = 0; k < model.layers.length; k++) {
+      const layer = model.layers[k];
+      if (!layer.reach) continue;
+      const end = model.layers[k + 1]?.start ?? src.length;
+      const opened = smooth(clamp01((f.open - 0.56 * (layer.reach - 0.24)) / 0.57));
+      const width = 0.24 + 0.76 * opened,
+        lift = (1 - opened) * 0.76;
+      for (let i = layer.start; i < end; i += 7) {
+        const x = src[i],
+          y = src[i + 1],
+          r = Math.sqrt(x * x + y * y) || 0.001;
+        dst[i] = x * width;
+        dst[i + 1] = y * width;
+        dst[i + 2] = src[i + 2] + lift * r;
+        const nz = src[i + 5],
+          nx = (src[i + 3] - (nz * lift * x) / r) / width,
+          ny = (src[i + 4] - (nz * lift * y) / r) / width;
+        const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        dst[i + 3] = nx / length;
+        dst[i + 4] = ny / length;
+        dst[i + 5] = nz / length;
+      }
+    }
+    f.poseAt = f.open;
+    return f.pose;
+  }
+
+  function greenery(m, angle, reach, lift, base, width) {
+    const c = Math.sin(angle),
+      s = Math.cos(angle);
+    function blade(u, v, vein) {
+      const side = (v * 2 - 1) * (vein ? 0.049 : 1);
+      const spread = side * width * (0.018 + Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.8));
+      const r = 0.2 + reach * u - 0.04 * side * side;
+      return [
+        r * c + spread * s,
+        base + lift * u + 0.18 * Math.sin(u * Math.PI) - Math.abs(spread) * 0.62 + (vein ? 0.01 : 0),
+        r * s - spread * c,
+        0.44 + 0.15 * u + 0.11 * side
+      ];
+    }
+    patch(m, LEAF, 8, 2, (u, v) => blade(u, v, false));
+    patch(m, VEIN, 8, 1, (u, v) => blade(u, v, true));
+  }
+  function binding() {
+    const m = mesh();
+    for (let k = 0; k < 16; k++) {
+      const a = k * 2.39996;
+      greenery(
+        m,
+        a,
+        0.83 + 0.43 * Math.pow(Math.sin(k * 5), 2),
+        0.52 + 0.53 * Math.pow(Math.cos(k * 4), 2),
+        -0.48 + (k % 3) * 0.12,
+        0.105 + 0.036 * (k % 3)
+      );
+    }
+    // Airy side branches break the outline; each berry has its own small pedicel.
+    for (let k = 0; k < 6; k++) {
+      const a = (k * TAU) / 6 + 0.2,
+        c = Math.sin(a),
+        s = Math.cos(a);
+      const root = [0.35 * c, -0.38, 0.35 * s],
+        tip = [(1.33 + 0.17 * (k % 2)) * c, 0.44 + 0.76 * (k % 2), (1.33 + 0.17 * (k % 2)) * s];
+      stalk(m, root, tip, 0.014, STEM);
+      for (let j = 0; j < 7; j++) {
+        const u = 0.51 + j * 0.068,
+          side = j % 2 ? 1 : -1;
+        const x = root[0] + (tip[0] - root[0]) * u,
+          y = root[1] + (tip[1] - root[1]) * u,
+          z = root[2] + (tip[2] - root[2]) * u;
+        const d = side * (0.14 - (0.09 * j) / 7),
+          top = [x + d * s, y + 0.12, z - d * c];
+        stalk(m, [x, y, z], top, 0.009, STEM);
+        solid(m, PEARL, ...top, 0.039, 0.053, 0.039, 0.8 + j * 0.025);
+      }
+    }
+    // Overlapping, open paper sheets taper around the stems at the waist.
+    for (let k = 0; k < 6; k++) {
+      const a = (k * TAU) / 6;
+      patch(m, k % 3 === 1 ? FOLD : PAPER, 4, 3, (u, v) => {
+        const side = u * 2 - 1,
+          angle = a + side * 0.65 + 0.17 * v;
+        const r = 0.146 + 0.47 * v + 0.066 * Math.abs(side) * v;
+        return [
+          r * Math.sin(angle),
+          -0.97 + v * (0.72 + 0.2 * side + 0.075 * Math.cos(k * 4)),
+          r * Math.cos(angle),
+          0.55 + 0.24 * (1 - Math.abs(side)) + 0.12 * v
+        ];
+      });
+    }
+    patch(m, SILK, 18, 1, (u, v) => [
+      0.17 * Math.sin(u * TAU),
+      -0.98 + 0.12 * v + 0.022 * Math.sin(u * TAU),
+      0.17 * Math.cos(u * TAU),
+      0.7 + 0.21 * v
+    ]);
+    for (const side of [-1, 1]) {
+      patch(m, SILK, 14, 2, (u, v) => {
+        const a = TAU * u,
+          ribbon = (v - 0.5) * 0.1;
+        return [
+          side * (0.038 + 0.235 * (1 - Math.cos(a))),
+          -0.91 + 0.1 * Math.sin(a) + (0.12 * (1 - Math.cos(a))) / 2 + ribbon,
+          0.17 + 0.115 * Math.sin(a) + ribbon * Math.cos(a),
+          0.65 + 0.25 * v
+        ];
+      });
+      patch(m, SILK, 8, 2, (u, v) => {
+        const spread = (v - 0.5) * 0.102;
+        return [
+          side * (0.06 + 0.19 * u + 0.034 * Math.sin(6 * u)) + spread,
+          -0.95 - (side === 1 ? 0.55 : 0.41) * u + 0.08 * (1 - Math.abs(2 * v - 1)) * u ** 6,
+          0.19 + 0.055 * Math.sin(u * 6) + spread * Math.cos(u * 4),
+          0.6 + 0.33 * v
+        ];
+      });
+    }
+    solid(m, SILK, 0, -0.91, 0.22, 0.084, 0.07, 0.061);
+    return finish(m);
+  }
+
+  const heads = {
+    rose: flowerModel('rose'),
+    peony: flowerModel('peony'),
+    star: flowerModel('star'),
+    spray: flowerModel('spray')
+  };
+  const smallHeads = Object.fromEntries(Object.keys(heads).map((kind) => [kind, flowerModel(kind, true)]));
+  const foliage = binding();
+  function hsl(h, s, l) {
+    h = (((h % 360) + 360) % 360) / 360;
+    function channel(n) {
+      const k = (n + h * 12) % 12;
+      return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    }
+    return channel(0) | (channel(8) << 8) | (channel(4) << 16);
+  }
+  const PALETTE_SIZE = 128,
+    palette = new Uint32Array((10 + MAXF) * PALETTE_SIZE);
+  function dye(mat, h, sat) {
+    for (let k = 0; k < PALETTE_SIZE; k++) {
+      const t = k / (PALETTE_SIZE - 1);
+      const l = 0.025 + 0.94 * t ** (mat >= 10 ? 0.8 : 1.02);
+      palette[mat * PALETTE_SIZE + k] = hsl(h + (t - 0.55) * 18, sat * (1 - 0.32 * t * t), l);
+    }
+  }
+  dye(GOLD, 46, 0.99);
+  dye(HEART, 24, 0.87);
+  dye(LEAF, 153, 0.48);
+  dye(VEIN, 94, 0.58);
+  dye(STEM, 104, 0.42);
+  dye(PAPER, 35, 0.39);
+  dye(FOLD, 24, 0.43);
+  dye(PEARL, 53, 0.48);
+  let ribbonHue = 351, lastRibbonHue = -100;
+  // Local-to-world orthonormal frame, then a common turntable and tilted camera.
+  const identity = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const PITCH = 0.4,
+    CP = Math.cos(PITCH),
+    SP = Math.sin(PITCH),
+    CAMERA = 6.7;
+  let yaw, ca, sa, unit, centreX, centreY, left, right, topRow, bottom;
+  const clamp01 = (v) => clamp(v, 0, 1);
+  function raster(m, basis, tx, ty, tz, scale, petalMat, pulse) {
+    const v = m.vertices,
+      p = m.screen,
+      idx = m.indices,
+      materials = m.materials;
+    // Transform each basis axis once per instance. These same coefficients rotate normals.
+    const xx = ca * basis[0] + sa * basis[2],
+      xy = ca * basis[3] + sa * basis[5],
+      xz = ca * basis[6] + sa * basis[8];
+    const zx = ca * basis[2] - sa * basis[0],
+      zy = ca * basis[5] - sa * basis[3],
+      zz = ca * basis[8] - sa * basis[6];
+    const yx = basis[1],
+      yy = basis[4],
+      yz = basis[7];
+    const ox = ca * tx + sa * tz,
+      oz = ca * tz - sa * tx;
+    const lx = -0.48 * xx + 0.62 * yx + 0.62 * zx,
+      ly = -0.48 * xy + 0.62 * yy + 0.62 * zy,
+      lz = -0.48 * xz + 0.62 * yz + 0.62 * zz;
+    const hx = -0.26 * xx + 0.51 * yx + 0.82 * zx,
+      hy = -0.26 * xy + 0.51 * yy + 0.82 * zy,
+      hz = -0.26 * xz + 0.51 * yz + 0.82 * zz;
+    const dx = CP * zx + SP * yx,
+      dy = CP * zy + SP * yy,
+      dz = CP * zz + SP * yz;
+    const depthOrigin = CAMERA - CP * oz - SP * ty,
+      yOrigin = CP * ty - SP * oz;
+    const sx = CP * yx - SP * zx,
+      sy = CP * yy - SP * zy,
+      sz = CP * yz - SP * zz;
+    for (let i = 0, j = 0; i < v.length; i += 7, j += 4) {
+      const x = v[i] * scale,
+        y = v[i + 1] * scale,
+        z = v[i + 2] * scale;
+      const zoom = CAMERA / (depthOrigin - dx * x - dy * y - dz * z);
+      p[j] = centreX + unit * zoom * (ox + xx * x + xy * y + xz * z);
+      p[j + 1] = centreY - unit * ar * zoom * (yOrigin + sx * x + sy * y + sz * z);
+      p[j + 2] = zoom;
+      const a = v[i + 3],
+        b = v[i + 4],
+        c = v[i + 5],
+        view = dx * a + dy * b + dz * c;
+      const sign = view >= 0 ? 1 : -1,
+        diffuse = Math.max(0, sign * (lx * a + ly * b + lz * c));
+      const gloss = Math.max(0, sign * (hx * a + hy * b + hz * c)),
+        gloss2 = gloss * gloss,
+        gloss4 = gloss2 * gloss2;
+      const rim = 1 - Math.min(1, Math.abs(view));
+      p[j + 3] =
+        127 *
+        clamp01(v[i + 6] * (0.37 + 0.69 * diffuse) + 0.15 * gloss4 * gloss4 + 0.07 * rim * rim * rim + pulse);
+    }
+    // Walk the two edges of each triangle. Thin stems cover only a few samples per row.
+    for (let k = 0, t = 0; k < idx.length; k += 3, t++) {
+      let a = idx[k] * 4,
+        b = idx[k + 1] * 4,
+        c = idx[k + 2] * 4;
+      if (p[a + 1] > p[b + 1]) {
+        const tmp = a;
+        a = b;
+        b = tmp;
+      }
+      if (p[b + 1] > p[c + 1]) {
+        const tmp = b;
+        b = c;
+        c = tmp;
+      }
+      if (p[a + 1] > p[b + 1]) {
+        const tmp = a;
+        a = b;
+        b = tmp;
+      }
+      const ax = p[a],
+        ay = p[a + 1],
+        bx = p[b],
+        by = p[b + 1],
+        cx = p[c],
+        cy = p[c + 1];
+      const y0 = Math.max(0, Math.ceil(ay - 0.5)),
+        yEnd = Math.min(sceneHeight, Math.ceil(cy - 0.5));
+      if (y0 >= yEnd) continue;
+      const dx1 = bx - ax,
+        dy1 = by - ay,
+        dx2 = cx - ax,
+        dy2 = cy - ay,
+        det = dx1 * dy2 - dy1 * dx2;
+      if (Math.abs(det) < 1e-7) continue;
+      const dz1 = p[b + 2] - p[a + 2],
+        dz2 = p[c + 2] - p[a + 2],
+        ds1 = p[b + 3] - p[a + 3],
+        ds2 = p[c + 3] - p[a + 3];
+      const dzdx = (dz1 * dy2 - dz2 * dy1) / det,
+        dsdx = (ds1 * dy2 - ds2 * dy1) / det;
+      const slopeAC = dx2 / dy2,
+        slopeAB = dy1 ? dx1 / dy1 : 0,
+        slopeBC = cy > by ? (cx - bx) / (cy - by) : 0;
+      const surface = materials[t];
+      const letterFace = surface >= LETTER_PETAL;
+      const mat = (surface === PETAL || letterFace ? petalMat : surface) * PALETTE_SIZE;
+      // Six bits identify the flower and two distinguish neighbouring petal faces.
+      const ownerBits = letterFace ? (((petalMat - 9) << 2) | (surface - LETTER_PETAL)) << 24 : 0;
+      const yStart = y0 + 0.5 - ay,
+        dzdy = dz2 / dy2,
+        dsdy = ds2 / dy2;
+      let longX = ax + slopeAC * yStart,
+        longZ = p[a + 2] + dzdy * yStart,
+        longTone = p[a + 3] + dsdy * yStart;
+      for (let y = y0; y < yEnd; y++, longX += slopeAC, longZ += dzdy, longTone += dsdy) {
+        const scan = y + 0.5;
+        const shortX = scan < by ? ax + slopeAB * (scan - ay) : bx + slopeBC * (scan - by);
+        const x0 = Math.max(0, Math.ceil(Math.min(longX, shortX) - 0.5));
+        const xEnd = Math.min(sceneWidth, Math.ceil(Math.max(longX, shortX) - 0.5));
+        const offset = x0 + 0.5 - longX;
+        let z = longZ + offset * dzdx,
+          tone = longTone + offset * dsdx;
+        for (let i = y * sceneWidth + x0, end = i + xEnd - x0; i < end; i++, z += dzdx, tone += dsdx) {
+          if (z > depth[i]) {
+            depth[i] = z;
+            samples[i] = palette[mat + (tone | 0)] | ownerBits;
+          }
+        }
+      }
+      left = Math.min(left, ax, bx, cx);
+      right = Math.max(right, ax, bx, cx);
+      topRow = Math.min(topRow, y0);
+      bottom = Math.max(bottom, yEnd - 1);
+    }
+  }
+  let flowers, fallers, typed, fed, growth, vigor, moodX, moodY, recent, recentKeys;
+  const rateBins = new Uint32Array(20);
+  let rateSlot = 0, rateCount = 0, random = Math.random;
+  const heroAngle = [0.02, -1.12, 1.14, -2.58, 2.42],
+    heroRing = [0.94, 0.74, 0.76, 0.25, 0.95];
+  function flowerSlot(i) {
+    const hero = i < 5;
+    const a = hero ? heroAngle[i] : (i - 5) * 2.39996 + 1.93;
+    const up = hero ? Math.sqrt(1 - heroRing[i] ** 2) : 0.13 + 0.78 * ((i * 0.754878) % 1);
+    const ring = Math.sqrt(1 - up * up);
+    const reach = hero ? 1 : 0.81 + 0.16 * (0.5 + 0.5 * Math.sin(i * 7));
+    const x = 1.18 * reach * ring * Math.sin(a),
+      z = 0.9 * reach * ring * Math.cos(a);
+    const y = 0.25 + 0.97 * up + 0.19 * x + 0.16 * Math.cos(a * 3);
+    const n = normal(
+      Math.sin(a) * ring,
+      0.16 + up * 0.85,
+      Math.cos(a) * ring + (hero ? 0.32 + 0.42 * up * up : 0.08)
+    );
+    const u = cross([0, 1, 0], n),
+      v = cross(n, u),
+      rot = i * 1.88 + 0.37;
+    const c = Math.cos(rot),
+      s = Math.sin(rot);
+    const basis = [
+      u[0] * c + v[0] * s,
+      u[1] * c + v[1] * s,
+      u[2] * c + v[2] * s,
+      v[0] * c - u[0] * s,
+      v[1] * c - u[1] * s,
+      v[2] * c - u[2] * s,
+      ...n
+    ];
+    const stem = mesh(),
+      tip = [x, y, z],
+      neck = [x * 0.45, -0.16, z * 0.47];
+    const waist = [0.095 * Math.sin(a), -0.92, 0.095 * Math.cos(a)];
+    const cut = [-0.17 * Math.sin(a), -1.49 + 0.13 * Math.sin(i * 13), -0.17 * Math.cos(a)];
+    stalk(stem, waist, neck, 0.022, STEM);
+    stalk(stem, neck, tip, 0.021, STEM);
+    stalk(stem, cut, waist, 0.024, STEM);
+    return {
+      waist,
+      neck,
+      tip,
+      wx: x,
+      wy: y,
+      wz: z,
+      x: 0,
+      y: 0,
+      basis,
+      stem: finish(stem),
+      mat: 10 + i,
+      size: hero ? [0.62, 0.54, 0.57, 0.49, 0.46][i] : 0.22 + 0.09 * (0.5 + 0.5 * Math.cos(i * 4)),
+      s: hero ? 1 : 0,
+      pulse: 0
+    };
+  }
+  const slots = Array.from({ length: MAXF }, (_, i) => flowerSlot(i));
+  const discoveries = {
+    rose: ['絨紅玫瑰', 'rose', 350, 1.24],
+    lily: ['白百合', 'star', 52, 1.16, 28],
+    sun: ['向日葵', 'star', 40, 1.32],
+    moon: ['月光百合', 'star', 218, 1.12, 45],
+    star: ['紫星花', 'star', 275, 1.04],
+    love: ['胭脂玫瑰', 'rose', 330, 1.3],
+    花: ['春牡丹', 'peony', 14, 1.16],
+    櫻: ['山櫻', 'peony', 338, 1.04, 65],
+    愛: ['相思花', 'peony', 355, 1.33],
+    月: ['月見草', 'peony', 57, 1.08, 60],
+    星: ['銀星草', 'spray', 199, 1.2, 47],
+    雨: ['雨鈴', 'spray', 210, 1.28],
+    夢: ['紫夢', 'rose', 263, 1.22, 68]
+  };
+  const defaults = [...'✿❀*·°+'];
+  const segmenter =
+    typeof Intl.Segmenter === 'function' && new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  let beads, petals, charge, grandTime, cooldown, quiet, shedClock, wordTail, secrets, cool, rain;
+  let soundOn = true,
+    audio,
+    master,
+    bus,
+    echo;
+  const voices = Array(16).fill(null);
+  let recording = null,
+    keyboardLift = 0;
+  const scaleNotes = [0, 2, 4, 7, 9];
+  function unlock() {
+    if (!soundOn) return;
+    try {
+      if (!audio) {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        audio = new Audio();
+        bus = audio.createGain();
+        const limiter = audio.createDynamicsCompressor();
+        limiter.threshold.value = -19;
+        limiter.knee.value = 8;
+        limiter.ratio.value = 16;
+        master = audio.createGain();
+        master.gain.value = 0.68;
+        bus.connect(limiter);
+        limiter.connect(master);
+        master.connect(audio.destination);
+        echo = audio.createDelay(1);
+        echo.delayTime.value = 0.22;
+        const feedback = audio.createGain();
+        feedback.gain.value = 0.21;
+        bus.connect(echo);
+        echo.connect(feedback);
+        feedback.connect(echo);
+        feedback.connect(limiter);
+      }
+      if (audio.state === 'suspended' || audio.state === 'interrupted') audio.resume().catch(() => {});
+    } catch {}
+  }
+  function tone(index, pan, gain = 0.045, attack = 0.012, decay = 0.52, delay = 0) {
+    if (!soundOn || !bus || audio.state === 'closed') return;
+    const accent = attack > 0.02,
+      first = accent ? 12 : 0,
+      limit = accent ? 16 : 12;
+    let slot = first;
+    for (let i = first; i < limit; i++) {
+      if (!voices[i]) {
+        slot = i;
+        break;
+      }
+      if (voices[i].end < voices[slot].end) slot = i;
+    }
+    let voice = voices[slot];
+    const now = audio.currentTime;
+    let start = now + delay;
+    // Reuse the oldest sounding voice at saturation. Ramp it down before retuning.
+    if (voice && voice.end > now) {
+      const gainParam = voice.env.gain;
+      if (gainParam.cancelAndHoldAtTime) gainParam.cancelAndHoldAtTime(now);
+      else {
+        const value = gainParam.value;
+        gainParam.cancelScheduledValues(now);
+        gainParam.setValueAtTime(value, now);
+      }
+      gainParam.linearRampToValueAtTime(0.0001, now + 0.008);
+      start = Math.max(start, now + 0.009);
+    } else {
+      const osc = audio.createOscillator(),
+        env = audio.createGain(),
+        stereo = audio.createStereoPanner?.();
+      osc.connect(env);
+      if (stereo) {
+        env.connect(stereo);
+        stereo.connect(bus);
+      } else env.connect(bus);
+      voice = voices[slot] = { osc, env, stereo, end: 0 };
+      osc.onended = () => {
+        osc.disconnect();
+        env.disconnect();
+        stereo?.disconnect();
+        if (voices[slot] === voice) voices[slot] = null;
+      };
+      osc.start(now);
+    }
+    const { osc, env, stereo } = voice,
+      end = start + attack + decay;
+    const midi = 48 + 12 * Math.floor(index / 5) + scaleNotes[index % 5];
+    osc.frequency.cancelScheduledValues(now);
+    osc.frequency.setValueAtTime(440 * 2 ** ((midi - 69) / 12), start);
+    osc.type = attack > 0.1 ? 'sine' : 'triangle';
+    if (stereo) {
+      stereo.pan.cancelScheduledValues(now);
+      stereo.pan.setValueAtTime(pan, start);
+    }
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(gain, start + attack);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    voice.end = end + 0.02;
+    osc.stop(voice.end);
+  }
+  function shimmer(hue, wide = false) {
+    const root = Math.floor((hue / 360) * 10);
+    [0, 2, 4, 7].forEach((n, i) =>
+      tone(
+        root + n,
+        ((i / 3) * 2 - 1) * (wide ? 0.93 : 0.44),
+        wide ? 0.039 : 0.022,
+        wide ? 0.65 : 0.035,
+        wide ? 2.3 : 0.9,
+        i * 0.07
+      )
+    );
+  }
+  function freeSlot() {
+    // Estimate the view at arrival. Prefer an unused stem with space around its head.
+    const c = Math.cos(yaw + 0.46),
+      s = Math.sin(yaw + 0.46);
+    function view(p) {
+      const z = c * p.wz - s * p.wx,
+        depth = CP * z + SP * p.wy,
+        zoom = CAMERA / (CAMERA - depth);
+      return { x: (c * p.wx + s * p.wz) * zoom, y: (CP * p.wy - SP * z) * zoom, depth };
+    }
+    const placed = flowers.map(view);
+    let best = -Infinity,
+      selected = 5;
+    for (let i = 5; i < MAXF; i++) {
+      if (flowers.some((f) => f.slot === i)) continue;
+      const v = view(slots[i]);
+      let gap = 2;
+      for (let j = 0; j < placed.length; j++) {
+        const n = placed[j];
+        const separation = Math.hypot(n.x - v.x, n.y - v.y) - flowers[j].size * (n.depth > v.depth ? 1 : 0.45);
+        gap = Math.min(gap, separation);
+      }
+      const score = gap + 0.53 * v.depth;
+      if (score > best) {
+        best = score;
+        selected = i;
+      }
+    }
+    return selected;
+  }
+  function newFlower(info, seeded = false) {
+    const slot = seeded ? flowers.length : freeSlot();
+    const f = { ...slots[slot], slot, mat: 10 + flowers.length };
+    Object.assign(f, info, {
+      s: seeded ? 1 : 0,
+      planted: seeded,
+      hit: 0,
+      pulse: 0,
+      steps: seeded ? STEPS : 0,
+      open: seeded ? 1 : 0,
+      motions: [],
+      goal: seeded ? 1 : 0,
+      full: seeded,
+      reserved: 0,
+      delivered: seeded ? STEPS + 1 : 0,
+      chars: [],
+      tones: [],
+      dirty: false,
+      large: null,
+      pose: null,
+      poseAt: -1,
+      special: info.special || '',
+      replacement: null,
+      targetHue: info.hue,
+      targetBig: info.big,
+      sparkColor: `hsl(${info.hue},95%,80%)`
+    });
+    dye(f.mat, f.hue, f.sat / 100);
+    return f;
+  }
+  function seed(randomSeed) {
+    if (Number.isSafeInteger(randomSeed)) {
+      let bits = randomSeed >>> 0;
+      random = () => {
+        bits = (Math.imul(bits, 1664525) + 1013904223) >>> 0;
+        return bits / 4294967296;
+      };
+    } else random = Math.random;
+    flowers = [];
+    fallers = [];
+    beads = [];
+    petals = [];
+    recent = [];
+    recentKeys = [];
+    rateBins.fill(0);
+    simTime = 0;
+    rateSlot = 0;
+    rateCount = 0;
+    secrets = [];
+    glyphCache.clear();
+    committed = null;
+    composing = false;
+    wordTail = '';
+    charge = 0;
+    grandTime = -1;
+    cooldown = 0;
+    quiet = 0;
+    shedClock = 0;
+    cool = 0;
+    rain = 0;
+    typed = 0;
+    fed = 0;
+    growth = 0;
+    vigor = 0;
+    yaw = -0.38;
+    ribbonHue = 351;
+    moodX = Math.cos(2.99);
+    moodY = Math.sin(2.99);
+    const colors = [354, 315, 34, 48, 266];
+    for (const c of 'af7ul') {
+      const info = classify(c);
+      info.hue = colors[flowers.length];
+      flowers.push(newFlower(info, true));
+    }
+    kb.value = '';
+    clearTimeout(toastTimer);
+    el('toast').textContent = '';
+    el('hint').classList.remove('off');
+  }
+  let toastTimer;
+  function toast(message) {
+    clearTimeout(toastTimer);
+    el('toast').textContent = message;
+    toastTimer = setTimeout(() => {
+      el('toast').textContent = '';
+    }, 2600);
+  }
+  function detectWord(c) {
+    wordTail = (wordTail + c.toLowerCase()).slice(-8);
+    for (const word of Object.keys(discoveries)) {
+      if (!wordTail.endsWith(word)) continue;
+      // Repeated petals of the same kind continue feeding the current discovery.
+      const active = flowers.some(
+        (f) => (f.replacement?.special || f.special) === word && !f.full && f.delivered + f.reserved < STEPS + 1
+      );
+      if (!active && !secrets.includes(word) && secrets.length < 13) secrets.push(word);
+      return word;
+    }
+  }
+  function nextInfo(info) {
+    const special = secrets.shift();
+    if (!special) return info;
+    const [, kind, hue, big, sat = 89] = discoveries[special];
+    return { kind, hue, big, sat, special };
+  }
+  function route(info, word) {
+    const growing = flowers.filter((f) => !f.full && f.delivered + f.reserved < STEPS + 1);
+    const first = (word && growing.find((f) => (f.replacement?.special || f.special) === word)) || growing[0];
+    const waiting = secrets[0];
+    if (first && (!waiting || growing.length >= 2 || growing.some((f) => f.special === waiting))) return first;
+    if (flowers.length < MAXF) {
+      const f = newFlower(nextInfo(info));
+      flowers.push(f);
+      return f;
+    }
+    if (first) return first;
+    // At capacity a discovery can grow on a spent stem; fold away the old head first.
+    const spent = flowers.find((f) => f.full && !f.reserved && !f.replacement);
+    if (waiting && spent) {
+      spent.replacement = nextInfo(info);
+      spent.full = false;
+      spent.delivered = 0;
+      return spent;
+    }
+    return flowers[typed % flowers.length];
+  }
+  const NAMED = {
+    Enter: '↵',
+    Backspace: '⌫',
+    Delete: '⌦',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    Escape: '⎋'
+  };
+  function drop(text, column) {
+    if (panel.open || !text) return;
+    const parts = segmenter ? segmenter.segment(text) : text;
+    for (const part of parts) {
+      const c = part.segment ?? part;
+      if (/[\r\n]/.test(c)) continue;
+      typed++;
+      rateBins[rateSlot]++;
+      rateCount++;
+      quiet = 0;
+      const word = detectWord(c);
+      const info = classify(c),
+        target = route(info, word);
+      target.reserved++;
+      const start = column ?? cols * (0.08 + random() * 0.84);
+      fallers.push({
+        c,
+        display: c === ' ' ? '␣' : c,
+        info,
+        target,
+        start,
+        x: start,
+        y: -3,
+        age: 0,
+        wob: random() * TAU,
+        trail: new Int16Array(12),
+        trailSize: 0,
+        trailWrite: 0,
+        headColor: `hsl(${info.hue},100%,84%)`,
+        tailColor: `hsl(${info.hue},100%,62%)`
+      });
+      if (column === undefined) {
+        recentKeys.push(c);
+        if (recentKeys.length > 32) recentKeys.shift();
+      }
+      recent.push(c);
+      if (recent.length > 32) recent.shift();
+      tone(Math.min(15, Math.floor((info.hue / 360) * 16)), clamp(start / cols - 0.5, -0.5, 0.5));
+      if (grandTime < 0 && cooldown === 0) setEnergy(charge + 1 / PEAK_INPUTS);
+    }
+    el('hint').classList.add('off');
+    try {
+      if (matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(7);
+    } catch {}
+  }
+  addEventListener('pointerdown', unlock, { capture: true });
+  const more = el('more'), secondary = el('secondary');
+  const menuOpen = () => more.getAttribute('aria-expanded') === 'true';
+  function closeMenu(returnFocus = false) {
+    if (!menuOpen()) return;
+    more.setAttribute('aria-expanded', 'false');
+    if (returnFocus) more.focus({ preventScroll: true });
+  }
+  more.onclick = () => more.setAttribute('aria-expanded', String(!menuOpen()));
+  secondary.addEventListener('click', () => closeMenu(true), true);
+  for (const event of ['pointerdown', 'focusin']) {
+    addEventListener(event, (e) => {
+      if (menuOpen() && !more.contains(e.target) && !secondary.contains(e.target)) closeMenu();
+    });
+  }
+  matchMedia('(max-width:620px)').addEventListener('change', () => closeMenu());
+  addEventListener('keydown', (e) => {
+    unlock();
+    if (menuOpen() && e.key === 'Escape' && !e.isComposing) {
+      e.preventDefault();
+      closeMenu(true);
+      return;
+    }
+    if (panel.open) {
+      if (e.key === 'Escape' && !e.isComposing) {
+        e.preventDefault();
+        panel.close();
+      }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+    if (e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
+    if (e.key.length === 1 || [...e.key].length === 1 || NAMED[e.key]) {
+      e.preventDefault();
+      drop(NAMED[e.key] || e.key);
+    }
+  });
+  let commitTimer, committed = null,
+    composing = false;
+  kb.addEventListener('compositionstart', () => {
+    committed = null;
+    composing = true;
+  });
+  kb.addEventListener('compositionend', (e) => {
+    composing = false;
+    if (e.data) {
+      drop(e.data);
+      committed = { data: e.data, at: performance.now() };
+      clearTimeout(commitTimer);
+      commitTimer = setTimeout(() => { committed = null; }, 80);
+    }
+    kb.value = '';
+  });
+  kb.addEventListener('input', (e) => {
+    if (e.isComposing || composing) return;
+    const text = e.data ?? (e.inputType?.startsWith('insert') ? kb.value : '');
+    const duplicate = committed && text === committed.data && performance.now() - committed.at < 80;
+    if (text && !duplicate) drop(text);
+    else if (e.inputType === 'deleteContentBackward') drop('⌫');
+    else if (e.inputType === 'insertLineBreak') drop('↵');
+    committed = null;
+    kb.value = '';
+  });
+  let pointer = null,
+    lastDrag = 0;
+  function touchDrop(e) {
+    const pool = recentKeys.length ? recentKeys : defaults;
+    drop(
+      pool[Math.floor(random() * pool.length)],
+      clamp((e.clientX - cv.getBoundingClientRect().left) / cw, 0, cols - 1)
+    );
+    lastDrag = performance.now();
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !e.isPrimary || panel.open) return;
+    e.preventDefault();
+    if (e.pointerType === 'mouse') kb.focus({ preventScroll: true });
+    else kb.blur();
+    pointer = e.pointerId;
+    cv.setPointerCapture(pointer);
+    touchDrop(e);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (e.pointerId === pointer && performance.now() - lastDrag >= 85) touchDrop(e);
+  });
+  cv.addEventListener('lostpointercapture', () => {
+    pointer = null;
+  });
+  el('keyboard').onclick = () => {
+    unlock();
+    kb.focus({ preventScroll: true });
+  };
+  el('reset').onclick = () => resetScene();
+  el('sound').onclick = () => {
+    soundOn = !soundOn;
+    if (soundOn) unlock();
+    if (master) master.gain.setTargetAtTime(soundOn ? 0.68 : 0, audio.currentTime, 0.018);
+    el('sound').setAttribute('aria-pressed', String(soundOn));
+    el('sound').textContent = soundOn ? '聲音開' : '聲音關';
+  };
+  function project(x, y, z, out) {
+    const rz = ca * z - sa * x,
+      zoom = CAMERA / (CAMERA - CP * rz - SP * y);
+    out.x = (centreX + unit * zoom * (ca * x + sa * z)) / SS;
+    out.y = (centreY / ar - unit * zoom * (CP * y - SP * rz)) / SS;
+    return out;
+  }
+  function startBead(f, c, hue) {
+    f.planted = true;
+    beads.push({ f, c, hue, t: 0, x: 0, y: 0, color: `hsl(${hue},100%,84%)` });
+  }
+  function openTo(f, goal) {
+    if (goal <= f.goal) return;
+    f.motions.push({ amount: goal - f.goal, time: 0 });
+    f.goal = goal;
+  }
+  function deliver(b) {
+    const f = b.f;
+    fed++;
+    f.reserved--;
+    f.delivered++;
+    if (!f.chars.includes(b.c)) f.dirty = true;
+    f.chars.push(b.c);
+    if (f.chars.length > MEMORY) {
+      const old = f.chars.shift();
+      if (!f.chars.includes(old)) f.dirty = true;
+    }
+    f.hit = 1;
+    const a = (b.hue * Math.PI) / 180;
+    moodX += (Math.cos(a) - moodX) * 0.12;
+    moodY += (Math.sin(a) - moodY) * 0.12;
+    if (!f.special) {
+      f.targetHue = lerpHue(f.targetHue, b.hue, 0.2);
+      f.targetBig = clamp(f.targetBig + 0.007, 1, 1.32);
+    }
+    if (f.delivered === 1 && f.special) {
+      toast('發現' + discoveries[f.special][0]);
+      if (f.special === 'moon') cool = 8;
+      if (f.special === '雨') rain = 8;
+    }
+    f.steps = Math.max(f.steps, Math.min(STEPS, f.delivered - 1));
+    openTo(f, f.steps / STEPS);
+  }
+  function updateBeads(dt) {
+    let keep = 0;
+    for (const b of beads) {
+      b.t += dt / TRAVEL;
+      if (b.t >= 1) {
+        deliver(b);
+        continue;
+      }
+      const f = b.f,
+        first = b.t < 0.43;
+      const a = first ? f.waist : f.neck,
+        z = first ? f.neck : f.tip;
+      const t = first ? b.t / 0.43 : (b.t - 0.43) / 0.57;
+      const scale = f.stemScale;
+      project(
+        f.waist[0] + (a[0] + (z[0] - a[0]) * t - f.waist[0]) * scale,
+        f.waist[1] + (a[1] + (z[1] - a[1]) * t - f.waist[1]) * scale,
+        f.waist[2] + (a[2] + (z[2] - a[2]) * t - f.waist[2]) * scale,
+        b
+      );
+      beads[keep++] = b;
+    }
+    beads.length = keep;
+  }
+  function shed(f, burst, index = 0) {
+    const pool = burst && recent.length ? recent : f.chars.length ? f.chars : recent.length ? recent : defaults;
+    petals.push({
+      c: pool[index % pool.length],
+      f,
+      burst,
+      age: 0,
+      span: burst ? 4.0 + (0.8 * (index % 7)) / 6 : 3.2,
+      x: f.x,
+      y: f.y,
+      x0: f.x,
+      y0: f.y,
+      tx: cols * ((index * 0.618034 + 0.07) % 1),
+      ty: (H / cw) * ((index * 0.381966 + 0.07) % 0.88),
+      wave: index * 2.4,
+      color: f.sparkColor
+    });
+  }
+  function setEnergy(v) {
+    if (grandTime >= 0 || !Number.isFinite(v)) return;
+    charge = clamp01(v);
+    if (charge < 1) return;
+    grandTime = 0;
+    for (const f of flowers) {
+      openTo(f, 1);
+      f.steps = STEPS;
+    }
+    shimmer(22, true);
+    toast('繁花齊放');
+    const n = MOTION < 1 ? 16 : 64;
+    const emitters = flowers.filter((f) => f.planted && f.s > 0.3);
+    if (emitters.length) for (let i = 0; i < n; i++) shed(emitters[i % emitters.length], true, i);
+  }
+  const point = { x: 0, y: 0 };
+  function updatePetals(dt) {
+    if (grandTime >= 0) {
+      grandTime += dt;
+      if (grandTime >= 6 - 1e-9) {
+        grandTime = -1;
+        charge = 0;
+        cooldown = PEAK_COOLDOWN;
+      }
+    } else {
+      cooldown = Math.max(0, cooldown - dt);
+      if (quiet > 3) charge = Math.max(0, charge - dt * 0.006);
+    }
+    cool = Math.max(0, cool - dt);
+    rain = Math.max(0, rain - dt);
+    shedClock += dt;
+    const cherry = flowers.find((f) => f.special === '櫻' && f.delivered > 0);
+    if (grandTime < 0 && shedClock > (cherry ? 2.4 : 4.3) / Math.sqrt(MOTION) && (cherry || quiet > 9)) {
+      const f = cherry || flowers[Math.floor(random() * flowers.length)];
+      shed(f, false, Math.floor(random() * 32));
+      shedClock = 0;
+    }
+    let keep = 0;
+    for (const p of petals) {
+      p.age += dt;
+      const t = Math.min(1, p.age / p.span),
+        f = p.f;
+      if (p.burst) {
+        const out = smooth(clamp01(t / 0.41)),
+          back = smooth(clamp01((t - 0.52) / 0.48));
+        project(...f.waist, point);
+        const wave = Math.sin(t * Math.PI) * MOTION;
+        p.x =
+          (p.x0 + (p.tx - p.x0) * out) * (1 - back) +
+          point.x * back +
+          wave * cols * 0.033 * Math.sin(10 * t + p.wave);
+        p.y =
+          (p.y0 + (p.ty - p.y0) * out) * (1 - back) +
+          point.y * back -
+          ((wave * H) / cw) * 0.12 * Math.sin(Math.PI * t);
+        if (t === 1) {
+          f.reserved++;
+          startBead(f, p.c, classify(p.c).hue);
+          continue;
+        }
+      } else {
+        p.x = p.x0 + (Math.sin(t * 6 + p.wave) - Math.sin(p.wave)) * cols * 0.018 * MOTION;
+        p.y = p.y0 + ((t * t * H) / cw) * 0.35;
+        if (t === 1) continue;
+      }
+      petals[keep++] = p;
+    }
+    petals.length = keep;
+  }
+
+  const headOrder = new Uint8Array(MAXF);
+  const headDepth = new Float32Array(MAXF);
+  function drawScene(dt, paint) {
+    const speed = recording
+      ? TAU / 5
+      : MOTION * (0.235 + 0.125 * vigor) * (1 - 0.5 * smooth(clamp01((quiet - 9) / 6)));
+    yaw = (yaw + dt * speed) % TAU;
+    ca = Math.cos(yaw);
+    sa = Math.sin(yaw);
+    unit = SS * Math.min(cols * (0.252 + 0.025 * growth), (H / cw) * (0.225 + 0.029 * growth));
+    centreX = sceneWidth * 0.5;
+    centreY = sceneHeight * 0.495 - (keyboardLift / ch) * SS;
+    left = sceneWidth;
+    right = -1;
+    topRow = sceneHeight;
+    bottom = -1;
+    if (paint) {
+      samples.fill(0);
+      depth.fill(0);
+    }
+    const mood = ((Math.atan2(moodY, moodX) * 180) / Math.PI + 360) % 360;
+    ribbonHue = lerpHue(ribbonHue, (mood + 180) % 360, 1 - Math.exp(-dt * 3));
+    const hue = Math.round(ribbonHue);
+    if (hue !== lastRibbonHue) {
+      dye(SILK, hue, 0.76);
+      lastRibbonHue = hue;
+    }
+    if (paint) raster(foliage, identity, 0, 0, 0, 1, 0, 0);
+    for (let i = 0; i < flowers.length; i++) {
+      const f = flowers[i];
+      if (f.replacement) {
+        f.s = Math.max(0, f.s - dt * 2.5);
+        if (f.s === 0) {
+          const info = f.replacement;
+          Object.assign(f, info, {
+            replacement: null,
+            special: info.special,
+            steps: 0,
+            goal: 0,
+            open: 0,
+            motions: [],
+            hit: 0,
+            planted: false,
+            pose: null,
+            poseAt: -1,
+            pulse: 0,
+            chars: [],
+            tones: [],
+            large: null,
+            targetBig: info.big,
+            targetHue: info.hue,
+            sparkColor: `hsl(${info.hue},95%,80%)`
+          });
+          dye(f.mat, f.hue, f.sat / 100);
+          if (grandTime >= 0) {
+            f.steps = STEPS;
+            openTo(f, 1);
+          }
+        }
+      } else if (f.planted) f.s = Math.min(1, f.s + dt / 0.74);
+      f.stemScale = smooth(Math.min(1, f.s * 1.65));
+      if (f.motions.length) {
+        let pending = 0,
+          remaining = 0;
+        for (const step of f.motions) {
+          step.time += dt;
+          if (step.time >= STEP_TIME) continue;
+          remaining += step.amount * (1 - smooth(step.time / STEP_TIME));
+          f.motions[pending++] = step;
+        }
+        f.motions.length = pending;
+        f.open = clamp01(f.goal - remaining);
+      }
+      if (f.open >= 1 && !f.full && !f.replacement) {
+        f.full = true;
+        if (grandTime < 0) shimmer(f.hue);
+      }
+      const hue = lerpHue(f.hue, f.targetHue, 1 - Math.exp(-dt * 3.6));
+      if (Math.abs(hue - f.hue) > 0.001) {
+        if (Math.round(f.hue) !== Math.round(hue)) dye(f.mat, hue, f.sat / 100);
+        f.hue = hue;
+      }
+      f.big += (f.targetBig - f.big) * Math.min(1, dt * 3);
+      f.pulse += (f.hit - f.pulse) * Math.min(1, dt * 18);
+      f.hit *= Math.exp(-dt * 3.4);
+      if (f.dirty) mapTones(f);
+      const z = ca * f.wz - sa * f.wx,
+        zoom = CAMERA / (CAMERA - CP * z - SP * f.wy);
+      f.x = (centreX + unit * zoom * (ca * f.wx + sa * f.wz)) / SS;
+      f.y = (centreY / ar - unit * zoom * (CP * f.wy - SP * z)) / SS;
+      // Visit near heads first. The depth buffer still resolves intersecting surfaces.
+      headDepth[i] = zoom;
+      let j = i;
+      while (j > 0 && headDepth[headOrder[j - 1]] < zoom) {
+        headOrder[j] = headOrder[j - 1];
+        j--;
+      }
+      headOrder[j] = i;
+    }
+    if (!paint) return;
+    for (let i = 0; i < flowers.length; i++) {
+      const f = flowers[headOrder[i]];
+      const stem = f.stemScale,
+        inv = 1 - stem;
+      if (stem <= 0) continue;
+      raster(f.stem, identity, f.waist[0] * inv, f.waist[1] * inv, f.waist[2] * inv, stem, 0, 0);
+      const radius = f.size * f.big * smooth(f.s) * (1 + 0.06 * f.pulse + 0.032 * vigor);
+      if (radius > 0.009)
+        raster(
+          posedHead(f),
+          f.basis,
+          f.wx * stem + f.waist[0] * inv,
+          f.wy * stem + f.waist[1] * inv,
+          f.wz * stem + f.waist[2] * inv,
+          radius,
+          f.mat,
+          0.14 * f.pulse
+        );
+    }
+  }
+
+  function render() {
+    const x0 = Math.max(0, (left >> 1) - 1),
+      x1 = Math.min(cols - 1, (right >> 1) + 1);
+    const y0 = Math.max(0, (topRow >> 1) - 1),
+      y1 = Math.min(rows - 1, (bottom >> 1) + 1);
+    lum.fill(0);
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0, i = y * cols + x0, j = 2 * (y * sceneWidth + x0); x <= x1; x++, i++, j += 2) {
+        const a = samples[j],
+          b = samples[j + 1],
+          c = samples[j + sceneWidth],
+          d = samples[j + sceneWidth + 1];
+        if (!(a | b | c | d)) {
+          owner[i] = 0;
+          continue;
+        }
+        let r = ((a & 255) + (b & 255) + (c & 255) + (d & 255)) * 0.25;
+        let g = (((a >> 8) & 255) + ((b >> 8) & 255) + ((c >> 8) & 255) + ((d >> 8) & 255)) * 0.25;
+        let blue = (((a >> 16) & 255) + ((b >> 16) & 255) + ((c >> 16) & 255) + ((d >> 16) & 255)) * 0.25;
+        // Nearby surfaces standing proud of this cell cast a short contact shadow.
+        const z = Math.max(depth[j], depth[j + 1], depth[j + sceneWidth], depth[j + sceneWidth + 1]);
+        owner[i] = ((a ^ b) | (a ^ c) | (a ^ d)) >>> 24 ? 0 : a >>> 24;
+        let shadow = 1;
+        if (x > 2 && y > 1) {
+          const near = depth[j - sceneWidth - 3],
+            far = depth[j - 3 * sceneWidth - 5];
+          shadow -= 0.3 * clamp01((near - z - 0.015) * 19) + 0.15 * clamp01((far - z - 0.03) * 12);
+        }
+        if (cool > 0) {
+          const chill = (Math.min(1, cool, 8 - cool) * Math.max(r, g, blue)) / 720;
+          r *= 1 - chill;
+          blue += chill * (255 - blue);
+        }
+        if (grandTime >= 0) {
+          const beam =
+            Math.max(0, 1 - Math.abs(x / cols + (0.18 * y) / rows - ((grandTime / 6) * 1.7 - 0.24)) / 0.16) * 0.52;
+          r += (255 - r) * beam;
+          g += (247 - g) * beam;
+          blue += (255 - blue) * beam;
+        }
+        r = CURVE[(r * shadow + 0.5) | 0];
+        g = CURVE[(g * shadow + 0.5) | 0];
+        blue = CURVE[(blue * shadow + 0.5) | 0];
+        const gray = (54 * r + 183 * g + 19 * blue) / 256,
+          sat = 1.15;
+        r = clamp(gray + (r - gray) * sat, 0, 255);
+        g = clamp(gray + (g - gray) * sat, 0, 255);
+        blue = clamp(gray + (blue - gray) * sat, 0, 255);
+        const l = (54 * r + 183 * g + 19 * blue) / (256 * 255);
+        lum[i] = l;
+        if (l < BLACK) continue;
+        ink[i] = r | (g << 8) | (blue << 16);
+      }
+    // Resolve boundary strokes first so a tile can never straddle one.
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0, i = y * cols + x0; x <= x1; x++, i++) {
+        const l = lum[i];
+        if (l < LETTER_SHADOW) owner[i] = 0;
+        if (l < BLACK) continue;
+        let glyph = (l * (RAMP.length - 1)) | 0;
+        if (x > 0 && x < cols - 1 && y > 0 && y < rows - 1) {
+          const a = lum[i - cols - 1],
+            b = lum[i - cols],
+            c = lum[i - cols + 1],
+            d = lum[i - 1],
+            e = lum[i + 1];
+          const f = lum[i + cols - 1],
+            g = lum[i + cols],
+            h = lum[i + cols + 1];
+          const gx = c + 2 * e + h - a - 2 * d - f,
+            gy = f + 2 * g + h - a - 2 * b - c;
+          if (gx * gx + gy * gy > EDGE * EDGE) {
+            owner[i] = 0;
+            const ax = Math.abs(gx),
+              ay = Math.abs(gy) * ar;
+            glyph = ay < 0.4142 * ax ? VERTICAL : ax < 0.4142 * ay ? DASH : gx * gy > 0 ? SLASH : BACKSLASH;
+          }
+        }
+        cellGlyph[i] = glyph;
+      }
+    }
+    const hasTiles = flowers.some((f) => f.large);
+    if (hasTiles) {
+      tileOwner.fill(0);
+      for (let y = y0 + (y0 % 2); y < y1; y += TILE_H) {
+        for (let x = Math.ceil(x0 / TILE_W) * TILE_W; x + 2 <= x1; x += TILE_W) {
+          const i = y * cols + x,
+            id = owner[i],
+            j = i + cols;
+          if (
+            !id ||
+            !flowers[(id >>> 2) - 1].large ||
+            id !== owner[i + 1] ||
+            id !== owner[i + 2] ||
+            id !== owner[j] ||
+            id !== owner[j + 1] ||
+            id !== owner[j + 2]
+          )
+            continue;
+          if (Math.min(lum[i], lum[i + 1], lum[i + 2], lum[j], lum[j + 1], lum[j + 2]) < LARGE_FACE_LIGHT) continue;
+          const k = (y / 2) * tileCols + x / TILE_W;
+          tileOwner[k] = id;
+          tileTone[k] = Math.min(
+            63,
+            (((lum[i] + lum[i + 1] + lum[i + 2] + lum[j] + lum[j + 1] + lum[j + 2]) * 64) / 6) | 0
+          );
+        }
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    for (let y = y0; y <= y1; y++) {
+      for (let sy = 0; sy < py; sy++) {
+        const start = (y * py + sy) * stride;
+        output.fill(0xff000000, start + x0 * px, start + (x1 + 1) * px);
+      }
+      for (let x = x0, i = y * cols + x0; x <= x1; x++, i++) {
+        const l = lum[i];
+        if (l < BLACK) continue;
+        const glyph = cellGlyph[i];
+        let rampPixel = glyph * px * py;
+        let src = rampPixel, mask = masks, rowSkip = 0, gain = 1, rampFill = 0;
+        if (owner[i]) {
+          const f = flowers[(owner[i] >>> 2) - 1];
+          const tile = (y >> 1) * tileCols + ((x / TILE_W) | 0);
+          const large = f.large && tileOwner[tile] === owner[i];
+          const letter = large ? f.large[tileTone[tile]] : f.tones[Math.min(63, (l * 64) | 0)];
+          if (letter) {
+            mask = letter.mask;
+            src = large ? (y % TILE_H) * py * TILE_W * px + (x % TILE_W) * px : 0;
+            rowSkip = large ? (TILE_W - 1) * px : 0;
+            const target = rampCoverage[glyph];
+            gain = Math.min(1, target / letter.coverage);
+            // A sparse letter alone cannot carry a bright face. Keep enough of the
+            // underlying ramp in its gaps to supply the missing ink coverage.
+            if (letter.coverage < target) {
+              rampFill = (target - letter.coverage) / (target * (1 - letter.coverage) * 256);
+            }
+          }
+        }
+        const rgb = ink[i],
+          r = (rgb & 255) * gain,
+          g = ((rgb >> 8) & 255) * gain,
+          b = (rgb >> 16) * gain;
+        for (let sy = 0, dst = y * py * stride + x * px; sy < py; sy++, dst += stride) {
+          for (let sx = 0; sx < px; sx++, src++, rampPixel++) {
+            let a = mask[src] + 1;
+            if (rampFill) a += (256 - a) * masks[rampPixel] * rampFill;
+            output[dst + sx] = 0xff000000 | ((r * a) >> 8) | (((g * a) >> 8) << 8) | (((b * a) >> 8) << 16);
+          }
+          src += rowSkip;
+        }
+      }
+    }
+    ctx.putImageData(bitmap, 0, 0, x0 * px, y0 * py, (x1 - x0 + 1) * px, (y1 - y0 + 1) * py);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = fallFont;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const p of petals) {
+      ctx.globalAlpha = p.burst ? 0.86 : Math.min(0.75, (1 - p.age / p.span) * 2);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.c === ' ' ? '␣' : p.c, p.x * cw, p.y * cw);
+    }
+    const beadStride = Math.max(1, Math.ceil(beads.length / 96));
+    for (let i = 0; i < beads.length; i += beadStride) {
+      const b = beads[i];
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = b.color;
+      ctx.fillText('✧', b.x * cw, b.y * cw, 16);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff4d7';
+      ctx.fillText('•', b.x * cw, b.y * cw, 10);
+    }
+    const fallStride = Math.max(1, Math.ceil(fallers.length / 96));
+    for (let i = 0; i < fallers.length; i += fallStride) {
+      const f = fallers[i];
+      ctx.fillStyle = f.tailColor;
+      for (let k = 0; k < f.trailSize; k += fallers.length > 48 ? 3 : 1) {
+        const j = 2 * ((f.trailWrite + 6 - f.trailSize + k) % 6);
+        ctx.globalAlpha = ((k + 1) / (f.trailSize + 1)) * 0.45;
+        ctx.fillText(rain > 0 ? '│' : f.display, (f.trail[j] + 0.5) * cw, (f.trail[j + 1] + 0.5) * ch);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = f.headColor;
+      ctx.fillText(f.display, (f.x + 0.5) * cw, (f.y + 0.5) * cw);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // The garden persists only reduced raster images and numeric metadata.
+  const GARDEN_KEY = 'keyfall.garden.v1';
+  let garden = [],
+    memoryOnly = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(GARDEN_KEY) || '[]');
+    if (Array.isArray(saved))
+      garden = saved
+        .filter(
+          (s) =>
+            s &&
+            typeof s.image === 'string' &&
+            s.image.startsWith('data:image/png;base64,') &&
+            Number.isFinite(s.date) &&
+            Number.isSafeInteger(s.count) &&
+            Number.isSafeInteger(s.flowers)
+        )
+        .slice(0, 24);
+  } catch {
+    memoryOnly = true;
+  }
+  function persist() {
+    if (memoryOnly) return;
+    try {
+      localStorage.setItem(GARDEN_KEY, JSON.stringify(garden));
+    } catch {
+      memoryOnly = true;
+    }
+  }
+  function saveBouquet() {
+    try {
+      const thumb = document.createElement('canvas');
+      const factor = Math.min(1, 232 / Math.max(cv.width, cv.height));
+      thumb.width = Math.max(1, Math.round(cv.width * factor));
+      thumb.height = Math.max(1, Math.round(cv.height * factor));
+      thumb.getContext('2d').drawImage(cv, 0, 0, thumb.width, thumb.height);
+      const image = thumb.toDataURL('image/png');
+      garden.unshift({ image, date: Date.now(), count: typed, flowers: flowers.filter(f => f.planted).length });
+      garden.length = Math.min(24, garden.length);
+      persist();
+      toast(memoryOnly ? '已收藏在這次的花園' : '已收藏到花園');
+    } catch {
+      toast('這次無法收藏圖片');
+    }
+  }
+  const entries = el('entries'),
+    preview = el('preview'),
+    status = el('exportStatus');
+  function button(label, action) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = action;
+    return b;
+  }
+  function drawGarden() {
+    entries.replaceChildren();
+    if (!garden.length) {
+      const p = document.createElement('p');
+      p.textContent = '花園還空著，遇見喜歡的花束就收藏吧。';
+      entries.append(p);
+    }
+    for (const item of garden) {
+      const fig = document.createElement('figure'),
+        img = document.createElement('img'),
+        cap = document.createElement('figcaption');
+      img.src = item.image;
+      img.alt = '收藏的字元花束';
+      cap.textContent = new Date(item.date).toLocaleDateString('zh-TW') + ' · ' + item.count + ' 字元';
+      const actions = document.createElement('div');
+      const remove = button('刪除', () => {
+        const yes = button('確定刪除', () => {
+          garden = garden.filter((s) => s !== item);
+          persist();
+          drawGarden();
+          (entries.querySelector('button') || el('close')).focus();
+        });
+        const no = button('取消', () => {
+          actions.replaceChildren(remove);
+          remove.focus();
+        });
+        actions.replaceChildren(yes, no);
+        no.focus();
+      });
+      actions.append(remove);
+      fig.append(img, cap, actions);
+      entries.append(fig);
+    }
+  }
+  let previousFocus, previewUrl;
+  function clearPreview() {
+    preview.replaceChildren();
+    status.textContent = '';
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
+  function openPanel(mode) {
+    if (panel.open) return;
+    previousFocus = document.activeElement;
+    kb.blur();
+    pointer = null;
+    const isGarden = mode === 'garden';
+    el('panelTitle').textContent = isGarden ? '花園' : '匯出';
+    entries.hidden = !isGarden;
+    el('exports').hidden = isGarden;
+    if (isGarden) drawGarden();
+    clearPreview();
+    panel.showModal();
+  }
+  el('garden').onclick = () => openPanel('garden');
+  el('export').onclick = () => openPanel('export');
+  el('save').onclick = saveBouquet;
+  el('close').onclick = () => panel.close();
+  panel.addEventListener('close', () => {
+    cancelClip();
+    clearPreview();
+    if (previousFocus && previousFocus !== kb) previousFocus.focus({ preventScroll: true });
+  });
+  function showExport(tag, url, ext) {
+    const media = document.createElement(tag);
+    if (tag === 'video') {
+      media.controls = true;
+      media.playsInline = true;
+    } else media.alt = '目前的花束';
+    media.src = url;
+    preview.replaceChildren(media);
+    status.textContent = '長按或按右鍵即可儲存';
+    try {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '鍵落成花.' + ext;
+      link.hidden = true;
+      panel.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+      }
+    } catch {}
+  }
+  el('png').onclick = () => {
+    clearPreview();
+    try {
+      showExport('img', cv.toDataURL('image/png'), 'png');
+    } catch {
+      status.textContent = '這次無法匯出圖片';
+    }
+  };
+  const clip = el('clip');
+  const webm =
+    typeof window.MediaRecorder === 'function' &&
+    typeof cv.captureStream === 'function' &&
+    (typeof MediaRecorder.isTypeSupported === 'function'
+      ? ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))
+      : 'video/webm');
+  clip.hidden = !webm;
+  function releaseClip(job) {
+    clearTimeout(job.timer);
+    for (const track of job.stream.getTracks()) track.stop();
+    if (recording === job) {
+      recording = null;
+      clip.disabled = false;
+      el('png').disabled = false;
+    }
+  }
+  function cancelClip() {
+    const job = recording;
+    if (!job) return;
+    job.cancelled = true;
+    try {
+      if (job.rec?.state === 'recording') job.rec.stop();
+    } catch {
+    } finally {
+      releaseClip(job);
+    }
+  }
+  clip.onclick = () => {
+    if (!webm || recording) return;
+    clearPreview();
+    try {
+      const job = { stream: cv.captureStream(30), chunks: [], cancelled: false };
+      recording = job;
+      const rec = (job.rec = new MediaRecorder(job.stream, { mimeType: webm, videoBitsPerSecond: 3500000 }));
+      rec.ondataavailable = (e) => {
+        if (e.data.size) job.chunks.push(e.data);
+      };
+      rec.onerror = () => {
+        job.cancelled = true;
+        releaseClip(job);
+        status.textContent = '這次無法錄製短片';
+      };
+      rec.onstop = () => {
+        releaseClip(job);
+        if (job.cancelled || !panel.open) return;
+        if (!job.chunks.length) {
+          status.textContent = '這次沒有錄到畫面';
+          return;
+        }
+        const blob = new Blob(job.chunks, { type: rec.mimeType || webm });
+        previewUrl = URL.createObjectURL(blob);
+        showExport('video', previewUrl, 'webm');
+      };
+      rec.start();
+      clip.disabled = true;
+      el('png').disabled = true;
+      status.textContent = '正在錄製花束轉身…';
+      job.timer = setTimeout(() => {
+        if (rec.state === 'recording') rec.stop();
+      }, 5000);
+    } catch {
+      cancelClip();
+      status.textContent = '這次無法錄製短片';
+    }
+  };
+
+  let lastT = 0,
+    hudT = 0,
+    paused = false,
+    simTime = 0;
+  function update(dt, paint = true) {
+    simTime += dt * 1000;
+    quiet += dt;
+    const slot = Math.floor(simTime / 100) % rateBins.length;
+    if (slot !== rateSlot) {
+      rateCount -= rateBins[slot];
+      rateBins[slot] = 0;
+      rateSlot = slot;
+    }
+    const rate = rateCount / 2;
+    vigor += (Math.min(1, rate / 7) - vigor) * Math.min(1, dt * (rate / 7 > vigor ? 4 : 0.9));
+    growth += (1 - Math.exp(-fed / 90) - growth) * Math.min(1, dt * 2);
+    drawScene(dt, paint);
+    let keep = 0;
+    for (const f of fallers) {
+      f.age += dt;
+      project(...f.target.waist, point);
+      const t = clamp01(f.age / 0.98),
+        toward = smooth(t * t);
+      const prev = Math.floor(f.y * ar);
+      f.x = f.start + (point.x - f.start) * toward + Math.sin(f.wob + 7 * t) * 2 * t * (1 - t) * MOTION;
+      f.y = -3 + (point.y + 3) * t * t;
+      if (Math.floor(f.y * ar) !== prev) {
+        f.trail[2 * f.trailWrite] = Math.floor(f.x);
+        f.trail[2 * f.trailWrite + 1] = prev;
+        f.trailWrite = (f.trailWrite + 1) % 6;
+        f.trailSize = Math.min(6, f.trailSize + 1);
+      }
+      if (t === 1) {
+        startBead(f.target, f.c, f.info.hue);
+        continue;
+      }
+      fallers[keep++] = f;
+    }
+    fallers.length = keep;
+    updatePetals(dt);
+    updateBeads(dt);
+  }
+  function hud() {
+    el('sCount').textContent = typed;
+    el('sFlowers').textContent = flowers.filter((f) => f.planted).length;
+    el('energy').value = charge;
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000 || 1 / 60);
+    lastT = now;
+    if (!paused || recording) {
+      update(dt);
+      render();
+    }
+    if (now - hudT > 120) {
+      hudT = now;
+      hud();
+    }
+    requestAnimationFrame(frame);
+  }
+  let viewportHeight = window.innerHeight;
+  function keyboardViewport() {
+    const vv = window.visualViewport;
+    if (!vv || !matchMedia('(pointer:coarse)').matches) return;
+    if (document.activeElement !== kb) viewportHeight = window.innerHeight;
+    keyboardLift = Math.min(H * 0.26, Math.max(0, viewportHeight - vv.height - vv.offsetTop) * 0.48);
+  }
+  window.visualViewport?.addEventListener('resize', keyboardViewport);
+  window.visualViewport?.addEventListener('scroll', keyboardViewport);
+  addEventListener('resize', () => {
+    resize();
+    keyboardViewport();
+  });
+  function resetScene(randomSeed) {
+    seed(randomSeed);
+    update(0);
+    render();
+    hud();
+  }
+  resize();
+  resetScene();
+  if (matchMedia('(pointer:fine)').matches) kb.focus({ preventScroll: true });
+  if (document.fonts?.ready) document.fonts.ready.then(cacheGlyphs);
+  window.__kf = Object.freeze({
+    feed: (text) => drop(String(text)),
+    energy: (v) => {
+      setEnergy(v);
+      hud();
+    },
+    reset: resetScene,
+    pause: (value) => {
+      paused = !!value;
+    },
+    advance(seconds) {
+      const frames = Math.ceil(clamp(Number(seconds) || 0, 0, 30) * 60);
+      for (let i = 0; i < frames; i++) update(1 / 60, i === frames - 1);
+      render();
+      hud();
+    },
+    state: () => ({
+      typed,
+      fed,
+      energy: charge,
+      grand: grandTime >= 0,
+      grandTime,
+      yaw,
+      falling: fallers.length,
+      pulses: beads.length,
+      petals: petals.length,
+      saved: garden.length,
+      memoryOnly,
+      overlay: panel.open,
+      flowers: flowers.map((f) => ({
+        id: f.mat - 10,
+        kind: f.kind,
+        special: f.special,
+        open: f.open,
+        goal: f.goal,
+        steps: f.steps,
+        planted: f.planted,
+        reserved: f.reserved,
+        materialCount: f.chars.length,
+        distinct: new Set(f.chars).size
+      }))
+    })
+  });
+  requestAnimationFrame(frame);
+  (async () => {
+    try {
+      if (
+        !/^https?:$/.test(location.protocol) ||
+        window.origin === 'null' ||
+        !document.querySelector('link[rel="manifest"][href="./manifest.webmanifest"]') ||
+        !('serviceWorker' in navigator)
+      )
+        return;
+      const url = new URL('sw.js', document.baseURI);
+      if (url.origin !== location.origin) return;
+      const options = { method: 'HEAD', mode: 'same-origin', redirect: 'error' };
+      let check = await fetch(url, options);
+      if (check.status === 405 || check.status === 501) check = await fetch(url, { ...options, method: 'GET' });
+      if (check.ok && /javascript|ecmascript/i.test(check.headers.get('content-type') || '')) {
+        await navigator.serviceWorker.register(url.href);
+      }
+    } catch {}
+  })();
+})();
+</script>
