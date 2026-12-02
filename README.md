@@ -6,6 +6,9 @@
 
 - 可安裝成應用程式（PWA），安裝後可離線使用
 - 文字不儲存、不上傳；「收藏」只在本機保存縮圖
+- 連續輸入中碰巧拼出的英文單詞，會變成繫在花上的文字標籤
 - 單一檔案、Canvas 2D、無外部相依
 
 原始碼在 `src/keyfall-bouquet.html`，執行 `node src/build.js` 產生 `index.html`。
+
+英文詞庫取自 SCOWL（經由 npm 套件 `wordlist-english`），篩選後內嵌於頁面。
