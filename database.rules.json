@@ -1,0 +1,43 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "$room.length <= 32",
+        "seats": {
+          "$seat": {
+            ".write": "$room.length <= 32 && ($seat === '0' || $seat === '1' || $seat === '2') && (!data.exists() || !newData.exists() || newData.child('id').val() === data.child('id').val() || data.child('t').val() < now - 45000)",
+            ".validate": "newData.hasChildren(['id', 'name', 't'])",
+            "id": { ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 40" },
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+            "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "m": { ".validate": "newData.isString() && newData.val().length <= 64" },
+            "$other": { ".validate": false }
+          }
+        },
+        "events": {
+          ".write": "$room.length <= 32 && !newData.exists()",
+          "$event": {
+            ".write": "$room.length <= 32 && $event.length <= 40 && (!data.exists() || !newData.exists())",
+            ".validate": "newData.hasChildren(['s', 'c', 't'])",
+            "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+            "c": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32" },
+            "t": { ".validate": "newData.val() === now" },
+            "k": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "m": { ".validate": "newData.isString() && newData.val().length <= 64" },
+            "$other": { ".validate": false }
+          }
+        },
+        "state": {
+          ".write": "$room.length <= 32",
+          ".validate": "newData.hasChildren(['d', 't'])",
+          "d": { ".validate": "newData.isString() && newData.val().length <= 200000" },
+          "k": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}
