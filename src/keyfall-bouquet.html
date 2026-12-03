@@ -83,6 +83,20 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #recitalCaption{font-size:clamp(10px,2.7vw,12px);color:var(--dim)}
 #recitalPrevious{min-height:1.45em;color:#b7abc2}
 #recitalInk,#recitalGlyph{white-space:pre}
+#ime{position:absolute;z-index:2;left:0;top:0;pointer-events:none;white-space:nowrap;opacity:0;visibility:hidden;
+  transform:translate(-50%,0);font-size:clamp(17px,4.6vw,22px);line-height:1.3;color:#fff6df;text-align:center;
+  text-shadow:0 1px 3px var(--bg),0 0 6px var(--bg),0 0 12px var(--bg),0 0 18px #ffd27a55}
+#ime.on{opacity:1;visibility:visible}
+#ime.atScene{transform:none;text-align:left;display:flex;flex-direction:column-reverse;align-items:flex-start;
+  background:#141019ee;border:1px solid #514458;border-radius:5px;padding:2px 7px 4px}
+#ime.atScene #imeNote{margin:3px 0 0}
+#imeNote{display:block;font-size:11px;letter-spacing:.08em;color:#b7abc2;margin-bottom:3px}
+#imeText{display:inline-block;border-bottom:1px dashed #d9c3e2;padding:0 3px 1px}
+#imeText span{display:inline-block;white-space:pre}
+#imeText::after{content:"";display:inline-block;height:1em;margin-left:2px;vertical-align:-.12em;border-left:1px solid var(--accent);animation:blink 1.1s steps(2) infinite}
+#ime.beat #imeText{animation:imeBeat .18s ease-out}
+@keyframes imeBeat{from{transform:translateY(-3px);filter:brightness(1.6)}to{transform:none;filter:none}}
+@media(prefers-reduced-motion:reduce){#ime.beat #imeText,#imeText::after{animation:none}}
 #recitalCaret{display:inline-block;position:relative;width:0;height:0;vertical-align:baseline}
 #recitalCaret::after{content:"";position:absolute;left:1px;bottom:-.1em;height:1em;border-left:1px solid var(--accent);animation:blink 1.1s steps(2) infinite}
 @media(prefers-reduced-motion:reduce){#recital{transition:none}#recitalCaret::after{animation:none}}
@@ -177,6 +191,7 @@ figure button{margin:4px 4px 0 0}
   </div>
   <section id="plotPalette" hidden aria-labelledby="plotTitle"><div id="plotTitle">選一個景，再點花束旁邊的空位</div><div id="plotChoices"></div></section>
   <div id="plotSlots"></div><button id="focusChip" hidden></button>
+  <div id="ime" aria-hidden="true"><small id="imeNote"></small><span id="imeText"></span></div>
   <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small id="privacy">打下去的字不會被留下，只會變成花。</small></div>
   <div id="toast" role="status"></div>
   <aside id="flowerCard" hidden aria-labelledby="cardTitle">
@@ -2097,6 +2112,27 @@ figure button{margin:4px 4px 0 0}
     let index=0;
     for (let i=0; i<scene.text.length; i++) {
       const c=scene.text[i];
+      const edge=index>=grid.length || index===0 || grid[index-1].row!==grid[index].row ||
+        grid[index-1].col+1!==grid[index].col;
+      // A blank is dropped where the row already breaks the line.
+      if (c===' ') { if (edge) continue; }
+      else if (!edge && scene.text[i-1]===' ' && !wideCell(c)) {
+        // Keep a Latin word whole: when it no longer fits in what is left of this row but
+        // would fit in the next one, leave the rest of the row to faint dots.
+        let length=1, room=1, next=1;
+        while (i+length<scene.text.length && scene.text[i+length]!==' ' && !wideCell(scene.text[i+length])) length++;
+        while (index+room<grid.length && grid[index+room].row===grid[index].row &&
+               grid[index+room].col===grid[index].col+room) room++;
+        const start=index+room;
+        if (length>room && start<grid.length) {
+          while (start+next<grid.length && grid[start+next].row===grid[start].row &&
+                 grid[start+next].col===grid[start].col+next) next++;
+          if (length<=next) {
+            if (visit) for (let k=0;k<room;k++) visit(index+k,'·',1,-2);
+            index=start;
+          }
+        }
+      }
       let width=wideCell(c) ? 2 : 1;
       if (i < (scene.restoredCount || 0) && width===2 &&
           (sceneFit(grid,index,2)!==index || grid.length-index<=scene.text.length-i)) width=1;
@@ -2113,7 +2149,12 @@ figure button{margin:4px 4px 0 0}
   }
   function sceneChar(scene,c) {
     if (scene.kind==='auto' && !hanChar.test(c)) scene.hanTail='';
-    if (!takesCell(c)) return;
+    if (!takesCell(c)) {
+      // One blank cell between Latin words keeps English readable inside a scene.
+      const last=scene.text[scene.text.length-1];
+      if (/^[\s↵]$/.test(c) && last!==undefined && last!==' ' && !wideCell(last)) scene.text.push(' ');
+      return;
+    }
     scene.text.push(c);
     if (scene.kind === 'auto') {
       // Check suffixes of Han text too, including keywords absent from the semantic dictionary.
@@ -2272,10 +2313,11 @@ figure button{margin:4px 4px 0 0}
   // The glyph atlas and reading-order positions change only on input or a new reading.
   function buildSceneView(s,old) {
     const kind=sceneKinds.get(s.kind), grid=sceneGrids.get(s.kind), entries=[], glyphs=new Map();
-    const previous=old?.entries.filter(entry=>entry.order>=0);
+    const previous=old && new Map(old.entries.filter(entry=>entry.order>=0).map(entry=>[entry.order,entry]));
     const add=(index,c,width,order)=>{
+      if (c===' ') return;
       if (!glyphs.has(c)) glyphs.set(c,glyphs.size);
-      const cell=grid[index], prior=previous?.[order];
+      const cell=grid[index], prior=previous?.get(order);
       const moving=prior && old.kind!==s.kind;
       entries.push({cell,tile:glyphs.get(c),width,order,squeeze:width===1 && wideCell(c) ? .52 : 1,
         dx:moving ? prior.cell.col+prior.width/2-cell.col-width/2 : prior?.dx || 0,
@@ -2307,7 +2349,7 @@ figure button{margin:4px 4px 0 0}
       const warp=animate && kind.warp && kind.warp(cell.u,cell.v,t,e);
       const light=animate && kind.light?kind.light(cell.u,cell.v,t,e):1;
       const landing=age<1 && item.order>=0 ? clamp01(1-(simTime-item.arrived)/250) : 0;
-      context.globalAlpha=Math.min(1,strength*light*(item.order<0?(.5+.5*cell.density)*(view.n?.3:.22):(.7+.3*cell.density)*(.95+.05*landing)));
+      context.globalAlpha=Math.min(1,strength*light*(item.order<0?(.5+.5*cell.density)*(item.order===-2?.4:view.n?.3:.22):(.7+.3*cell.density)*(.95+.05*landing)));
       const x=r.x+(cell.col+item.width/2+item.dx*(1-flow))*w+(warp?warp[0]*r.w/2:0);
       const y=r.y+(cell.row+.5+item.dy*(1-flow))*h+(warp?warp[1]*r.h/2:0)-h*(landing+.4*(1-flow));
       context.drawImage(view.atlas,(item.tile%32)*32,(item.tile>>5)*32,32,32,
@@ -3187,11 +3229,11 @@ figure button{margin:4px 4px 0 0}
       tailColor: `hsl(${info.hue},100%,62%)`
     };
   }
-  function drop(text, column, recitalOrigin) {
+  function drop(text, column, recitalOrigin, origin) {
     if ((!recitalOrigin && panel.open) || el('confirmReset').open || !text) return;
     if (cardFlower || headPress) closeCard();
     if (!recitalOrigin) stopRecital();
-    if (mode !== 'solo') return queueText(text,column === undefined);
+    if (mode !== 'solo') return queueText(text,column === undefined,origin);
     const parts = segmenter ? segmenter.segment(text) : text;
     for (const part of parts) {
       const c = part.segment ?? part;
@@ -3227,9 +3269,9 @@ figure button{margin:4px 4px 0 0}
       const info = classify(c),
         target = route(info, word);
       target.reserved++;
-      const start = recitalOrigin?.x ?? column ?? cols * soloColumn;
+      const start = recitalOrigin?.x ?? origin?.x ?? column ?? cols * soloColumn;
       soloColumn = 0.08 + random() * .84;
-      const source = makeFaller(c, info, target, start, recitalOrigin?.y);
+      const source = makeFaller(c, info, target, start, (recitalOrigin || origin)?.y);
       source.serial = typed;
       source.flowerBorn = target.born;
       fallers.push(source);
@@ -3298,6 +3340,8 @@ figure button{margin:4px 4px 0 0}
       }
       return;
     }
+    // An input method needs a text field: hand it the hidden one if a button has the focus.
+    if ((e.isComposing || e.keyCode === 229) && document.activeElement !== kb && mode !== 'watch') kb.focus({ preventScroll: true });
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
     if (e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
     if (e.key.length === 1 || [...e.key].length === 1 || NAMED[e.key]) {
@@ -3315,15 +3359,82 @@ figure button{margin:4px 4px 0 0}
   });
   let commitTimer, committed = null,
     composing = false;
+  // The composing line: what an input method is still putting together (注音, 拼音, a word on a
+  // phone keyboard) is shown where it is about to go, and falls from there once it is chosen.
+  const ime = el('ime'), imeText = el('imeText'), imeNote = el('imeNote');
+  const graphemes = (text) => (segmenter ? Array.from(segmenter.segment(text), (p) => p.segment) : Array.from(text));
+  function imeTarget() {
+    const p = activePlots(), scene = p.focus !== null ? p.scenes[p.focus] : null;
+    if (scene) {
+      const grid = sceneGrids.get(scene.kind), r = sceneRects[p.focus];
+      const cell = grid[Math.min(grid.length - 1, packScene(scene))];
+      if (cell && r.w > 1) return { scene, x: r.x + cell.col * r.w / 26 - 8, y: r.y + (cell.row + 1) * r.h / 13 + 3, row: r.h / 13 };
+    }
+    const bar = el('topBar').getBoundingClientRect();
+    const top = (bar.height > 0 ? bar.height : 44) + (el('roster').hidden ? 0 : 30) + 22;
+    return { scene: null, x: W / 2, y: Math.min(top, H * .3) };
+  }
+  function layoutIme(text) {
+    const parts = graphemes(text), shown = parts.slice(-28);
+    imeText.replaceChildren(...shown.map((g) => { const span = document.createElement('span'); span.textContent = g; return span; }));
+    const at = imeTarget();
+    imeNote.textContent = at.scene ? '組字中 · 選好字就寫進「' + sceneKinds.get(at.scene.kind).label + '」' : '組字中 · 選好字就落進花裡';
+    ime.classList.toggle('atScene', !!at.scene);
+    ime.style.left = at.x + 'px'; ime.style.top = at.y + 'px';
+    let box = ime.getBoundingClientRect(), shift = 0;
+    const frame = el('stage').getBoundingClientRect();
+    if (box.width > 0) shift = Math.min(0, frame.right - 8 - box.right) + Math.max(0, frame.left + 8 - box.left);
+    if (shift) ime.style.left = at.x + shift + 'px';
+    if (at.scene && box.bottom > frame.bottom - 8) {
+      // No room under the cell: sit above it instead.
+      at.y -= at.row + box.height + 6;
+      ime.style.top = at.y + 'px';
+    }
+    // The candidate window of the input method opens beside the hidden field: keep it under the line.
+    kb.style.left = clamp(at.x + shift, 8, Math.max(8, W - 8)) + 'px';
+    kb.style.top = clamp(at.y + box.height + 2, 8, Math.max(8, H - 8)) + 'px';
+    return parts;
+  }
+  function showIme(text) {
+    if (!text || (mode !== 'solo' && mode !== 'seat') || panel.open) return hideIme();
+    layoutIme(text);
+    ime.classList.add('on');
+    ime.classList.remove('beat'); void ime.offsetWidth; ime.classList.add('beat');
+    if (mode === 'solo' && plots.focus !== null) plots.focusAt = simTime;
+    tone(13, 0, 0.012, 0.004, 0.08);
+  }
+  function hideIme() {
+    ime.classList.remove('on', 'beat');
+    imeText.replaceChildren(); imeNote.textContent = '';
+  }
+  function dropComposed(text) {
+    const p = activePlots();
+    if ((mode !== 'solo' && mode !== 'seat') || panel.open || (p.focus !== null && p.scenes[p.focus])) { hideIme(); return drop(text); }
+    // Each chosen character falls from where it stood in the composing line.
+    const parts = layoutIme(text), spans = imeText.children, canvas = cv.getBoundingClientRect();
+    const origins = Array.from(spans, (span) => {
+      const r = span.getBoundingClientRect();
+      return { x: (r.left + r.width / 2 - canvas.left) / cw - .5, y: (r.bottom - canvas.top) / cw - 1.2 };
+    });
+    hideIme();
+    const skipped = parts.length - origins.length;
+    parts.forEach((g, i) => {
+      const o = origins[Math.max(0, i - skipped)];
+      drop(g, undefined, undefined, o && Number.isFinite(o.x) && Number.isFinite(o.y) ? o : undefined);
+    });
+  }
   kb.addEventListener('compositionstart', () => {
     if (cardFlower) closeCard();
     committed = null;
     composing = true;
+    layoutIme('');
   });
+  kb.addEventListener('compositionupdate', (e) => showIme(e.data || ''));
   kb.addEventListener('compositionend', (e) => {
     composing = false;
+    if (!e.data) hideIme();
     if (e.data) {
-      drop(e.data);
+      dropComposed(e.data);
       committed = { data: e.data, at: performance.now() };
       clearTimeout(commitTimer);
       commitTimer = setTimeout(() => { committed = null; }, 80);
@@ -5575,7 +5686,7 @@ figure button{margin:4px 4px 0 0}
       const triple = (a) => Array.isArray(a) && a.length === 3;
       const natural = (n) => Number.isSafeInteger(n) && n >= 0;
       if (
-        v !== 3 || !validRoomExtras(b) ||
+        v !== 4 || !validRoomExtras(b) ||
         typeof epoch !== 'string' ||
         epoch.length > 64 ||
         cursor.key !== record.k ||
@@ -5657,7 +5768,7 @@ figure button{margin:4px 4px 0 0}
 
   const localRoom = window.KEYFALL_TRANSPORT === 'local' || params.get('transport') === 'local';
   const roomName = /^#r-[a-z0-9-]{1,24}$/.test(location.hash) ? location.hash.slice(1) : 'main';
-  const roomKey=roomName+'~3';
+  const roomKey=roomName+'~4';
   const available =
     localRoom ||
     ((window.KEYFALL_FIREBASE?.databaseURL || window.KEYFALL_FIREBASE?.projectId) &&
@@ -6214,7 +6325,7 @@ figure button{margin:4px 4px 0 0}
     }
     showModel(view, animate);
   }
-  function roomFalls(key, letters, s, started, waiting = false) {
+  function roomFalls(key, letters, s, started, waiting = false, origin) {
     const now = timeNow();
     if (now >= started + FALL || (logic.focus!==null && started+FALL-logic.focusAt<=20000)) return;
     const group = flightGroups.get(key) || [];
@@ -6222,8 +6333,8 @@ figure button{margin:4px 4px 0 0}
     for (const c of letters) {
       if (/[\r\n]/.test(c)) continue;
       const salt = parseInt(digest(key + '/' + group.length), 16) / 4294967296;
-      const start = (cols * (s + 0.1 + 0.8 * salt)) / 3;
-      const f = makeFaller(c, classify(c), target, start);
+      const start = origin ? origin.x : (cols * (s + 0.1 + 0.8 * salt)) / 3;
+      const f = makeFaller(c, classify(c), target, start, origin?.y);
       Object.assign(f, {
         startTime: started, finishTime: started + FALL, fromAge: 0, waiting,
         seat: s,
@@ -6492,7 +6603,7 @@ figure button{margin:4px 4px 0 0}
       (!base.cursor || compare(cursor, base.cursor) > 0) &&
       now - lastSave >= SNAP_INTERVAL
     ) {
-      const record = { k: cursor.key, d: JSON.stringify({ v: 3, epoch, cursor, hash: logicHash, bouquet: logic }) };
+      const record = { k: cursor.key, d: JSON.stringify({ v: 4, epoch, cursor, hash: logicHash, bouquet: logic }) };
       const keys = new Set([...history.values()].filter((e) => compare(e, cursor) <= 0).map((e) => e.key));
       lastSave = now;
       const job = transport.save(seat, record, cursor, keys).catch(() => false);
@@ -6717,7 +6828,7 @@ figure button{margin:4px 4px 0 0}
     if (packet) sendPacket(packet);
     return Promise.all(sending);
   }
-  function queueText(text, keyboard) {
+  function queueText(text, keyboard, origin) {
     if (mode !== 'seat' || busy || !connected) return;
     const now=timeNow();
     checkLocalSettle(now);
@@ -6731,7 +6842,7 @@ figure button{margin:4px 4px 0 0}
       trackLocalStroke(c,now);
       buffer.c += c;
       buffer.ends |= 1 << (buffer.c.length - 1);
-      roomFalls(buffer.key, [c], seat, buffer.at, true);
+      roomFalls(buffer.key, [c], seat, buffer.at, true, origin);
       if (keyboard) {
         recentKeys.push(c);
         if (recentKeys.length > 32) recentKeys.shift();
