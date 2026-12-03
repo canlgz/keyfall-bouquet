@@ -261,19 +261,38 @@ figure button{margin:4px 4px 0 0}
     if (!bloomLayers.length) return;
     const grand = grandTime < 0 ? 0 : Math.sin(Math.PI * grandTime / 6);
     glowAlpha = .06 + (.24 + .20 * grand) * (1 - visualDry);
-    let source = cv;
-    for (const {canvas, context} of bloomLayers) {
-      context.drawImage(source, 0, 0, canvas.width, canvas.height);
-      source = canvas;
+    if (right < left || bottom < topRow) return;
+    // Work only on the bouquet's box (in device pixels). The canvas behind it is pure black,
+    // so adding light inside the box leaves no visible edge.
+    const scaleX = cv.width / W, scaleY = cv.height / H, margin = 60;
+    const x0 = Math.max(0, Math.floor((left * cw / SS - margin) * scaleX));
+    const y0 = Math.max(0, Math.floor((topRow * ch / SS - margin) * scaleY));
+    const w = Math.min(cv.width, Math.ceil(((right + 1) * cw / SS + margin) * scaleX)) - x0;
+    const h = Math.min(cv.height, Math.ceil(((bottom + 1) * ch / SS + margin) * scaleY)) - y0;
+    if (w < 24 || h < 24) return;
+    const near = bloomLayers[0], far = bloomLayers[1];
+    const nw = Math.min(near.canvas.width - 2, Math.ceil(w / 6)), nh = Math.min(near.canvas.height - 2, Math.ceil(h / 6));
+    const fw = Math.min(far.canvas.width - 2, Math.ceil(w / 12)), fh = Math.min(far.canvas.height - 2, Math.ceil(h / 12));
+    if (nw < 2 || nh < 2 || fw < 1 || fh < 1) return;
+    for (const [layer, lw, lh] of [[near, nw, nh], [far, fw, fh]]) {
+      layer.context.globalCompositeOperation = 'source-over';
+      layer.context.globalAlpha = 1;
+      layer.context.imageSmoothingEnabled = true;
+      layer.context.fillStyle = '#000';
+      layer.context.fillRect(0, 0, lw + 2, lh + 2);
     }
+    near.context.drawImage(cv, x0, y0, w, h, 0, 0, nw, nh);
+    far.context.drawImage(near.canvas, 0, 0, nw, nh, 0, 0, fw, fh);
+    // Fold the wide layer into the near one (weights .6 and .4), then add the sum once.
+    near.context.globalCompositeOperation = 'lighter';
+    near.context.globalAlpha = 2 / 3;
+    near.context.drawImage(far.canvas, 0, 0, fw, fh, 0, 0, nw, nh);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.globalCompositeOperation = 'lighter';
-    for (const {divisor, canvas} of bloomLayers) {
-      ctx.globalAlpha = glowAlpha * (divisor === 6 ? .6 : .4);
-      ctx.drawImage(canvas, 0, 0, cv.width, cv.height);
-    }
+    ctx.globalAlpha = glowAlpha * .6;
+    ctx.drawImage(near.canvas, 0, 0, nw, nh, x0, y0, w, h);
     ctx.restore();
   }
   const kb = document.getElementById('kb');
@@ -2322,8 +2341,8 @@ figure button{margin:4px 4px 0 0}
     a.save();
     a.scale(rx, ry);
     const glow = a.createRadialGradient(0, 0, 0, 0, 0, 1.35);
-    glow.addColorStop(0, special ? 'rgba(255,211,160,.63)' : `hsla(${hue},90%,72%,.56)`);
-    glow.addColorStop(.55, `hsla(${hue},90%,72%,.24)`);
+    glow.addColorStop(0, special ? 'rgba(255,211,160,.72)' : `hsla(${hue},90%,72%,.66)`);
+    glow.addColorStop(.55, `hsla(${hue},90%,72%,.31)`);
     glow.addColorStop(1, `hsla(${hue},90%,72%,0)`);
     a.fillStyle = glow;
     a.fillRect(-1.35, -1.35, 2.7, 2.7);
@@ -3058,10 +3077,10 @@ figure button{margin:4px 4px 0 0}
       ctx.fillStyle = simTime < f.flashUntil ? '#fff' : f.headColor;
       ctx.fillText(f.display, (f.x + 0.5) * cw, (f.y + 0.5) * cw);
     }
+    drawGlow();
     drawWeather();
     drawTags();
     drawTufts();
-    drawGlow();
   }
   // The garden persists only reduced raster images and numeric metadata.
   const GARDEN_KEY = 'keyfall.garden.v1';
