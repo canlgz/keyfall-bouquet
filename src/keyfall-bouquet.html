@@ -2307,7 +2307,7 @@ figure button{margin:4px 4px 0 0}
       for (let layer = 1; layer <= 8; layer++) {
         const half = width * (9 - layer) / 8;
         const outer = radius + half, inner = Math.max(0, radius - half);
-        const gain = 1 + .068 * layer * (1 - smooth(clamp01((t - .75) * 4)));
+        const gain = 1 + .014 * layer * (1 - smooth(clamp01((t - .75) * 4)));
         const end = Math.min(y1, Math.floor(w.y + outer * ar));
         for (let y = Math.max(y0, Math.ceil(w.y - outer * ar)); y <= end; y++) {
           const dy = (y - w.y) / ar;
@@ -2331,89 +2331,80 @@ figure button{margin:4px 4px 0 0}
     return fluffSeed / 4294967296;
   }
 
+  // A tuft is a wisp, not a lantern: the word in the tag's own weight, a faint haze, a few loose fibres.
   function tuftBitmap(word, hue, special) {
     const canvas = document.createElement('canvas');
-    const rx = 19 + word.length * 4.6, ry = 21;
-    canvas.width = Math.ceil(rx * 2.9) * 2;
-    canvas.height = 124;
+    const rx = 15 + word.length * 4.2, ry = 15;
+    canvas.width = Math.ceil(rx * 2.6) * 2;
+    canvas.height = 96;
     const a = canvas.getContext('2d');
     a.setTransform(2, 0, 0, 2, canvas.width / 2, canvas.height / 2);
     a.save();
     a.scale(rx, ry);
-    const glow = a.createRadialGradient(0, 0, 0, 0, 0, 1.35);
-    glow.addColorStop(0, special ? 'rgba(255,211,160,.72)' : `hsla(${hue},90%,72%,.66)`);
-    glow.addColorStop(.55, `hsla(${hue},90%,72%,.31)`);
-    glow.addColorStop(1, `hsla(${hue},90%,72%,0)`);
-    a.fillStyle = glow;
-    a.fillRect(-1.35, -1.35, 2.7, 2.7);
+    const haze = a.createRadialGradient(0, 0, 0, 0, 0, 1.3);
+    haze.addColorStop(0, special ? 'rgba(255,226,194,.19)' : `hsla(${hue},46%,82%,.16)`);
+    haze.addColorStop(.6, `hsla(${hue},46%,82%,.06)`);
+    haze.addColorStop(1, `hsla(${hue},46%,82%,0)`);
+    a.fillStyle = haze;
+    a.fillRect(-1.3, -1.3, 2.6, 2.6);
     a.restore();
     a.textAlign = 'center';
     a.textBaseline = 'middle';
     const fibres = "·˙°',~";
-    for (let i = 0; i < 74 + (special ? 28 : 0); i++) {
-      const angle = i * 2.4 + fluffRandom() * .27;
-      const outer = i >= 74;
-      const r = outer ? 1.13 + fluffRandom() * .13 : .34 + fluffRandom() * .68;
-      const x = Math.cos(angle) * rx, y = Math.sin(angle) * ry;
-      a.fillStyle = special && i % 3 === 0 ? '#ffda9b' : `hsl(${hue},85%,88%)`;
-      a.globalAlpha = .32 + fluffRandom() * .58;
-      a.font = `${6 + Math.floor(fluffRandom() * 5)}px ${FONT}`;
-      a.fillText(fibres[i % fibres.length], x * r, y * r);
-      if (!outer && i % 2 === 0) {
-        a.strokeStyle = a.fillStyle;
-        a.lineWidth = .45;
-        a.beginPath();
-        a.moveTo(x * r * .62, y * r * .52);
-        a.quadraticCurveTo(x * r * .87 + 2, y * r * .69, x * r, y * r);
-        a.stroke();
-      }
+    for (let i = 0; i < 30 + (special ? 12 : 0); i++) {
+      const angle = i * 2.4 + fluffRandom() * .3;
+      const r = .56 + fluffRandom() * .6;
+      a.fillStyle = special && i % 3 === 0 ? '#f3dcb4' : `hsl(${hue},38%,88%)`;
+      a.globalAlpha = .14 + fluffRandom() * .30;
+      a.font = `${6 + Math.floor(fluffRandom() * 4)}px ${FONT}`;
+      a.fillText(fibres[i % fibres.length], Math.cos(angle) * rx * r, Math.sin(angle) * ry * r);
     }
-    a.globalAlpha = 1;
-    a.font = `700 15px ${FONT}`;
-    a.shadowColor = `hsl(${hue},72%,26%)`;
+    a.globalAlpha = .94;
+    a.font = `400 13.5px ${FONT}`;
+    a.shadowColor = `hsla(${hue},70%,72%,.5)`;
     a.shadowBlur = 5;
-    a.lineWidth = 2.2;
-    a.strokeStyle = `hsla(${hue},60%,23%,.72)`;
-    a.strokeText(word, 0, 0);
-    a.fillStyle = special ? '#fff5d7' : '#fffcff';
+    a.fillStyle = special ? '#fff3dc' : `hsl(${hue},60%,92%)`;
     a.fillText(word, 0, 0);
     return canvas;
   }
 
+  // Released at the flower the word belongs to. It lifts a little, then falls like down:
+  // slow, side to side, leaning into each swing, and gone before it reaches the ground.
   function flyWord(word, flower, hue, source, entryX, special) {
     if (MOTION < 1) return;
-    const stem = Math.max(.55, flower.stemScale ?? 0);
-    project(flower.waist[0] * (1 - stem) + flower.wx * stem,
-      flower.waist[1] * (1 - stem) + (flower.tipY ?? flower.wy) * stem,
-      flower.waist[2] * (1 - stem) + flower.wz * stem, point);
+    for (let i = tufts.length - 1; i >= 0 && simTime - tufts[i].born < 1300; i--) {
+      const o = tufts[i];
+      if (o.word.length < word.length && word.startsWith(o.word)) {
+        o.word = word;
+        o.image = tuftBitmap(word, hue, special);
+        o.half = Math.min(W / 2 - 8, o.image.width * o.size / 4);
+        return;
+      }
+    }
+    project(flower.wx, flower.tipY ?? flower.wy, flower.wz, point);
     if (wordWaves.length === 3) wordWaves.shift();
-    wordWaves.push({x: point.x, y: point.y * ar, born: simTime + 1150});
-    const fx = point.x * cw, fy = point.y * cw;
-    const compact = clamp(W / 820, .62, 1);
-    const size = (1 + Math.min(.50, Math.max(0, word.length - 3) * .075) + (special ? .20 : 0)) * compact;
+    wordWaves.push({x: point.x, y: point.y * ar, born: simTime});
+    const compact = clamp(W / 820, .7, 1);
+    const size = (.9 + Math.min(.28, Math.max(0, word.length - 3) * .045) + (special ? .1 : 0)) * compact;
     const image = tuftBitmap(word, hue, special);
     const half = Math.min(W / 2 - 8, image.width * size / 4);
-    const x = clamp(source ? (source.x + .5) * cw : entryX, half * .6, W - half * .6);
-    const y = clamp(source ? (source.y + .5) * cw : 0, 60, H - 80);
-    // Settle in open space: outside the bouquet's box, clear of the other tufts, not too far to travel.
-    const boxL = left * cw / SS - half * .55, boxR = (right + 1) * cw / SS + half * .55;
-    const boxT = topRow * ch / SS - 12, boxB = (bottom + 1) * ch / SS + 12;
-    let ex = x, ey = y, top = -Infinity;
-    for (let i = 0; i < 16; i++) {
-      const px = half + 8 + fluffRandom() * Math.max(1, W - 2 * half - 16);
-      const py = 80 + fluffRandom() * Math.max(1, H - 160 - stageShift * Math.min(96, H * .13) - Math.max(0, keyboardLift || 0));
-      let gap = 1e9;
-      for (const o of tufts) gap = Math.min(gap, Math.hypot((o.ex - px) * .3, o.ey - py));
-      const open = right < left || px < boxL || px > boxR || py < boxT || py > boxB;
-      const score = (open ? 70 : 0) + Math.min(gap, 64) - Math.hypot(px - fx, py - fy) * .045;
-      if (score > top) { top = score; ex = px; ey = py; }
-    }
-    const away = Math.hypot(ex - W / 2, ey - H * .47) || 1;
+    const x = clamp(point.x * cw, half + 6, W - half - 6);
+    const lean = x - W / 2;
+    const side = Math.abs(lean) < W * .04 ? (fluffRandom() < .5 ? -1 : 1) : Math.sign(lean);
+    // A light air carries it to the nearer side, so it comes down beside the flowers rather than across them.
+    const edge = right < left ? x : side < 0 ? left * cw / SS : (right + 1) * cw / SS;
+    let crowd = 0;
+    for (const o of tufts) if (simTime - o.born < 2400 && Math.abs(o.x - x) < 46) crowd++;
+    const reach = Math.min(Math.max(0, side * (edge - x)) + 30 + 58 * fluffRandom() + 26 * crowd,
+      Math.max(0, side < 0 ? x - half - 6 : W - half - 6 - x));
+    const y = clamp(point.y * cw - 12 * crowd, 66, H - 120);
+    const floor = H - 84 - stageShift * Math.min(96, H * .13) - Math.max(0, keyboardLift || 0);
     if (tufts.length === 28) tufts.shift();
     tufts.push({
-      image, x, y, fx, fy, ex, ey, size, born: simTime, life: 5.6 + (size / compact - 1) * 2.6,
-      ox: (ex - W / 2) / away, oy: (ey - H * .47) / away - .25, phase: fluffRandom() * TAU,
-      color: `hsl(${hue},85%,85%)`, specks: [], nextSpeck: .12
+      word, image, x, y, size, half, born: simTime, life: 6.3 + Math.min(.9, Math.max(0, word.length - 3) * .12),
+      rise: 9 + fluffRandom() * 9, fall: Math.max(46, Math.min(H * (.25 + .09 * fluffRandom()), floor - y)),
+      out: side * reach, swing: 13 + 12 * fluffRandom(), rate: 1.45 + .55 * fluffRandom(),
+      phase: fluffRandom() * TAU, color: `hsl(${hue},45%,86%)`, specks: [], nextSpeck: .5 + fluffRandom() * .3
     });
   }
 
@@ -2423,32 +2414,31 @@ figure button{margin:4px 4px 0 0}
     }
     for (const t of tufts) {
       const age = (simTime - t.born) / 1000;
-      const pop = clamp01(age / .35);
-      // Linger where the letters are, swoop past the flower, then settle and float.
-      const u = clamp01((age - .16) / 2.3), go = u * u * u * (u * (u * 6 - 15) + 10), stay = 1 - go;
-      const drift = 1 - Math.exp(-Math.max(0, age - 1.6) * .3);
-      const bloom = .58 + .42 * smooth(clamp01((go - .42) / .4));
-      const scale = t.size * bloom * (1.22 - .22 * smooth(clamp01((t.life - age) / 1.3))) * (pop < .65 ? .2 + .95 * smooth(pop / .65) : 1.15 - .15 * smooth((pop - .65) / .35));
-      const sway = Math.sin(age * 1.55 + t.phase);
-      const x = stay * stay * t.x + 2 * stay * go * t.fx + go * go * t.ex + t.ox * 30 * drift + sway * 7 * go;
-      const y = stay * stay * t.y + 2 * stay * go * t.fy + go * go * t.ey + t.oy * 30 * drift + Math.cos(age * 1.1 + t.phase) * 4 * go;
-      const fadeOut = smooth(clamp01((t.life - age) / 1.3)), alpha = fadeOut * fadeOut;
+      const open = smooth(clamp01(age / .6));
+      const p = clamp01((age - .4) / (t.life - .4));
+      const fallen = 1.18 * p * p / (p + .18);
+      const loose = smooth(clamp01((age - .3) / 1.4));
+      const swing = Math.sin(age * t.rate + t.phase);
+      const x = clamp(t.x + t.out * smooth(clamp01(age / t.life)) + swing * t.swing * loose, t.half * .7, W - t.half * .7);
+      const y = t.y - t.rise * (1 - Math.exp(-age * 2.6)) + t.fall * fallen - 4 * Math.cos(2 * (age * t.rate + t.phase)) * loose;
+      const fadeOut = smooth(clamp01((t.life - age) / 2));
+      const alpha = .86 * open * fadeOut * fadeOut;
+      const scale = t.size * (.6 + .4 * open) * (1.1 - .1 * fadeOut);
       if (age >= t.nextSpeck) {
-        const moving = go > .03 && go < .97;
-        t.specks.push({x: x + (fluffRandom() - .5) * (moving ? 12 : 22) * scale, y: y + (moving ? (fluffRandom() - .5) * 10 : 6), born: age});
-        t.nextSpeck = age + (moving ? .028 : .11);
+        t.specks.push({x: x + (fluffRandom() - .5) * t.half * 1.3, y: y + (fluffRandom() - .5) * 8, born: age});
+        t.nextSpeck = age + .3 + fluffRandom() * .3;
       }
       ctx.fillStyle = t.color;
-      while (t.specks.length && age - t.specks[0].born >= .8) t.specks.shift();
+      while (t.specks.length && age - t.specks[0].born >= 1.4) t.specks.shift();
       for (const s of t.specks) {
         const elapsed = age - s.born;
-        ctx.globalAlpha = alpha * (1 - elapsed / .8) * .85;
-        ctx.fillRect(s.x, s.y + elapsed * 12, 1.7, 1.7);
+        ctx.globalAlpha = alpha * (1 - elapsed / 1.4) * .5;
+        ctx.fillRect(s.x + Math.sin(elapsed * 3 + s.x) * 2, s.y + elapsed * 9, 1.4, 1.4);
       }
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(x, y);
-      ctx.rotate(sway * .102 * pop);
+      ctx.rotate(Math.cos(age * t.rate + t.phase) * .15 * loose);
       const w = t.image.width * scale / 2, h = t.image.height * scale / 2;
       ctx.drawImage(t.image, -w / 2, -h / 2, w, h);
       ctx.restore();
