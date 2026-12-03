@@ -1003,6 +1003,7 @@ figure button{margin:4px 4px 0 0}
   function clearTag(t) {
     t.word = '';
     t.seats = t.path = undefined;
+    t.pulse = 0;
     t.flower = null;
     t.sources.fill(null);
     t.alpha = 0;
@@ -1035,7 +1036,20 @@ figure button{margin:4px 4px 0 0}
   }
   function attachWord(word, flower, companion) {
     const last = tagDictionary.get(word);
-    if (last === undefined || simTime - last < 20000 - 1e-6) return;
+    if (last === undefined) return;
+    let echo = null;
+    for (const t of tags) {
+      if (t.word !== word || t.fade >= 0) continue;
+      if (t.flower === flower) { echo = t; break; }
+      if (simTime - last < 5000 - 1e-6 && (!echo || t.born > echo.born)) echo = t;
+    }
+    if (echo || simTime - last < 5000 - 1e-6) {
+      if (echo) {
+        echo.pulse = simTime;
+        if (echo.age >= 0) tone(19, clamp(2 * echo.ax / W - 1, -1, 1), 0.006, 0.09, 0.4);
+      }
+      return;
+    }
     const start = typed - word.length + 1;
     let prefix, oldest, count = 0;
     for (const t of tags) {
@@ -1076,6 +1090,7 @@ figure button{margin:4px 4px 0 0}
     tag.textWidth = tag.advance * word.length;
     tag.fade = -1;
     tag.released = false;
+    tag.pulse = 0;
     // An upgrade keeps its spring and already-visible ink while the new letters gather.
     tag.fromAlpha = prefix ? tag.inkAlpha : 0;
     tag.inkAlpha = tag.fromAlpha;
@@ -2270,7 +2285,9 @@ figure button{margin:4px 4px 0 0}
     t.age += dt;
     const rz = ca * z - sa * x;
     const near = smooth(clamp01((rz + 0.65) / 1.12));
-    t.scale = 0.77 + 0.25 * near;
+    const echo = t.pulse ? simTime - t.pulse : Infinity;
+    const swell = echo < 460 && MOTION === 1 ? .17 * Math.sin(Math.PI * echo / 460) : 0;
+    t.scale = (0.86 + 0.16 * near) * (1 + swell);
     t.sag = (8 + loosen * 13) * t.scale;
     t.half = t.textWidth * t.scale / 2;
     const gather = clamp01(t.age / 0.52);
@@ -2283,7 +2300,8 @@ figure button{margin:4px 4px 0 0}
       t.exposed = smooth(clamp01(count / Math.max(1, 0.16 * ar * projectedRadius ** 2)));
     }
     const life = t.fade < 0 ? 1 : 1 - smooth(clamp01(t.fade / TAG_FADE));
-    t.visibility = near * (t.exposed ?? 1) * life;
+    const lit = echo < 2800 ? 1 - smooth(clamp01((echo - 1400) / 1400)) : 0;
+    t.visibility = Math.max(lit, (.56 + .44 * near) * (.76 + .24 * (t.exposed ?? 1))) * life;
     t.alpha = t.inkAlpha * t.visibility;
 
     // Cast an outward ray through the projected crowns to find their outer rim.
