@@ -56,8 +56,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #plotChoices button{padding:4px 9px}
 #focusChip{left:50%;bottom:calc(36px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);white-space:nowrap;color:#dacddb}
 .plotPlace,.plotRemove{position:absolute;z-index:1;color:#d1c4d6}
-.plotPlace{border:1px dashed #77657f66;background:#20152822}
-.plotRemove{padding:0;min-width:24px;min-height:24px;background:#17101ddd}
+.plotPlace{top:0;left:0;width:28px;height:22px;border:0;padding:0;border-radius:50%;pointer-events:none;opacity:0}
+.plotPlace:focus-visible{opacity:1;outline:2px solid var(--accent)}
+#plotChoices[hidden]{display:none}
+.plotRemove{top:0;left:0;padding:0;min-width:24px;min-height:24px;background:#17101ddd}
 #hint small{display:block;color:var(--dim);margin-top:6px;letter-spacing:.06em}
 #hint{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
 #toast{position:absolute;top:19%;width:100%;text-align:center;font-size:12px;color:var(--fg);pointer-events:none;text-shadow:0 0 4px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg),0 1px 2px var(--bg)}
@@ -189,7 +191,7 @@ figure button{margin:4px 4px 0 0}
       </div>
     </div>
   </div>
-  <section id="plotPalette" hidden aria-labelledby="plotTitle"><div id="plotTitle">選一個景，再點花束旁邊的空位</div><div id="plotChoices"></div></section>
+  <section id="plotPalette" hidden aria-labelledby="plotTitle"><div id="plotTitle">選一件桌上的物品</div><div id="plotChoices"></div></section>
   <div id="plotSlots"></div><button id="focusChip" hidden></button>
   <div id="ime" aria-hidden="true"><small id="imeNote"></small><span id="imeText"></span></div>
   <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small id="privacy">打下去的字不會被留下，只會變成花。</small></div>
@@ -214,7 +216,7 @@ figure button{margin:4px 4px 0 0}
       <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色。</p>
       <h3>張力 → 擺動與開合</h3><p>平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開，帶一點顫動。</p>
       <h3>意象 → 組成花瓣的字元</h3><div id="legendFamilies"></div>
-      <h3>造景</h3><p>按「造景」選一個景，放在花束旁邊，接下來打的字會排成那個景的樣子。選「隨字」的話，由你寫下的字決定它長成什麼。寫滿就完成；按 Esc 或點花束可以隨時回去澆花。</p>
+      <h3>造景</h3><p>按「造景」選一件物品，再點桌上的光圈。你寫的字會一行行填滿它的表面。選「隨字」的話，由你寫下的字決定它長成什麼。寫滿就完成；按 Esc 或點花束可以隨時回去澆花。</p>
       <p>花讀完整的字：英文以空格、標點或停頓收尾，中文照詞表從左到右斷詞，正體與簡體都讀。</p>
       <p>否定會把冷暖反過來：not happy、不開心都算偏冷；很、非常、very 這類加強語氣的字會把張力往上推一級。</p>
       <p>that、with、their 這類只用來串起句子的字不算在內，不會留下標籤，也不會改變花。</p>
@@ -382,12 +384,13 @@ figure button{margin:4px 4px 0 0}
   for (let i = 0; i < 256; i++) CURVE[i] = Math.round(255 * Math.min(1, 1.055 * Math.pow(i / 255, 0.78)));
 
   let W, H, dpr, cw, ch, cols, rows, ar, px, py, stride, sceneWidth, sceneHeight;
-  let samples, depth, lum, ink, output, bitmap, masks, fallFont;
-  let owner, cellGlyph, rampCoverage, sortedCoverage, glyphContext, tileContext, tileOwner, tileTone, tileCols;
+  let samples, depth, pickSlot, pickDepth, surfaceState, lum, ink, output, bitmap, masks, fallFont;
+  let owner, surfaceCell, cellGlyph, rampCoverage, sortedCoverage, glyphContext, tileContext, tileOwner, tileTone, tileCols;
   const LETTER_SHADOW = 0.24, LARGE_FACE_LIGHT = 0.56;
   const TILE_W = 3,
     TILE_H = 2;
   const glyphCache = new Map();
+  let glyphStrokes;
   function cacheGlyphs() {
     masks = new Uint8Array(GLYPHS.length * px * py);
     // Keep the default atlas extent and its end glyphs identical in every mode.
@@ -426,6 +429,14 @@ figure button{margin:4px 4px 0 0}
       familyRamps[c] = Uint8Array.from(defaultGlyphs, (_, g) => levels.reduce((best, next) =>
         Math.abs(rampCoverage[next] - rampCoverage[g]) < Math.abs(rampCoverage[best] - rampCoverage[g]) ? next : best));
     }
+    glyphStrokes=Array.from(GLYPHS,(_,g)=>{
+      const strokes=[], start=g*px*py;
+      for (let y=0;y<py;y++) for (let x=0;x<px;x++) {
+        const alpha=masks[start+y*px+x];
+        if (alpha) strokes.push(((y*stride+x)<<8)|alpha);
+      }
+      return Uint32Array.from(strokes);
+    });
     glyphCache.clear();
     function makeCell(w, h) {
       const canvas = document.createElement('canvas');
@@ -508,9 +519,13 @@ figure button{margin:4px 4px 0 0}
     sceneHeight = SS * rows;
     samples = new Uint32Array(sceneWidth * sceneHeight);
     depth = new Float32Array(samples.length);
+    pickDepth=new Float32Array(samples.length);
+    pickSlot=new Uint8Array(samples.length);
+    surfaceState=new Int8Array(samples.length);
     lum = new Float32Array(cols * rows);
     ink = new Uint32Array(lum.length);
     owner = new Uint8Array(lum.length);
+    surfaceCell = new Uint8Array(lum.length);
     cellGlyph = new Uint8Array(lum.length);
     headCell = new Uint8Array(lum.length);
     turnover = Uint8Array.from(headCell, (_, i) => Math.imul(i ^ (i >>> 7), 0x9e3779b1) >>> 26);
@@ -521,6 +536,10 @@ figure button{margin:4px 4px 0 0}
     bitmap = ctx.createImageData(stride, rows * py);
     output = new Uint32Array(bitmap.data.buffer);
     cacheGlyphs();
+    inscriptionMasks.clear();
+    surfaceLetters=new Array(cols*rows).fill(null);
+    for (const [id,m] of objectModels) prepareSurfaceRows(m,sceneKinds.get(id).rows);
+    sceneViews.fill(null);
     measureFloor();
     measureRecital(); layoutPlots(); syncPlots();
     fallFont = `700 ${Math.max(12, cw * 2.3)}px ${FONT}`;
@@ -605,9 +624,23 @@ figure button{margin:4px 4px 0 0}
   }
   function finish(m) {
     m.vertices = Float32Array.from(m.vertices);
+    const v=m.vertices;
+    let keep=0;
+    for (let t=0;t<m.materials.length;t++) {
+      const a=m.indices[3*t]*7,b=m.indices[3*t+1]*7,c=m.indices[3*t+2]*7;
+      const ux=v[b]-v[a],uy=v[b+1]-v[a+1],uz=v[b+2]-v[a+2];
+      const vx=v[c]-v[a],vy=v[c+1]-v[a+1],vz=v[c+2]-v[a+2];
+      if (Math.abs(uy*vz-uz*vy)+Math.abs(uz*vx-ux*vz)+Math.abs(ux*vy-uy*vx)<1e-11) continue;
+      m.indices[keep*3]=a/7; m.indices[keep*3+1]=b/7; m.indices[keep*3+2]=c/7;
+      m.materials[keep++]=m.materials[t];
+    }
+    m.indices.length=keep*3; m.materials.length=keep;
     m.indices = Uint16Array.from(m.indices);
     m.materials = Uint8Array.from(m.materials);
-    m.screen = new Float32Array((m.vertices.length / 7) * 4);
+    const count=m.vertices.length/7;
+    m.screen = new Float32Array(count*4);
+    m.scanX = new Int16Array(count);
+    m.scanY = new Int16Array(count);
     return m;
   }
 
@@ -617,9 +650,6 @@ figure button{margin:4px 4px 0 0}
     LEAF = 3,
     VEIN = 4,
     STEM = 5,
-    PAPER = 6,
-    FOLD = 7,
-    SILK = 8,
     PEARL = 9,
     LETTER_PETAL = 10;
   function flowerModel(kind, compact = false) {
@@ -749,6 +779,7 @@ figure button{margin:4px 4px 0 0}
   function greenery(m, angle, reach, lift, base, width) {
     const c = Math.sin(angle),
       s = Math.cos(angle);
+    stalk(m,[.12*c,-.64,.12*s],[.20*c,base+.025,.20*s],.017,STEM);
     function blade(u, v, vein) {
       const side = (v * 2 - 1) * (vein ? 0.049 : 1);
       const spread = side * width * (0.018 + Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.8));
@@ -784,6 +815,7 @@ figure button{margin:4px 4px 0 0}
         s = Math.cos(a);
       const root = [0.35 * c, -0.38, 0.35 * s],
         tip = [(1.33 + 0.17 * (k % 2)) * c, 0.44 + 0.76 * (k % 2), (1.33 + 0.17 * (k % 2)) * s];
+      stalk(m,[.25*c,-.62,.25*s],root,.016,STEM);
       stalk(m, root, tip, 0.014, STEM);
       for (let j = 0; j < 7; j++) {
         const u = 0.51 + j * 0.068,
@@ -797,51 +829,44 @@ figure button{margin:4px 4px 0 0}
         solid(m, PEARL, ...top, 0.039, 0.053, 0.039, 0.8 + j * 0.025);
       }
     }
-    // Overlapping, open paper sheets taper around the stems at the waist.
-    for (let k = 0; k < 6; k++) {
-      const a = (k * TAU) / 6;
-      patch(m, k % 3 === 1 ? FOLD : PAPER, 4, 3, (u, v) => {
-        const side = u * 2 - 1,
-          angle = a + side * 0.65 + 0.17 * v;
-        const r = 0.146 + 0.47 * v + 0.066 * Math.abs(side) * v;
-        return [
-          r * Math.sin(angle),
-          -0.97 + v * (0.72 + 0.2 * side + 0.075 * Math.cos(k * 4)),
-          r * Math.cos(angle),
-          0.55 + 0.24 * (1 - Math.abs(side)) + 0.12 * v
-        ];
-      });
-    }
-    patch(m, SILK, 18, 1, (u, v) => [
-      0.17 * Math.sin(u * TAU),
-      -0.98 + 0.12 * v + 0.022 * Math.sin(u * TAU),
-      0.17 * Math.cos(u * TAU),
-      0.7 + 0.21 * v
-    ]);
-    for (const side of [-1, 1]) {
-      patch(m, SILK, 14, 2, (u, v) => {
-        const a = TAU * u,
-          ribbon = (v - 0.5) * 0.1;
-        return [
-          side * (0.038 + 0.235 * (1 - Math.cos(a))),
-          -0.91 + 0.1 * Math.sin(a) + (0.12 * (1 - Math.cos(a))) / 2 + ribbon,
-          0.17 + 0.115 * Math.sin(a) + ribbon * Math.cos(a),
-          0.65 + 0.25 * v
-        ];
-      });
-      patch(m, SILK, 8, 2, (u, v) => {
-        const spread = (v - 0.5) * 0.102;
-        return [
-          side * (0.06 + 0.19 * u + 0.034 * Math.sin(6 * u)) + spread,
-          -0.95 - (side === 1 ? 0.55 : 0.41) * u + 0.08 * (1 - Math.abs(2 * v - 1)) * u ** 6,
-          0.19 + 0.055 * Math.sin(u * 6) + spread * Math.cos(u * 4),
-          0.6 + 0.33 * v
-        ];
-      });
-    }
-    solid(m, SILK, 0, -0.91, 0.22, 0.084, 0.07, 0.061);
     return finish(m);
   }
+
+  const TABLE_Y = -1.47, TABLE_RADIUS = 2.04, PLACE_RADIUS = 1.41, PROP_SCALE = 1;
+  const WOOD = 10 + MAXF, EDGE_WOOD = WOOD + 1, GLAZE = WOOD + 2, LIP = WOOD + 3, WOOD_BEAD = LIP + 7;
+  // A profile runs from foot to lip and can turn back into the hollow interior.
+  function lathe(m, material, profile, sides = 24) {
+    for (let j = 1; j < profile.length; j++) {
+      const [r0, y0, t0] = profile[j-1], [r1, y1, t1] = profile[j];
+      patch(m, material, sides, 1, (u, v) => {
+        const radius = r0 + (r1-r0)*v, angle = TAU*u;
+        return [radius*Math.sin(angle), y0+(y1-y0)*v, radius*Math.cos(angle), t0+(t1-t0)*v];
+      });
+    }
+  }
+  function makeTable() {
+    const m = mesh();
+    patch(m, WOOD, 48, 32, (u,v) => {
+      const angle=TAU*u, r=TABLE_RADIUS*v, x=r*Math.sin(angle), z=r*Math.cos(angle);
+      const rings=r*25+.8*Math.sin(2*angle)*v+.36*x;
+      const grain=.61+.13*Math.cos(rings)+.047*Math.sin(2*rings);
+      return [x,TABLE_Y,z,grain*(1-.62*Math.exp(-4*(x*x+z*z)))];
+    });
+    lathe(m, EDGE_WOOD, [[TABLE_RADIUS-.055,TABLE_Y-.17,.43],[TABLE_RADIUS,TABLE_Y-.13,.55],
+      [TABLE_RADIUS,TABLE_Y-.043,.69],[TABLE_RADIUS-.012,TABLE_Y-.033,.49]],48);
+    lathe(m, WOOD_BEAD, [[TABLE_RADIUS-.012,TABLE_Y-.033,.66],[TABLE_RADIUS,TABLE_Y-.020,.91],
+      [TABLE_RADIUS-.008,TABLE_Y,.98],[TABLE_RADIUS-.032,TABLE_Y+.001,.86]],48);
+    return finish(m);
+  }
+  function makeVase() {
+    const m = mesh();
+    lathe(m, GLAZE, [[.31,0,.67],[.33,.045,.76],[.32,.085,.56],[.43,.22,.78],
+      [.49,.45,.88],[.47,.65,.8],[.38,.88,.66],[.35,1.02,.69],[.4,1.13,.84]]);
+    lathe(m, LIP, [[.4,1.13,.81],[.415,1.16,.94],[.41,1.19,.87],[.37,1.19,.76]]);
+    lathe(m, GLAZE, [[.37,1.19,.55],[.34,1.03,.43],[.32,.89,.31],[0,.86,.21]]);
+    return finish(m);
+  }
+  const tabletop = makeTable(), vase = makeVase();
 
   const heads = {
     rose: flowerModel('rose'),
@@ -856,14 +881,11 @@ figure button{margin:4px 4px 0 0}
   function poseFoliage() {
     if (foliagePose === visualDry) return;
     foliagePose = visualDry;
-    for (let i = 0; i < freshFoliage.length; i += 7) {
-      const x = freshFoliage[i], y = freshFoliage[i + 1], z = freshFoliage[i + 2];
-      const leaf = i < foliage.leafEnd;
-      const tail = !leaf && y < -.98;
-      if (!leaf && !tail) continue;
-      const bend = leaf ? (x*x + z*z) * .42 : Math.max(0, -.98 - y);
-      foliage.vertices[i + 1] = y - bend * visualDry * (leaf ? 1 : .34);
-      foliage.vertices[i] = x * (1 - visualDry * bend * (leaf ? .24 : 1.4));
+    for (let i = 0; i < foliage.leafEnd; i += 7) {
+      const x=freshFoliage[i], y=freshFoliage[i+1], z=freshFoliage[i+2];
+      const bend=(x*x+z*z)*.42;
+      foliage.vertices[i+1]=y-bend*visualDry;
+      foliage.vertices[i]=x*(1-.24*visualDry*bend);
     }
   }
   function hsl(h, s, l) {
@@ -875,7 +897,7 @@ figure button{margin:4px 4px 0 0}
     return channel(0) | (channel(8) << 8) | (channel(4) << 16);
   }
   const PALETTE_SIZE = 128,
-    palette = new Uint32Array((10 + MAXF) * PALETTE_SIZE);
+    palette = new Uint32Array((WOOD_BEAD + 1) * PALETTE_SIZE);
   function dye(mat, h, sat, light = 1) {
     for (let k = 0; k < PALETTE_SIZE; k++) {
       const t = k / (PALETTE_SIZE - 1);
@@ -883,18 +905,21 @@ figure button{margin:4px 4px 0 0}
       palette[mat * PALETTE_SIZE + k] = hsl(h + (t - 0.55) * 18, sat * (1 - 0.32 * t * t), l * light);
     }
   }
+  dye(WOOD, 32, .37, .46);
+  dye(WOOD_BEAD, 35, .44, .79);
+  dye(EDGE_WOOD, 29, .39, .62);
+  dye(GLAZE, 166, .31, .88);
+  dye(LIP, 43, .48, .91);
   dye(GOLD, 46, 0.99);
   dye(HEART, 24, 0.87);
   dye(LEAF, 153, 0.48);
   dye(VEIN, 94, 0.58);
   dye(STEM, 104, 0.42);
-  dye(PAPER, 35, 0.39);
-  dye(FOLD, 24, 0.43);
   dye(PEARL, 53, 0.48);
-  let ribbonHue = 351, lastRibbonHue = -100;
+  let lipHue = 351, lastLipHue = -100;
   // Local-to-world orthonormal frame, then a common turntable and tilted camera.
   const identity = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  const PITCH = 0.4,
+  const PITCH = 0.365,
     CP = Math.cos(PITCH),
     SP = Math.sin(PITCH),
     CAMERA = 6.7;
@@ -923,8 +948,8 @@ figure button{margin:4px 4px 0 0}
     cellFamilies.fill(f.cat, offset + f.turned, offset + end);
     f.turned = end;
   }
-  function raster(m, basis, tx, ty, tz, scale, petalMat, pulse) {
-    const plainOwner = petalMat ? (PLAIN_HEAD + petalMat - 10) << 24 : 0;
+  function raster(m, basis, tx, ty, tz, scale, petalMat, pulse, viewMap=null) {
+    const plainOwner = m===tabletop ? TABLE_FACE << 24 : m===placeRing ? (TABLE_FACE+2)<<24 : petalMat ? (PLAIN_HEAD + petalMat - 10) << 24 : 0;
     const v = m.vertices,
       p = m.screen,
       idx = m.indices,
@@ -956,6 +981,7 @@ figure button{margin:4px 4px 0 0}
       sy = CP * yy - SP * zy,
       sz = CP * yz - SP * zz;
     const keyLight = .69 - .08 * stillness;
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
     for (let i = 0, j = 0; i < v.length; i += 7, j += 4) {
       const x = v[i] * scale,
         y = v[i + 1] * scale,
@@ -964,6 +990,10 @@ figure button{margin:4px 4px 0 0}
       p[j] = centreX + unit * zoom * (ox + xx * x + xy * y + xz * z);
       p[j + 1] = centreY - unit * ar * zoom * (yOrigin + sx * x + sy * y + sz * z);
       p[j + 2] = zoom;
+      minX=Math.min(minX,p[j]); maxX=Math.max(maxX,p[j]);
+      minY=Math.min(minY,p[j+1]); maxY=Math.max(maxY,p[j+1]);
+      m.scanX[j>>2]=Math.ceil(p[j]-.5);
+      m.scanY[j>>2]=Math.ceil(p[j+1]-.5);
       const a = v[i + 3],
         b = v[i + 4],
         c = v[i + 5],
@@ -974,15 +1004,24 @@ figure button{margin:4px 4px 0 0}
         gloss2 = gloss * gloss,
         gloss4 = gloss2 * gloss2;
       const rim = 1 - Math.min(1, Math.abs(view));
-      p[j + 3] =
-        127 *
-        clamp01(v[i + 6] * (0.37 + keyLight * diffuse) + 0.15 * gloss4 * gloss4 + 0.07 * rim * rim * rim + pulse);
+      const flame=viewMap && m.flame && i>=m.flameStart;
+      const shade=flame ? .83+.14*diffuse : viewMap
+        ? v[i+6]*(.25+.70*diffuse+.14*Math.abs(view))+.08*gloss4*gloss4
+        : v[i+6]*(.37+keyLight*diffuse)+.15*gloss4*gloss4+.07*rim*rim*rim;
+      p[j+3]=127*clamp01(shade+pulse);
+    }
+    left=Math.min(left,minX); right=Math.max(right,maxX);
+    topRow=Math.min(topRow,Math.floor(minY)); bottom=Math.max(bottom,Math.ceil(maxY));
+    if (viewMap) {
+      const r=sceneRects[viewMap.slot];
+      r.x=minX*cw/SS; r.y=minY*ch/SS; r.w=(maxX-minX)*cw/SS; r.h=(maxY-minY)*ch/SS;
     }
     // Walk the two edges of each triangle. Thin stems cover only a few samples per row.
     for (let k = 0, t = 0; k < idx.length; k += 3, t++) {
-      let a = idx[k] * 4,
-        b = idx[k + 1] * 4,
-        c = idx[k + 2] * 4;
+      const ia=idx[k], ib=idx[k+1], ic=idx[k+2];
+      if ((m.scanY[ia]===m.scanY[ib] && m.scanY[ia]===m.scanY[ic]) ||
+          (m.scanX[ia]===m.scanX[ib] && m.scanX[ia]===m.scanX[ic])) continue;
+      let a=ia*4, b=ib*4, c=ic*4;
       if (p[a + 1] > p[b + 1]) {
         const tmp = a;
         a = b;
@@ -1004,8 +1043,7 @@ figure button{margin:4px 4px 0 0}
         by = p[b + 1],
         cx = p[c],
         cy = p[c + 1];
-      const y0 = Math.max(0, Math.ceil(ay - 0.5)),
-        yEnd = Math.min(sceneHeight, Math.ceil(cy - 0.5));
+      const y0 = Math.max(0, m.scanY[a>>2]), yEnd = Math.min(sceneHeight, m.scanY[c>>2]);
       if (y0 >= yEnd) continue;
       const dx1 = bx - ax,
         dy1 = by - ay,
@@ -1022,11 +1060,12 @@ figure button{margin:4px 4px 0 0}
       const slopeAC = dx2 / dy2,
         slopeAB = dy1 ? dx1 / dy1 : 0,
         slopeBC = cy > by ? (cx - bx) / (cy - by) : 0;
+      if (viewMap && !viewMap.done) mapTriangle(viewMap,t,a,b,c,ax,ay,dx1,dy1,dx2,dy2,det);
       const surface = materials[t];
-      const letterFace = surface >= LETTER_PETAL;
+      const letterFace = surface >= LETTER_PETAL && surface < LETTER_PETAL + 4;
       const mat = (surface === PETAL || letterFace ? petalMat : surface) * PALETTE_SIZE;
       // Six bits identify the flower and two distinguish neighbouring petal faces.
-      const ownerBits = letterFace ? (((petalMat - 9) << 2) | (surface - LETTER_PETAL)) << 24 : plainOwner;
+      const ownerBits = letterFace ? (((petalMat - 9) << 2) | (surface - LETTER_PETAL)) << 24 : surface===WOOD_BEAD ? (TABLE_FACE+3)<<24 : surface===EDGE_WOOD ? (TABLE_FACE+1)<<24 : plainOwner;
       const yStart = y0 + 0.5 - ay,
         dzdy = dz2 / dy2,
         dsdy = ds2 / dy2;
@@ -1041,6 +1080,10 @@ figure button{margin:4px 4px 0 0}
         const offset = x0 + 0.5 - longX;
         let z = longZ + offset * dzdx,
           tone = longTone + offset * dsdx;
+        if (viewMap) {
+          objectSpan(viewMap,t,y,x0,xEnd,z,dzdx,tone,dsdx);
+          continue;
+        }
         for (let i = y * sceneWidth + x0, end = i + xEnd - x0; i < end; i++, z += dzdx, tone += dsdx) {
           if (z > depth[i]) {
             depth[i] = z;
@@ -1048,10 +1091,7 @@ figure button{margin:4px 4px 0 0}
           }
         }
       }
-      left = Math.min(left, ax, bx, cx);
-      right = Math.max(right, ax, bx, cx);
-      topRow = Math.min(topRow, y0);
-      bottom = Math.max(bottom, yEnd - 1);
+
     }
   }
   let flowers, fallers, typed, fed, growth, vigor, moodX, moodY, recent, recentKeys;
@@ -1502,575 +1542,52 @@ figure button{margin:4px 4px 0 0}
   }
 
   /* SCENE_KINDS_BEGIN */
-  // Generated: see NOTES.md. id, label, hue, cats, words, shape(u,v), light(u,v,t,e), warp(u,v,t,e).
   const SCENE_KINDS = [
-{ id: 'moon', label: '月', hue: 48, cats: [2],
-    words: 'moon moons moonlight moonlit crescent lunar 月 月亮 月光 明月 新月 月色 彎月',
-    shape(u, v) {
-      const d = Math.hypot(u + .03, v), c = Math.hypot(u - .33, v + .04);
-      if (d > .97 || c < .7) return 0;
-      if (.97 - d + c - .7 < .13) return 0;
-      const depth = Math.min(c - .7, (.97 - d) * 1.6);
-      return Math.min(1, .44 + depth * 1.7);
-    },
-    light(u, v, t, e) {
-      return .93 + .07 * Math.sin(t * .5 + v * 2.2) + e * .14 * Math.sin(t * 1.3 + u * 3 + v * 2);
-    },
-    warp(u, v, t, e) {
-      const a = .02 + .03 * e;
-      return [a * .5 * Math.sin(t * .23 + 1), a * Math.sin(t * .4)];
-    } },
-
-  { id: 'sun', label: '日', hue: 36, cats: [],
-    words: 'sun suns sunny sunshine sunlight solar daylight 日 太陽 陽光 日光 晴天 烈日 豔陽',
-    shape(u, v) {
-      const d = Math.hypot(u, v);
-      if (d < .55) return 1 - .5 * (d / .55) * (d / .55);
-      const q = Math.PI / 4, k = Math.round(Math.atan2(v, u) / q) * q;
-      const cs = Math.cos(k), sn = Math.sin(k);
-      const x = u * cs + v * sn, y = Math.abs(v * cs - u * sn);
-      if (x > .69 && x < 1.02 && y < .1) return .8 - (x - .69) * 1.1;
-      return 0;
-    },
-    light(u, v, t, e) {
-      const d = Math.hypot(u, v);
-      if (d < .6) return 1 + (.04 + .1 * e) * Math.sin(t * .9 - d * 7);
-      const i = Math.round(Math.atan2(v, u) / (Math.PI / 4));
-      return .9 + (.05 + .4 * e) * Math.sin(t * 1.7 + i * 2.4 - d * 3);
-    },
-    warp(u, v, t, e) {
-      const a = (.02 + .025 * e) * Math.sin(t * .3);
-      return [-v * a, u * a];
-    } },
-
-  { id: 'star', label: '星', hue: 52, cats: [],
-    words: 'star stars starry starlight twinkle twinkling 星 星星 星光 繁星 星空 星辰 明星',
-    shape(u, v) {
-      // big five-pointed star
-      const dx = u + .1, dy = v - .08, R = .95, r = .48;
-      const sec = Math.PI * 2 / 5;
-      let a = Math.atan2(dx, -dy);
-      a = Math.abs(a - Math.round(a / sec) * sec);
-      const rho = Math.hypot(dx, dy), px = rho * Math.cos(a), py = rho * Math.sin(a);
-      const bx = r * Math.cos(sec / 2), by = r * Math.sin(sec / 2);
-      const ed = ((bx - R) * py - by * (px - R)) / Math.hypot(bx - R, by);
-      if (ed > -.03) return Math.min(1, .46 + ed * 2.2);
-      // small sparkles
-      let s = 0;
-      let x = Math.abs(u - .731), y = Math.abs(v + .769);
-      if ((y < .085 && x < .2) || (x < .045 && y < .24)) s = .8 - x * 1.2 - y * .8;
-      x = Math.abs(u + .731); y = Math.abs(v + .769);
-      if ((y < .085 && x < .12) || (x < .045 && y < .2)) s = .7 - x * 1.2 - y * .8;
-      x = Math.abs(u - .808); y = Math.abs(v - .462);
-      if ((y < .085 && x < .12) || (x < .045 && y < .2)) s = .65 - x * 1.2 - y * .8;
-      return s;
-    },
-    light(u, v, t, e) {
-      const a = .06 + .5 * e;
-      if (Math.hypot(u - .731, v + .769) < .3) return 1 - a * (.5 + .5 * Math.sin(t * 2.3));
-      if (Math.hypot(u + .731, v + .769) < .28) return 1 - a * (.5 + .5 * Math.sin(t * 1.7 + 2.1));
-      if (Math.hypot(u - .808, v - .462) < .28) return 1 - a * (.5 + .5 * Math.sin(t * 2.9 + 4.2));
-      const d = Math.hypot(u + .1, v - .08);
-      return .95 + (.05 + .2 * e) * Math.sin(t * 1.1 - d * 4);
-    },
-    warp(u, v, t, e) {
-      const a = .015 + .02 * e;
-      return [a * Math.sin(t * .31), a * Math.sin(t * .47 + 1.3)];
-    } },
-
-  { id: 'cloud', label: '雲', hue: 205, cats: [4],
-    words: 'cloud clouds cloudy cumulus overcast 雲 雲朵 白雲 雲彩 多雲 烏雲 浮雲 雲層',
-    shape(u, v) {
-      if (v > .68) return 0;
-      let f = .56 - Math.hypot(u + .06, v + .2);
-      let g = .4 - Math.hypot(u + .5, v - .06); if (g > f) f = g;
-      g = .45 - Math.hypot(u - .46, v - .02); if (g > f) f = g;
-      let x = Math.abs(u) - .57; if (x < 0) x = 0;
-      g = .3 - Math.hypot(x, v - .38); if (g > f) f = g;
-      if (f <= 0) return 0;
-      let b = .46 + f * 2;
-      if (v > .1) b -= (v - .1) * .45;
-      return Math.max(.36, Math.min(1, b));
-    },
-    light(u, v, t, e) {
-      return .92 + (.06 + .12 * e) * Math.sin(u * 3 - t * .45 + v) + .03 * Math.sin(t * .8 + v * 4);
-    },
-    warp(u, v, t, e) {
-      const a = .03 + .03 * e;
-      return [a * Math.sin(t * .22), .012 * Math.sin(t * .4 + 1)];
-    } },
-
-  { id: 'rain', label: '雨', hue: 215, cats: [],
-    words: 'rain rains rainy raining rainfall raindrop raindrops drizzle shower 雨 下雨 雨天 雨水 雨滴 細雨 大雨',
-    shape(u, v) {
-      if (v < -.22) {
-        let f = .4 - Math.hypot(u + .06, v + .56);
-        let g = .27 - Math.hypot(u + .5, v + .45); if (g > f) f = g;
-        g = .31 - Math.hypot(u - .42, v + .5); if (g > f) f = g;
-        let x = Math.abs(u) - .58; if (x < 0) x = 0;
-        g = .2 - Math.hypot(x, v + .42); if (g > f) f = g;
-        if (f <= 0) return 0;
-        return Math.max(.4, Math.min(1, .5 + f * 2.2 - (v + .7) * .3));
-      }
-      if (v < -.08) return 0;
-      const P = 4 / 13, s = u + .5 * v - 3 / 13, j = Math.round(s / P);
-      if (j < -2 || j > 2 || Math.abs(s - j * P) > P / 4) return 0;
-      const w = v * 1.3 + j * .4 + .1, wf = w - Math.floor(w);
-      if (wf > .8) return 0;
-      return .5 + wf * .6;
-    },
-    light(u, v, t, e) {
-      if (v < -.22) return .95 + .05 * Math.sin(t * .5 + u * 3);
-      const j = Math.round((u + .5 * v - 3 / 13) / (4 / 13));
-      return .88 + (.05 + .45 * e) * Math.sin(v * 8 - t * 4.5 + j * 2.1);
-    },
-    warp(u, v, t, e) {
-      return [(.015 + .02 * e) * Math.sin(t * .3), 0];
-    } },
-
-  { id: 'snow', label: '雪', hue: 195, cats: [],
-    words: 'snow snows snowy snowing snowflake snowflakes snowfall 雪 下雪 雪花 白雪 雪天 飄雪 積雪',
-    shape(u, v) {
-      const d = Math.hypot(u, v);
-      if (d > 1.2) return 0;
-      const q = Math.PI / 3, k = Math.round(Math.atan2(v, u) / q) * q;
-      const cs = Math.cos(k), sn = Math.sin(k);
-      const x = u * cs + v * sn, y = Math.abs(v * cs - u * sn);
-      let best = 0;
-      if (x < 1.08 && y < .08) best = 1 - x * .42;
-      // two pairs of side branches at 60 degrees to each arm
-      const bx = .5, by = .866;
-      let p = (x - .69) * bx + y * by; if (p < 0) p = 0; if (p > .26) p = .26;
-      let dd = Math.hypot(x - .69 - p * bx, y - p * by);
-      if (dd < .08 && best < .6) best = .6;
-      p = (x - .33) * bx + y * by; if (p < 0) p = 0; if (p > .16) p = .16;
-      dd = Math.hypot(x - .33 - p * bx, y - p * by);
-      if (dd < .08 && best < .72) best = .72;
-      return best;
-    },
-    light(u, v, t, e) {
-      const d = Math.hypot(u, v);
-      const h = Math.sin(u * 37.7 + v * 91.3) * 43758.5453, hf = h - Math.floor(h);
-      return .92 + .06 * Math.sin(t * .7 - d * 4) + e * .35 * Math.sin(t * (1.5 + hf * 2) + hf * 6.28);
-    },
-    warp(u, v, t, e) {
-      const a = .025 + .03 * e;
-      return [a * Math.sin(t * .5), a * .7 * Math.sin(t * .33 + 1)];
-    } },
-{ id: 'mountain', label: '山', hue: 150, cats: [],
-    words: 'mountain mountains hill hills peak peaks summit alps climb hiking 山 高山 山峰 山脈 爬山 登山',
-    shape(u, v) {
-      if (v > .84) return 0;
-      const a = v + 1.0 - Math.abs(u + .1) * 2.0;    // depth under the tall back ridge
-      const b = v + .36 - Math.abs(u - .55) * 1.6;   // right peak, in front
-      const c = v + .06 - Math.abs(u + .62) * 1.5;   // small left peak, nearest
-      if (c > 0) {
-        if (c < .17 && (a > 0 || b > 0)) return 0;   // seam where it overlaps
-        return (u < -.62 ? .74 : .46) - .1 * v + (c < .3 ? .1 : 0);
-      }
-      if (b > 0) {
-        if (b < .17 && a > 0) return 0;
-        return (u < .55 ? .7 : .42) - .08 * v + (b < .3 ? .1 : 0);
-      }
-      if (a > 0) {
-        const snow = a < .5 + .1 * Math.sin(u * 26) && v < -.3;
-        if (snow) return u < -.1 ? 1 : .9;
-        return (u < -.1 ? .64 : .4) - .06 * v;
-      }
-      return 0;
-    },
-    light(u, v, t, e) {
-      const cap = v < -.3 ? 1 : 0;
-      return .92 + cap * (.02 + .3 * e) * Math.sin(t * (1.2 + e) + u * 9 + v * 5) + (.012 + .06 * e) * Math.sin(t * .4 + u * 2.2);
-    } },
-
-  { id: 'wave', label: '水', hue: 200, cats: [1],
-    words: 'water wave waves river sea ocean lake tide 水 河 海 波 浪 湖 海浪 河流 大海',
-    shape(u, v) {
-      let s = 0, top;
-      // three rolling bands: a full line with crests humping up, bright on top
-      top = -.07 - .18 * Math.max(0, Math.sin(u * 4.4 + 3.2));
-      if (v > top && v < .1) s = .96 - (v - top) * 1.5;
-      top = .39 - .18 * Math.max(0, Math.sin(u * 4.9 + 1.2));
-      if (v > top && v < .56) s = .9 - (v - top) * 1.5;
-      top = .85 - .18 * Math.max(0, Math.sin(u * 5.3 + 5.2));
-      if (v > top && v < 1.02) s = .84 - (v - top) * 1.5;
-      // curling crest on the top band: a wide arc whose lip hangs over to the right
-      const dx = (u - .04) * .78, dy = v + .4, r = Math.hypot(dx, dy);
-      let phi = Math.PI - Math.atan2(-dy, dx);       // 0 left, pi/2 top, pi right
-      if (phi > 5.2) phi -= 2 * Math.PI;
-      const ri = .22 + .03 * phi;
-      if (phi > -1.1 && phi < 3.6) {
-        const ro = .47 - (phi > 2.9 ? (phi - 2.9) * .12 : 0);
-        if (r > ri && r < ro) s = Math.max(s, 1 - (ro - r) * 1.5);
-      }
-      // the face of the wave climbing up to the crest from the left
-      if (u < .04 && u > -.94 && v < 0 && v > -.42) {
-        const k = (u + .94) / .4, face = k < 1 ? -.42 * k * k : -.42;
-        if (v > face && (dx < -.46 || (r > ri && dx < 0))) s = Math.max(s, v - face < .17 ? .92 : .62);
-      }
-      return s;
-    },
-    light(u, v, t, e) {
-      return .88 + (.03 + .34 * e) * Math.sin(u * 6 - t * (1.1 + 1.6 * e) + v * 7);
-    },
-    warp(u, v, t, e) {
-      const a = .012 + .05 * e;
-      return [a * Math.sin(t * (.8 + .6 * e) + v * 4), a * .4 * Math.sin(t * 1.1 + u * 5)];
-    } },
-
-  { id: 'tree', label: '樹', hue: 110, cats: [3],
-    words: 'tree trees forest woods oak pine wood grove 樹 樹木 木 林 森林 樹林 大樹',
-    shape(u, v) {
-      let s = 0;
-      // ground line
-      if (v > .8 && v < .98 && Math.abs(u) < .62) s = .38 + .1 * Math.sin(u * 30);
-      // trunk, flaring at the foot
-      const tw = .13 + (v > .5 ? (v - .5) * .4 : 0);
-      if (v > -.2 && v < .9 && Math.abs(u) < tw) s = .5 + .12 * Math.sin(v * 21 + u * 9);
-      // round lobed crown
-      const x = u / .76, y = (v + .34) / .58, r = Math.hypot(x, y);
-      const edge = 1 + .06 * Math.sin(Math.atan2(y, x) * 7 + .6);
-      if (r < edge) {
-        const h = Math.hypot(x + .3, y + .35);        // highlight up-left
-        const c = 1.05 - .42 * h + .08 * Math.sin(u * 23 + v * 17);
-        s = Math.max(s, c < .42 ? .42 : c > 1 ? 1 : c);
-      }
-      return s;
-    },
-    light(u, v, t, e) {
-      if (v > .28) return .95;
-      return .9 + (.03 + .32 * e) * Math.sin(t * (1.5 + 2 * e) + 6.28 * Math.sin(u * 17 + v * 23));
-    },
-    warp(u, v, t, e) {
-      const k = v < .5 ? (.5 - v) / 1.5 : 0;
-      return [(.008 + .06 * e) * k * Math.sin(t * (.9 + .8 * e) + v), 0];
-    } },
-
-  { id: 'leaf', label: '葉', hue: 28, cats: [7],
-    words: 'leaf leaves autumn fall foliage maple fallen 葉 葉子 落葉 樹葉 秋 秋天 楓葉 紅葉',
-    shape(u, v) {
-      let s = 0;
-      // big leaf, axis rising to the upper right
-      const x = u * .67 - v * .74, y = u * .74 + v * .67 - .02;
-      const k = (x + .8) / 1.95;
-      if (k > 0 && k < 1) {
-        const w = 1.95 * Math.pow(k, .85) * Math.pow(1 - k, 1.2);
-        const a = Math.abs(y);
-        if (a < w) {
-          if (a < .07 && k < .9) s = .26;                          // midrib
-          else {
-            const vein = Math.sin((x - a * .9) * 16) > .7 ? .16 : 0; // side veins
-            s = .98 - .36 * (a / w) * (a / w) - vein;
-          }
-        }
-      }
-      // stalk
-      if (x <= -.78 && x > -1.1 && Math.abs(y) < .07) s = .5;
-      // two small leaves falling beside it
-      let p = (u + .64) * .34 + (v + .5) * .94, q = (u + .64) * .94 - (v + .5) * .34;
-      if (Math.abs(p) < .33 && Math.abs(q) < .17 * (1 - p * p / .109)) s = Math.abs(q) < .035 ? .3 : .7;
-      p = (u - .62) * .96 + (v - .66) * .28; q = (u - .62) * .28 - (v - .66) * .96;
-      if (Math.abs(p) < .32 && Math.abs(q) < .17 * (1 - p * p / .102)) s = Math.abs(q) < .035 ? .3 : .62;
-      return s;
-    },
-    light(u, v, t, e) {
-      return .9 + (.03 + .3 * e) * Math.sin(t * (1.3 + 1.5 * e) + (u * .67 - v * .74) * 5 + 3 * Math.sin(u * 13 + v * 11));
-    },
-    warp(u, v, t, e) {
-      const a = (.006 + .03 * e) * Math.sin(t * (.9 + .7 * e));
-      return [a * v, -a * u + (.004 + .014 * e) * Math.sin(t * 1.7 + u * 3)];
-    } },
-
-  { id: 'boat', label: '舟', hue: 188, cats: [],
-    words: 'boat boats ship sail sailing sailboat yacht ferry voyage 舟 船 帆 帆船 小船 航行 坐船',
-    shape(u, v) {
-      let s = 0;
-      // water line
-      const wv = v - (.9 + .03 * Math.sin(u * 9));
-      if (wv > -.09 && wv < .09 && Math.abs(u) < .92 && Math.sin(u * 10 + .9) > -.72) s = .5 + .12 * Math.sin(u * 23);
-      // hull, the bow (left) lifting a little
-      const lift = u < -.42 ? (u + .42) * (u + .42) * 1.1 : 0;
-      if (v > .23 - lift && v < .7) {
-        const hw = .86 - (v > .23 ? (v - .23) * .8 : 0);
-        if (u > -hw && u < hw - .1) s = v < .39 ? .9 : .7 - (v - .39) * .5;
-      }
-      // mast
-      if (u > -.16 && u < 0 && v > -.98 && v < .24) s = .5;
-      // sail, a little bellied
-      if (u >= 0 && u < .8 && v < .1) {
-        const edge = -.92 + 1.28 * u - .16 * Math.sin(u * 3.9);
-        if (v > edge) s = 1 - .5 * (v - edge) / 1.02 - .1 * u;
-      }
-      return s;
-    },
-    light(u, v, t, e) {
-      if (v > .78) return .85 + (.025 + .4 * e) * Math.sin(u * 8 - t * (1.2 + 1.5 * e));
-      return .93 + (.02 + .22 * e) * Math.sin(t * (.9 + e) + u * 4 - v * 3);
-    },
-    warp(u, v, t, e) {
-      if (v > .78) return [(.01 + .04 * e) * Math.sin(t * .9), 0];
-      const w = t * (1.1 + .7 * e);
-      return [(.006 + .03 * e) * (v - .4) * Math.sin(w * .5), (.008 + .04 * e) * Math.sin(w)];
-    } },
-
-  { id: 'fish', label: '魚', hue: 172, cats: [],
-    words: 'fish fishes fishing goldfish koi carp salmon swim 魚 金魚 鯉魚 小魚 釣魚 游泳 游',
-    shape(u, v) {
-      let s = 0;
-      const av = Math.abs(v);
-      // forked tail
-      if (u > .26 && u < .97 && av < (u - .24) * .95 && av > (u - .68) * 1.0) s = .62 + .12 * Math.sin(av * 20 - u * 6);
-      // dorsal fin
-      if (u > -.44 && u < .3 && v < -.2) {
-        const h = u < -.2 ? (u + .44) / .24 : (.3 - u) / .5;
-        if (v > -.44 - .46 * h) s = .58;
-      }
-      // belly fin
-      if (u > -.2 && u < .2 && v > .2 && v < .44 + .34 * (u + .2) / .4 * (u < .1 ? 1 : (.2 - u) / .1)) s = .55;
-      // body
-      const x = (u + .24) / .68, y = v / .5, q = x * x + y * y;
-      if (q < 1) {
-        s = .56 + .44 * (1 - q) + .06 * Math.sin(u * 20 + v * 9);
-        const g = Math.hypot(u + .66, v * .8) - .34;              // gill line
-        if (g > -.04 && g < .04 && u > -.5 && av < .32) s = .34;
-        if (Math.hypot((u + .54) / .075, (v + .15) / .1) < 1) s = 0; // eye
-      }
-      return s;
-    },
-    light(u, v, t, e) {
-      return .9 + (.03 + .3 * e) * Math.sin(u * 7 - t * (1.5 + 2 * e) + v * 2);
-    },
-    warp(u, v, t, e) {
-      const k = u < -.4 ? 0 : (u + .4) / 1.4;
-      return [(.006 + .02 * e) * Math.sin(t * (.8 + e)), (.008 + .06 * e) * k * Math.sin(t * (2.2 + 2.5 * e) - u * 3.5)];
-    } },
-{ id: 'butterfly', label: '蝶', hue: 300, cats: [],
-    words: 'butterfly butterflies moth moths flutter fluttering wing wings 蝶 蝴蝶 彩蝶 飛蛾 翅膀',
-    shape(u, v) {
-      const a = Math.abs(u);
-      let s = 0;
-      v -= 0.154;
-      // upper wing: tilted ellipse reaching up and out
-      let x = a - 0.50, y = v + 0.26;
-      let p = x * 0.82 - y * 0.57, q = x * 0.57 + y * 0.82;
-      let d = p * p / 0.25 + q * q / 0.125;
-      if (d < 1 && a > 0.06) s = 0.42 + 0.5 * Math.sqrt(1 - d);
-      // lower wing: smaller, reaching down and out
-      x = a - 0.34; y = v - 0.42;
-      p = x * 0.64 + y * 0.77; q = -x * 0.77 + y * 0.64;
-      d = p * p / 0.135 + q * q / 0.068;
-      if (d < 1 && a > 0.06) s = Math.max(s, 0.36 + 0.45 * Math.sqrt(1 - d));
-      // antennae
-      if (v < -0.52 && v > -1.0) {
-        const a0 = 0.05 + (-0.52 - v) * 0.56;
-        if (Math.abs(a - a0) < 0.05) s = Math.max(s, 0.6);
-      }
-      // body
-      if (a < 0.08 && v > -0.56 && v < 0.66) s = 1;
-      return s;
-    },
-    light(u, v, t, e) { return 1 + (0.03 + 0.15 * e) * Math.sin(t * (1.4 + 2 * e) + Math.abs(u) * 5 - v * 2); },
-    warp(u, v, t, e) {
-      const f = (0.04 + 0.41 * e) * (0.5 - 0.5 * Math.cos(t * (2.2 + 5 * e)));
-      return [-u * f, 0];
-    } },
-
-  { id: 'bird', label: '鳥', hue: 210, cats: [],
-    words: 'bird birds gull gulls seagull flock fly flying flight swallow 鳥 小鳥 飛鳥 海鷗 燕子 飛翔',
-    shape(u, v) {
-      let s = 0;
-      for (let i = 0; i < 3; i++) {
-        const cx = i === 0 ? -0.20 : i === 1 ? 0.39 : -0.50;
-        const cy = i === 0 ? 0.72 : i === 1 ? -0.08 : -0.55;
-        const w = i === 0 ? 0.76 : i === 1 ? 0.56 : 0.44;
-        const h = i === 0 ? 0.30 : i === 1 ? 0.25 : 0.20;
-        const th0 = i === 0 ? 0.25 : i === 1 ? 0.21 : 0.18;
-        const x = Math.abs(u - cx) / w;
-        if (x > 1) continue;
-        // wing line: low at the body, arches up, droops again toward the tip
-        const vc = cy - h * Math.pow(Math.sin(2.67 * x), 1.3);
-        const th = th0 * (1 - 0.45 * x);
-        const d = Math.abs(v - vc) / th;
-        if (d < 1) s = Math.max(s, (0.55 + 0.45 * (1 - d)) * (1 - 0.3 * x));
-      }
-      return s;
-    },
-    light(u, v, t, e) { return 1 + (0.03 + 0.12 * e) * Math.sin(t * (1 + 1.5 * e) + u * 3 + v * 2); },
-    warp(u, v, t, e) {
-      return [(0.004 + 0.016 * e) * Math.sin(t * 0.7 + v * 2), (0.012 + 0.06 * e) * Math.sin(t * (0.8 + 1.4 * e) + u * 2.2 + v * 3)];
-    } },
-
-  { id: 'cat', label: '貓', hue: 30, cats: [],
-    words: 'cat cats kitten kittens kitty meow purr feline 貓 貓咪 小貓 貓兒 喵',
-    shape(u, v) {
-      u -= 0.0769;
-      const cx = -0.3077;
-      const x = u - cx, a = Math.abs(x);
-      let s = 0;
-      // tail: runs out along the floor, then curls up and back
-      {
-        const tx = u - 0.34, ty = v - 0.53;
-        const r = Math.hypot(tx, ty), ang = Math.atan2(ty, tx);
-        const dr = Math.abs(r - 0.27) / 0.09;
-        if (dr < 1 && ang > -2.0 && ang < 1.62) s = 0.55 + 0.3 * (1 - dr);
-        if (u > cx && u <= 0.34 && Math.abs(v - 0.80) < 0.09) s = Math.max(s, 0.55 + 0.3 * (1 - Math.abs(v - 0.80) / 0.09));
-      }
-      // body: pear shape, wide at the base
-      if (v > -0.22 && v < 0.96) {
-        const k = (v + 0.22) / 1.18;
-        const w = 0.20 + 0.26 * Math.sin(Math.min(1, k * 1.25) * 1.5708) - 0.08 * Math.pow(k, 6);
-        if (a < w) s = Math.max(s, 0.5 + 0.4 * (1 - a / w));
-      }
-      // head
-      const hd = Math.hypot(x, (v + 0.44)) / 0.31;
-      if (hd < 1) s = Math.max(s, 0.6 + 0.4 * (1 - hd * hd));
-      // ears
-      if (v < -0.6 && v > -1) {
-        const ew = (v + 1) * 0.42;
-        if (Math.abs(a - 0.21) < ew) s = Math.max(s, 0.7);
-      }
-      return s;
-    },
-    light(u, v, t, e) { return 1 + (0.03 + 0.07 * e) * Math.sin(t * (0.9 + 0.8 * e) - v * 1.5); },
-    warp(u, v, t, e) {
-      const wu = Math.max(0, Math.min(1, (u - 0.18) / 0.3)), wv = Math.max(0, Math.min(1, (0.75 - v) / 0.9));
-      const k = wu * wv * (0.015 + 0.06 * e);
-      return [k * Math.sin(t * (1.1 + 1.6 * e)), 0.3 * k * Math.cos(t * (1.1 + 1.6 * e))];
-    } },
-
-  { id: 'heart', label: '心', hue: 345, cats: [5],
-    words: 'heart hearts love loved loving lover beloved valentine 心 愛 愛情 心臟 真心 愛心 戀',
-    shape(u, v) {
-      const x = u * 1.38, y = -v * 1.30 + 0.16;
-      let s = 0;
-      for (let i = 0; i < 4; i++) {
-        const k = 1 + i * 0.42;
-        const px = x * k, py = (y - 0.12) * k + 0.12;
-        const q = px * px + py * py - 1;
-        if (q * q * q - px * px * py * py * py >= 0) break;
-        s = 0.48 + i * 0.17;
-      }
-      return s;
-    },
-    light(u, v, t, e) {
-      const p = t * (0.9 + 0.8 * e); const ph = p - Math.floor(p);
-      const a = (ph - 0.10) / 0.06, b = (ph - 0.34) / 0.08;
-      const beat = Math.exp(-a * a) + 0.6 * Math.exp(-b * b);
-      return 0.92 + (0.05 + 0.33 * e) * beat * (1 - 0.3 * Math.hypot(u, v));
-    },
-    warp(u, v, t, e) {
-      const p = t * (0.9 + 0.8 * e); const ph = p - Math.floor(p);
-      const a = (ph - 0.10) / 0.06, b = (ph - 0.34) / 0.08;
-      const k = (0.006 + 0.05 * e) * (Math.exp(-a * a) + 0.6 * Math.exp(-b * b));
-      return [u * k, v * k];
-    } },
-
-  { id: 'house', label: '家', hue: 24, cats: [],
-    words: 'house houses home homes cottage roof hometown family 家 房子 屋 屋子 回家 家庭 故鄉',
-    shape(u, v) {
-      let s = 0;
-      // chimney
-      if (u > 0.38 && u < 0.62 && v > -1 && v < -0.2) s = 0.6;
-      // roof
-      if (v > -0.93 && v <= -0.16) {
-        const w = (v + 0.93) * 1.12 + 0.04;
-        const a = Math.abs(u);
-        if (a < w && a < 0.84) s = 0.82 + 0.18 * (a / w);
-      }
-      // walls
-      if (v > -0.16 && v < 0.93 && Math.abs(u) < 0.66) {
-        s = 0.5 + 0.14 * (1 - Math.abs(u) / 0.66);
-        // door gap
-        if (u > -0.40 && u < -0.10 && v > 0.38) s = 0;
-        // window gap
-        if (u > 0.16 && u < 0.46 && v > 0.08 && v < 0.52) s = 0;
-        // frames a little brighter
-        else if (u > 0.08 && u < 0.54 && v > -0.08 && v < 0.68) s = 0.74;
-      }
-      return s;
-    },
-    light(u, v, t, e) {
-      const dx = u - 0.31, dy = v - 0.30;
-      const g = Math.exp(-(dx * dx + dy * dy) / 0.09);
-      return 0.9 + g * (0.26 + (0.02 + 0.13 * e) * (Math.sin(t * 2.3) + 0.6 * Math.sin(t * 5.1 + 1)));
-    } },
-
-  { id: 'lamp', label: '燈', hue: 40, cats: [],
-    words: 'lamp lamps candle candles candlelight lantern light flame wick 燈 燭 蠟燭 燭光 燈火 燈籠 火光',
-    shape(u, v) {
-      const a = Math.abs(u);
-      let s = 0;
-      // halo
-      const hr = Math.hypot(u, v + 0.30);
-      if (hr < 0.66) s = 0.16 + 0.22 * (1 - hr / 0.66);
-      // candle body
-      if (a < 0.31 && v > 0.22 && v < 0.96) s = 0.58 + 0.2 * (1 - a / 0.31) - (v < 0.38 ? 0 : 0.06);
-      // wick
-      if (a < 0.05 && v > 0.05 && v <= 0.22) s = 0.5;
-      // flame: teardrop, pointed on top
-      if (v > -0.80 && v < 0.10) {
-        const k = (v + 0.80) / 0.90;
-        const w = 0.30 * Math.pow(k, 1.1) * Math.sqrt(Math.max(0, 1 - Math.pow(k, 5))) + 0.04;
-        if (a < w) s = 0.8 + 0.2 * (1 - a / w);
-      }
-      return s;
-    },
-    light(u, v, t, e) {
-      const f = Math.sin(t * 7.3) * 0.5 + Math.sin(t * 11.7 + 1.3) * 0.3 + Math.sin(t * 3.1 + u * 2) * 0.2;
-      const near = v < 0.2 ? 1 : 0.3;
-      return 1 + (0.025 + 0.2 * e) * f * near;
-    },
-    warp(u, v, t, e) {
-      const k = Math.max(0, Math.min(1, (0.15 - v) / 0.8));
-      return [(0.008 + 0.06 * e) * k * Math.sin(t * (2.4 + 2 * e) + v * 3), 0];
-    } },
-
-  { id: 'hourglass', label: '時', hue: 265, cats: [6],
-    words: 'hourglass time timer hour hours clock sand wait waiting 時 時間 時光 沙漏 光陰 歲月 等待',
-    shape(u, v) {
-      const a = Math.abs(u), b = Math.abs(v);
-      // caps
-      if (b > 0.77) return a < 0.66 ? 0.8 : 0;
-      const w = 0.075 + 0.70 * b;
-      if (a >= w || a > 0.56) return 0;
-      const rim = a / w;
-      if (v < 0) {
-        // upper bulb: glass, with a little sand left sagging in the middle
-        const sand = v > -0.62 + 0.30 * (1 - a * 2.2) ? 0.22 : 0;
-        return 0.3 + 0.16 * rim * rim + sand;
-      }
-      // lower bulb: falling stream and a bright heap
-      const heap = 0.30 + a * 0.75;
-      if (v > heap) return 0.78 + 0.22 * Math.min(1, (v - heap) * 3);
-      if (a < 0.08) return 0.72;
-      return 0.3 + 0.16 * rim * rim;
-    },
-    light(u, v, t, e) {
-      const a = Math.abs(u);
-      if (a < 0.09 && v > -0.3 && v < 0.5) return 1 + (0.04 + 0.3 * e) * Math.sin(v * 22 - t * (4 + 6 * e));
-      if (v > 0.25) {
-        const h = Math.sin(u * 91.7 + v * 47.3) * 43.7;
-        return 1 + (0.02 + 0.16 * e) * Math.sin(t * (1.5 + 2 * e) + (h - Math.floor(h)) * 6.283);
-      }
-      return 1 + (0.01 + 0.05 * e) * Math.sin(t * 0.8 + v * 3);
-    } },
-
-  { id: 'ribbon', label: '字', hue: 280, cats: [],
-    words: '',
-    shape(u, v) {
-      const c = 0.36 * Math.sin(u * 3.3 + 0.5);
-      const d = Math.abs(v - c) / 0.385;
-      if (d >= 1) return 0;
-      const fold = Math.cos(u * 3.3 + 0.5);
-      return Math.max(0.3, Math.min(1, 0.62 + 0.26 * fold + 0.2 * (1 - d * d) - 0.12 * d));
-    },
-    light(u, v, t, e) { return 1 + (0.03 + 0.15 * e) * Math.sin(u * 4 - t * (1.2 + 2 * e) + 1); },
-    warp(u, v, t, e) { return [0, (0.015 + 0.06 * e) * Math.sin(u * 3.6 - t * (1.2 + 2 * e))]; } }
+    {id:'moon',label:'月燈',hue:46,rows:5,cats:[2],
+      words:'moon moons moonlight moonlit crescent lunar 月 月亮 月光 明月 新月 月色 彎月 lantern paperlantern 燈籠 月燈'},
+    {id:'sun',label:'燭臺',hue:39,rows:5,cats:[],
+      words:'sun suns sunny sunshine sunlight solar daylight 日 太陽 陽光 日光 晴天 烈日 豔陽 candle candles flame wick wax candlelight 蠟燭 燭光 燭 火光 燭臺 烛'},
+    {id:'star',label:'紙星',hue:47,rows:4,cats:[],
+      words:'star stars starry starlight twinkle twinkling 星 星星 星光 繁星 星空 星辰 明星 origami 紙星'},
+    {id:'cloud',label:'茶壺',hue:176,rows:5,cats:[4],
+      words:'cloud clouds cloudy cumulus overcast 雲 雲朵 白雲 雲彩 多雲 烏雲 浮雲 雲層 teapot kettle pot 茶壺 茶壶'},
+    {id:'rain',label:'細口瓶',hue:202,rows:5,cats:[],
+      words:'rain rains rainy raining rainfall raindrop raindrops drizzle shower 雨 下雨 雨天 雨水 雨滴 細雨 大雨 bottle flask 瓶 花瓶'},
+    {id:'snow',label:'梨子',hue:64,rows:4,cats:[],
+      words:'snow snows snowy snowing snowflake snowflakes snowfall 雪 下雪 雪花 白雪 雪天 飄雪 積雪 pear fruit apple 梨 蘋果'},
+    {id:'mountain',label:'山石',hue:157,rows:4,cats:[],
+      words:'mountain mountains hill hills peak peaks summit alps climb hiking 山 高山 山峰 山脈 爬山 登山 rock pebble stone 石 山石'},
+    {id:'wave',label:'茶盞',hue:187,rows:4,cats:[1],
+      words:'water wave waves river sea ocean lake tide 水 河 海 波 浪 湖 海浪 河流 大海 tea cup teacup saucer 茶杯 茶盞 茶'},
+    {id:'tree',label:'盆栽',hue:122,rows:5,cats:[3],
+      words:'tree trees forest woods oak pine wood grove 樹 樹木 木 林 森林 樹林 大樹 sapling bonsai 盆栽'},
+    {id:'leaf',label:'落葉',hue:89,rows:4,cats:[7],
+      words:'leaf leaves autumn fall foliage maple fallen 葉 葉子 落葉 樹葉 秋 秋天 楓葉 紅葉 落葉'},
+    {id:'boat',label:'紙船',hue:38,rows:4,cats:[],
+      words:'boat boats ship sail sailing sailboat yacht ferry voyage 舟 船 帆 帆船 小船 航行 坐船 紙船 纸船'},
+    {id:'fish',label:'魚缸',hue:181,rows:4,cats:[],
+      words:'fish fishes fishing goldfish koi carp salmon swim 魚 金魚 鯉魚 小魚 釣魚 游泳 游 fishbowl aquarium 魚缸 鱼缸'},
+    {id:'butterfly',label:'紙蝶',hue:305,rows:4,cats:[],
+      words:'butterfly butterflies moth moths flutter fluttering wing wings 蝶 蝴蝶 彩蝶 飛蛾 翅膀 紙蝶'},
+    {id:'bird',label:'小鳥',hue:206,rows:4,cats:[],
+      words:'bird birds gull gulls seagull flock fly flying flight swallow 鳥 小鳥 飛鳥 海鷗 燕子 飛翔 小鳥'},
+    {id:'cat',label:'坐貓',hue:28,rows:5,cats:[],
+      words:'cat cats kitten kittens kitty meow purr feline 貓 貓咪 小貓 貓兒 喵 坐貓'},
+    {id:'heart',label:'心盒',hue:345,rows:4,cats:[5],
+      words:'heart hearts love loved loving lover beloved valentine 心 愛 愛情 心臟 真心 愛心 戀 box 心盒'},
+    {id:'house',label:'書冊',hue:26,rows:4,cats:[],
+      words:'house houses home homes cottage roof hometown family 家 房子 屋 屋子 回家 家庭 故鄉 book books novel 書 书 書冊'},
+    {id:'lamp',label:'桌燈',hue:39,rows:5,cats:[],
+      words:'lamp lamps light 燈 燈火 desk 桌燈 檯燈'},
+    {id:'hourglass',label:'沙漏',hue:261,rows:5,cats:[6],
+      words:'hourglass time timer hour hours clock sand wait waiting 時 時間 時光 沙漏 光陰 歲月 等待 沙漏'},
+    {id:'ribbon',label:'緞帶',hue:322,rows:4,cats:[],
+      words:'ribbon bow 緞帶 缎带'},
   ];
   /* SCENE_KINDS_END */
-  const autoScene = {id:'auto',label:'隨字',hue:254,shape(u,v) {return 1-5*Math.abs(Math.hypot(u,v)-.7);}};
-  const sceneKinds = new Map(), sceneKeys = new Map(), sceneCats = new Map(), sceneGrids = new Map();
+  const autoScene = {id:'auto',label:'隨字',hue:168,rows:5};
+  const TEXTURE_COLS=16;
+  const sceneKinds = new Map(), sceneKeys = new Map(), sceneCats = new Map();
   for (const kind of [autoScene, ...SCENE_KINDS]) {
     sceneKinds.set(kind.id,kind);
     for (const word of (kind.words || '').split(/\s+/).filter(Boolean)) {
@@ -2078,12 +1595,7 @@ figure button{margin:4px 4px 0 0}
       sceneKeys.set(simplify(word), kind.id);
     }
     for (const cat of kind.cats || []) if (!sceneCats.has(cat)) sceneCats.set(cat,kind.id);
-    const cells = [];
-    for (let row=0; row<13; row++) for (let col=0; col<26; col++) {
-      const u=(col+.5)/13-1, v=(row+.5)/6.5-1, density=kind.shape(u,v);
-      if (density >= .14) cells.push({row,col,u,v,density});
-    }
-    sceneGrids.set(kind.id,cells);
+    kind.capacity=TEXTURE_COLS*kind.rows;
   }
   const freshPlots = () => ({scenes:Array(6).fill(null),focus:null,focusAt:0});
   let plots = freshPlots(), paletteOpen = false, armedKind = null;
@@ -2091,61 +1603,39 @@ figure button{margin:4px 4px 0 0}
   const sceneViews = Array(6).fill(null);
   const removeButtons = [], placementButtons = [];
   const plotPalette = el('plotPalette'), focusChip = el('focusChip');
-  const plotLayer = document.createElement('canvas'), plotContext = plotLayer.getContext('2d');
+  const kindIds = [autoScene,...SCENE_KINDS].map(k=>k.id);
   const validSlot = slot => Number.isInteger(slot) && slot >= 0 && slot < 6;
   const takesCell = c => !/^[\s\p{P}↵]+$/u.test(c);
   const wideCell = c => /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Extended_Pictographic}\u3000-\u303f\uff01-\uff60]/u.test(c);
   function createPlot(kind,slot) {
     return {slot,kind:sceneKinds.has(kind)?kind:'auto',text:[],sem:emptySem(),done:false,restored:false};
   }
-  function sceneFit(grid,index,width) {
-    if (width === 1) return index;
-    while (index+1 < grid.length) {
-      const a=grid[index], b=grid[index+1];
-      if (a.row === b.row && a.col+1 === b.col) return index;
-      index++;
+  // Pack in surface coordinates. Camera, font metrics and viewport never enter the room model.
+  function packScene(scene, visit) {
+    const capacity=sceneKinds.get(scene.kind).capacity;
+    const restored=scene.restoredCount || 0;
+    let index=scene.restoredCells || 0;
+    for (let i=0;visit && i<restored;i++) {
+      const start=Math.floor(i*index/restored), end=Math.floor((i+1)*index/restored);
+      if (end>start && start<capacity) {
+        visit(start,scene.text[i],Math.min(2,end-start,TEXTURE_COLS-start%TEXTURE_COLS),i);
+      }
     }
-    return grid.length;
-  }
-  function packScene(scene, visit, finish=false) {
-    const grid = sceneGrids.get(scene.kind);
-    let index=0;
-    for (let i=0; i<scene.text.length; i++) {
-      const c=scene.text[i];
-      const edge=index>=grid.length || index===0 || grid[index-1].row!==grid[index].row ||
-        grid[index-1].col+1!==grid[index].col;
-      // A blank is dropped where the row already breaks the line.
-      if (c===' ') { if (edge) continue; }
-      else if (!edge && scene.text[i-1]===' ' && !wideCell(c)) {
-        // Keep a Latin word whole: when it no longer fits in what is left of this row but
-        // would fit in the next one, leave the rest of the row to faint dots.
-        let length=1, room=1, next=1;
+    for (let i=restored;i<scene.text.length;i++) {
+      const c=scene.text[i], col=index%TEXTURE_COLS;
+      if (c===' ' && !col) continue;
+      const width=wideCell(c)?2:1, remaining=TEXTURE_COLS-col;
+      if (width>remaining) index+=remaining;
+      else if (col && c!==' ' && width===1 && scene.text[i-1]===' ' && index+remaining<capacity) {
+        let length=1;
         while (i+length<scene.text.length && scene.text[i+length]!==' ' && !wideCell(scene.text[i+length])) length++;
-        while (index+room<grid.length && grid[index+room].row===grid[index].row &&
-               grid[index+room].col===grid[index].col+room) room++;
-        const start=index+room;
-        if (length>room && start<grid.length) {
-          while (start+next<grid.length && grid[start+next].row===grid[start].row &&
-                 grid[start+next].col===grid[start].col+next) next++;
-          if (length<=next) {
-            if (visit) for (let k=0;k<room;k++) visit(index+k,'·',1,-2);
-            index=start;
-          }
-        }
+        if (length>remaining && length<=TEXTURE_COLS) index+=remaining;
       }
-      let width=wideCell(c) ? 2 : 1;
-      if (i < (scene.restoredCount || 0) && width===2 &&
-          (sceneFit(grid,index,2)!==index || grid.length-index<=scene.text.length-i)) width=1;
-      index=sceneFit(grid,index,width);
-      if (index >= grid.length) {
-        // The last wide glyph can skip isolated cells all the way to the edge.
-        if (finish && i===scene.text.length-1) scene.text.pop();
-        break;
-      }
+      if (index>=capacity) return {used:capacity,placed:i};
       if (visit) visit(index,c,width,i);
       index+=width;
     }
-    return index;
+    return {used:index,placed:scene.text.length};
   }
   function sceneChar(scene,c) {
     if (scene.kind==='auto' && !hanChar.test(c)) scene.hanTail='';
@@ -2175,7 +1665,9 @@ figure button{margin:4px 4px 0 0}
   function finishSceneStroke(scene) {
     if (scene.kind === 'auto' && scene.text.length >= 24) scene.kind='ribbon';
     if (scene.hanTail!==undefined && scene.kind!=='auto') delete scene.hanTail;
-    scene.done = packScene(scene,null,true) >= sceneGrids.get(scene.kind).length;
+    const packed=packScene(scene);
+    scene.text.length=packed.placed;
+    scene.done=packed.used>=sceneKinds.get(scene.kind).capacity;
     return scene.done;
   }
   function averageReading(before,reading) {
@@ -2183,31 +1675,21 @@ figure button{margin:4px 4px 0 0}
     if (reading.c) cats[reading.c]++;
     return {n,v:before.v+(reading.v-before.v)/n,a:before.a+(reading.a-before.a)/n,cats};
   }
-  function activePlots() { return inRoom() && logic ? logic : plots; }
+  const idleRoomPlots={scenes:null,focus:null};
+  function activePlots() {
+    if (!inRoom() || !logic) return plots;
+    if (logic.focus===null || roomClock-logic.focusAt<20000) return logic;
+    idleRoomPlots.scenes=logic.scenes;
+    return idleRoomPlots;
+  }
   function sceneState() {
     const p=activePlots();
     return p.scenes.filter(Boolean).map(s => ({slot:s.slot,kind:s.kind,n:s.text.length,
-      cap:sceneGrids.get(s.kind).length,done:s.done,focus:p.focus===s.slot,
+      cap:sceneKinds.get(s.kind).capacity,done:s.done,focus:p.focus===s.slot,
       v:s.sem.v,a:s.sem.a,rect:{...sceneRects[s.slot]}}));
   }
   function layoutPlots() {
-    const bar=el('topBar').getBoundingClientRect();
-    const band = recital ? subtitles.getBoundingClientRect().height : 0;
-    const top=Number.isFinite(bar.bottom) ? bar.bottom+band+8 : Math.min(H*.35,bar.height+band+8), bottom=Math.max(top+30,floorY-24);
-    const third=(bottom-top)/3;
-    for (let i=0;i<6;i++) {
-      const row=i%3, mid=row===1 && W/H<.9;
-      const size=Math.max(1,Math.min(26*cw*SS*1.15,third*.94,W*(mid?.25:.34)));
-      const x=W*(W/H>1.12?.19:mid?.12:.17);
-      const r=sceneRects[i];
-      Object.assign(r,{x:clamp((i<3?x:W-x)-size/2,10,Math.max(10,W-size-10)),y:top+third*(row+.5)-size/2,w:size,h:size});
-      const button=removeButtons[i], place=placementButtons[i];
-      if (button) {
-        button.style.left=(r.x+r.w-16)+'px'; button.style.top=r.y+'px';
-        Object.assign(place.style,{left:r.x+'px',top:r.y+'px',width:size+'px',height:size+'px'});
-      }
-    }
-    plotPalette.style.top=Math.min(bar.height+3,H*.27)+'px';
+    plotPalette.style.top=Math.min(el('topBar').getBoundingClientRect().height+3,H*.27)+'px';
   }
   function syncPlots() {
     const p=activePlots(), scene=p.scenes[p.focus];
@@ -2216,12 +1698,12 @@ figure button{margin:4px 4px 0 0}
       (W<=620?' · 點這裡回到澆花':' · 按 Esc 或點花束回到澆花');
     plotPalette.hidden=!paletteOpen;
     const full=p.scenes.every(Boolean);
-    el('plotTitle').textContent=full?'六個位置都滿了，先移除一個':'選一個景，再點花束旁邊的空位';
-    el('plotChoices').hidden=full;
+    el('plotTitle').textContent=full?'六個位置都滿了，先移除一個':armedKind?'點桌上的光圈放置'+sceneKinds.get(armedKind).label:'選一件桌上的物品';
+    el('plotChoices').hidden=full || !!armedKind;
     for (let i=0;i<6;i++) {
       removeButtons[i].hidden=!paletteOpen || !p.scenes[i];
       placementButtons[i].hidden=!armedKind || !!p.scenes[i];
-      if (armedKind) placementButtons[i].textContent=sceneKinds.get(armedKind).label;
+      if (armedKind) placementButtons[i].setAttribute('aria-label','位置 '+(i+1)+' · '+sceneKinds.get(armedKind).label);
     }
   }
   function closePalette() { paletteOpen=false; armedKind=null; syncPlots(); }
@@ -2242,6 +1724,7 @@ figure button{margin:4px 4px 0 0}
     syncPlots();
   }
   function placeScene(kind,slot,replace=false) {
+    kind=sceneKinds.has(kind)?kind:sceneKeys.get(String(kind).toLowerCase()) || 'auto';
     if (inRoom()) {
       if (!validSlot(slot) || logic.scenes[slot]) return -1;
       if (!sceneControl('scene',slot+(sceneKinds.has(kind)?kind:'auto'))) return -1;
@@ -2270,24 +1753,28 @@ figure button{margin:4px 4px 0 0}
   function plotPointer(e) {
     const p=activePlots(), bounds=cv.getBoundingClientRect(), x=e.clientX-bounds.left,y=e.clientY-(bounds.top||0);
     const col=Math.floor(x*SS/cw), row=Math.floor(y*SS/ch);
-    if (!armedKind && col>=0 && row>=0 && col<sceneWidth && row<sceneHeight &&
-        (depth[row*sceneWidth+col] || hitHead(e))) {
-      if (p.focus===null) return false;
-      focusScene(null);
+    const index=row*sceneWidth+col, inside=col>=0 && row>=0 && col<sceneWidth && row<sceneHeight;
+    if (armedKind) {
+      let nearest=-1, distance=Infinity;
+      for (let i=0;i<6;i++) if (!p.scenes[i]) {
+        const at=places[i].screen, d=(x-at.x)**2+(y-at.y)**2;
+        if (d<distance) { distance=d; nearest=i; }
+      }
+      if (inside && nearest>=0 && (distance<=22**2 || samples[index]>>>24>=TABLE_FACE)) placeScene(armedKind,nearest);
       return true;
     }
-    let nearest=-1, distance=Infinity;
-    for (let i=0;i<6;i++) {
-      const r=sceneRects[i];
-      if (armedKind && !p.scenes[i]) {
-        const d=(x-r.x-r.w/2)**2+(y-r.y-r.h/2)**2;
-        if (d<distance) { distance=d; nearest=i; }
-      } else if (!armedKind && p.scenes[i] && x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h) {
-        if (!p.scenes[i].done) focusScene(i);
-        return true;
+    if (inside && pickDepth[index]>0 && pickDepth[index]+.000001>=depth[index]) {
+      const slot=pickSlot[index];
+      if (p.scenes[slot] && !p.scenes[slot].done) {
+        focusScene(slot);
+        if (e.pointerType==='mouse') kb.focus({preventScroll:true});
       }
+      return true;
     }
-    if (armedKind) { if (nearest!==-1) placeScene(armedKind,nearest); return true; }
+    if (inside && p.scenes[(samples[index]>>>24)-OBJECT_FACE]?.done) return true;
+    if (p.focus!==null && ((inside && depth[index] && samples[index]>>>24<TABLE_FACE) || hitHead(e))) {
+      focusScene(null); return true;
+    }
     return false;
   }
   el('scenery').onclick=() => {
@@ -2296,7 +1783,7 @@ figure button{margin:4px 4px 0 0}
     else {closeCard(); paletteOpen=true; layoutPlots(); syncPlots();}
   };
   focusChip.onclick=()=>focusScene(null);
-  el('plotChoices').replaceChildren(...[autoScene,...SCENE_KINDS.filter(k=>k.id!=='ribbon')].map(k=>{
+  el('plotChoices').replaceChildren(...[autoScene,...SCENE_KINDS].map(k=>{
     const b=document.createElement('button'); b.textContent=k.label;
     if (k===autoScene) b.title='讓寫下的字決定';
     b.onclick=()=>{armedKind=k.id;syncPlots();}; return b;
@@ -2310,76 +1797,490 @@ figure button{margin:4px 4px 0 0}
   }
   el('plotSlots').replaceChildren(...removeButtons,...placementButtons);
 
-  // The glyph atlas and reading-order positions change only on input or a new reading.
-  function buildSceneView(s,old) {
-    const kind=sceneKinds.get(s.kind), grid=sceneGrids.get(s.kind), entries=[], glyphs=new Map();
-    const previous=old && new Map(old.entries.filter(entry=>entry.order>=0).map(entry=>[entry.order,entry]));
-    const add=(index,c,width,order)=>{
-      if (c===' ') return;
-      if (!glyphs.has(c)) glyphs.set(c,glyphs.size);
-      const cell=grid[index], prior=previous?.get(order);
-      const moving=prior && old.kind!==s.kind;
-      entries.push({cell,tile:glyphs.get(c),width,order,squeeze:width===1 && wideCell(c) ? .52 : 1,
-        dx:moving ? prior.cell.col+prior.width/2-cell.col-width/2 : prior?.dx || 0,
-        dy:moving ? prior.cell.row-cell.row : prior?.dy || 0,
-        arrived:prior?.arrived ?? (order>=0 && order>=(s.restoredCount || 0) ? simTime : -1000)});
-    };
-    let i=packScene(s,add), echo=0;
-    while (i<grid.length) {
-      const c=s.text.length?s.text[echo++%s.text.length]:'·', width=wideCell(c)?2:1;
-      i=sceneFit(grid,i,width);
-      if (i>=grid.length) break;
-      add(i,c,width,-1); i+=width;
+  // All dimensions are in bouquet world units. The local floor of every prop is y = 0.
+  function objectModel(id) {
+    const m = mesh();
+    function turn(profile, sides=16) {
+      lathe(m, PETAL, profile.map(([radius,height,tone=.8])=>[radius,height,tone]), sides);
     }
-    const atlas=old?.atlas || document.createElement('canvas');
-    atlas.width=32*Math.min(32,Math.max(1,glyphs.size)); atlas.height=32*Math.ceil(Math.max(1,glyphs.size)/32);
-    const a=atlas.getContext('2d'), hue=Math.abs(s.sem.v)>=.15?lerpHue(kind.hue,feelingHue(s.sem.v),.4):kind.hue;
-    a.font='24px '+FONT; a.fillStyle='hsl('+Math.round(hue)+',74%,77%)';
-    a.textAlign='center'; a.textBaseline='middle';
-    for (const [c,tile] of glyphs) a.fillText(c,(tile%32)*32+16,(tile>>5)*32+16);
-    return {atlas,entries,kind:s.kind,n:s.text.length,v:s.sem.v,tail:s.text.at(-1),done:s.done,
-      still:old?.still, baked:false,
-      born:old?.n===s.text.length?old.born:simTime,flow:old && old.kind!==s.kind?simTime:old?.flow ?? -1000};
+    function oval(x,y,z,rx,ry,rz,tone=.8) { solid(m,PETAL,x,y,z,rx,ry,rz,tone); }
+    function rod(a,b,r) { stalk(m,a,b,r,PETAL); }
+    function handle(x,y,rx,ry,r,rise=0) {
+      patch(m,PETAL,16,6,(u,v)=>{
+        const a=TAU*u, b=TAU*v;
+        return [x+(rx+r*Math.cos(b))*Math.cos(a),y+(ry+r*Math.cos(b))*Math.sin(a)+rise*Math.cos(a),
+          r*Math.sin(b),.82];
+      });
+    }
+    // Joined triangular ridges and bevelled edges, used for folded paper and carved boxes.
+    function facet(a,b,c,tone,material=PETAL) {
+      const n=cross(b.map((v,i)=>v-a[i]),c.map((v,i)=>v-a[i]));
+      const k=m.vertices.length/7;
+      for (const p of [a,b,c]) m.vertices.push(...p,...n,tone);
+      m.indices.push(k,k+1,k+2); m.materials.push(material);
+    }
+    function carving(outline,base,edge,peak,tone=.8) {
+      const centre=[0,peak,0];
+      for (let i=0;i<outline.length;i++) {
+        const [x,z]=outline[i], [xx,zz]=outline[(i+1)%outline.length];
+        const a=[x,edge,z], b=[xx,edge,zz], c=[x,base,z], d=[xx,base,zz];
+        facet(a,b,centre,tone); facet(c,b,a,tone*.78); facet(c,d,b,tone*.78);
+        facet(c,[0,base,0],d,tone*.55);
+      }
+    }
+    function block(w,d,base,h,tone) {
+      carving([[-w,-d],[w,-d],[w,d],[-w,d]],base,base+h,base+h,tone);
+    }
+    switch(id) {
+      case 'wave': // broad saucer, raised foot and a dark tea well
+        turn([[.13,0,.42],[.335,.015,.55],[.38,.035,.88],[.365,.052,.96],[.14,.037,.46]]);
+        turn([[.101,.037,.36],[.111,.124,.42],[.207,.15,.63],[.29,.325,.76],
+          [.305,.40,.94],[.259,.40,.98],[.253,.362,.26],[.211,.263,.13],[0,.258,.10]],24);
+        handle(.46,.303,.222,.131,.03,.065); break;
+      case 'cloud':
+        turn([[.13,0,.46],[.20,.04],[.30,.15],[.32,.285],[.26,.39],[.19,.418,.57],
+          [.227,.432,.93],[.222,.468,.95],[.11,.50],[.028,.515,.50],
+          [.029,.56,.53],[.077,.576,.92],[.078,.63,.97],[.045,.652],[0,.652]]);
+        handle(-.416,.307,.206,.194,.037);
+        patch(m,PETAL,14,6,(u,v)=>{
+          const a=TAU*u, r=.123-.074*v+.024*v**6;
+          return [.22+.40*v-r*Math.sin(a)*v,.185+.12*v+.27*v*v+r*Math.sin(a)*(1-v),r*Math.cos(a),.64+.25*v];
+        }); break;
+      case 'sun':
+        turn([[.12,0,.39],[.225,.033,.74],[.22,.07,.93],[.092,.068,.49],
+          [.090,.52,.77],[.094,.57,.95],[.076,.585,.85],[0,.57,.38]]);
+        turn([[.012,.57,.17],[.012,.658,.17]],8);
+        m.flameStart=m.vertices.length;
+        lathe(m,GOLD,[[.012,.663,.83],[.071,.716,1],[.055,.771,1],[0,.849,.96]],14);
+        break;
+      case 'rain':
+        turn([[.14,0],[.18,.04],[.19,.14],[.185,.44],[.10,.54],[.072,.59],[.072,.78],
+          [.092,.785],[.092,.83],[.055,.83],[.05,.75],[0,.72,.35]]); break;
+      case 'snow': // pear with its stem
+        turn([[.09,0],[.21,.025],[.29,.13],[.31,.24],[.27,.37],[.18,.46],[.11,.59],[.058,.62],[0,.60]]);
+        rod([0,.58,0],[.10,.755,.04],.033);
+        facet([.072,.69,.031],[.155,.677,.122],[.222,.758,.167],.69,LEAF);
+        facet([.072,.69,.031],[.222,.758,.167],[.137,.741,.069],.82,LEAF); break;
+      case 'moon': // a ribbed paper globe on a pedestal, with a carrying hoop
+        turn([[.16,0,.55],[.19,.04,.82],[.16,.08,.69],[.054,.10,.49],[.054,.22,.54],
+          [.13,.24,.39],[.135,.28,.94],[.235,.31,.67],[.29,.40,.86],[.305,.468,.72],
+          [.302,.48,.42],[.30,.493,.84],[.27,.56,.87],[.20,.615,.83],[.114,.64,.56],
+          [.14,.65,.44],[.14,.687,.83],[0,.687,.69]],20);
+        handle(0,.745,.13,.12,.026); break;
+      case 'lamp':
+        turn([[.15,0,.52],[.22,.028,.82],[.215,.063,.91],[.057,.105,.63],
+          [.047,.48,.62],[.30,.48,.30],[.32,.505,.97],[.14,.81,.84],
+          [.13,.826,.96],[0,.826,.72]]); break;
+      case 'hourglass':
+        turn([[.235,0,.51],[.235,.064,.93],[.15,.064,.42],[.165,.13,.79],
+          [.162,.205,.87],[.12,.29,.72],[.027,.38,.72],[.023,.43,.75],
+          [.124,.53,.81],[.172,.626,.91],[.167,.694,.74],[.143,.745,.51],
+          [.235,.745,.44],[.235,.809,.96],[0,.809,.83]],20); break;
+      case 'fish':
+        turn([[.18,0,.48],[.207,.041,.89],[.139,.072,.44],[.155,.102,.51],[.27,.14],[.36,.235],
+          [.38,.323,.64],[.38,.342,.97],[.37,.355,.54],[.31,.456,.77],[.197,.50,.57],
+          [.177,.566,.53],[.255,.589,.93],[.255,.625,.98],[.192,.625,.78],[.169,.558,.31],[.22,.49,.29],[0,.465,.19]]);
+        solid(m,GOLD,-.046,.531,.016,.111,.067,.061,.91);
+        facet([.026,.535,0],[.157,.704,-.049],[.173,.641,.082],.92,GOLD);
+        facet([.026,.535,0],[.173,.641,.082],[.112,.552,.061],.77,GOLD); break;
+      case 'mountain': {
+        const peaks=[[-.205,-.126,.60,.28,.237],[.237,.133,.427,.21,.17]];
+        for (const [x,z,h,rx,rz] of peaks) {
+          const foot=[[x-rx,0,z],[x,0,z-rz],[x+rx,0,z],[x,0,z+rz]];
+          for (let i=0;i<4;i++) facet(foot[i],foot[(i+1)%4],[x-.035,h,z+.025],.59+.073*i);
+        }
+        carving([[-.46,-.05],[-.18,-.29],[.39,.01],[.43,.22],[.13,.26],[-.39,.11]],0,.072,.18,.61);
+        break;
+      }
+      case 'tree':
+        turn([[.16,0],[.21,.26],[.24,.27],[.24,.32],[.20,.32],[0,.30,.45]]);
+        rod([0,.30,0],[.038,.78,0],.043);
+        for(const [x,y,z] of [[-.193,.61,.09],[.173,.69,-.10],[.036,.845,.014]]) {
+          rod([.025,y-.19,0],[x,y,z],.027); oval(x,y,z,.145,.112,.135);
+        } break;
+      case 'house': { // open spread, with the two stacks meeting in a low gutter
+        for (const side of [-1,1]) {
+          const section=[[0,.032],[.26,.087],[.425,.055],[.425,.156],[.26,.198],[0,.117]];
+          for(let k=0;k<section.length;k++){
+            const [x,y]=section[k], [xx,yy]=section[(k+1)%section.length];
+            const a=[side*x,y,-.285], b=[side*xx,yy,-.285], c=[side*x,y,.285], d=[side*xx,yy,.285];
+            const tone=[.32,.34,.71,.95,.83,.40][k];
+            facet(a,b,c,tone); facet(c,b,d,tone);
+            if(k>0 && k<4) {
+              facet([0,.117,-.285],a,b,.75,PEARL); facet([0,.117,.285],c,d,.77,PEARL);
+            }
+          }
+          const spine=[0,.022,-.30], toe=[side*.445,.044,-.30];
+          const heel=[side*.445,.044,.30], end=[0,.022,.30];
+          facet(spine,toe,heel,.34); facet(spine,heel,end,.35);
+        }
+        block(.028,.30,0,.13,.32); break;
+      }
+      case 'boat':
+        for(const sign of [-1,1]) {
+          const bow=[-.53,.29,0], stern=[.53,.29,0], keel=[0,0,0], rail=[0,.21,sign*.24];
+          facet(bow,keel,rail,.74); facet(keel,stern,rail,.85);
+          facet(bow,rail,[0,.125,0],.57); facet(rail,stern,[0,.125,0],.64);
+          facet([-.27,.14,0],[.27,.14,0],[.075,.56,sign*.05],sign>0?.93:.71);
+        } break;
+      case 'star': {
+        const star=Array.from({length:10},(_,i)=>{
+          const a=TAU*i/10, r=i%2?.155:.46;
+          return [r*Math.sin(a),r*Math.cos(a)];
+        });
+        carving(star,0,.065,.25,.93); break;
+      }
+      case 'heart': {
+        const lobe=[[0,-.044],[.143,-.285],[.227,-.34],[.333,-.32],[.408,-.244],
+          [.431,-.126],[.408,-.016],[.32,.125],[0,.431]];
+        const heart=lobe.concat(lobe.slice(1,-1).reverse().map(([x,z])=>[-x,z]));
+        carving(heart,0,.095,.095,.53);
+        carving(heart.map(([x,z])=>[x*1.05,z*1.05]),.095,.157,.17,.94); break;
+      }
+      case 'cat':
+        oval(-.04,.245,0,.202,.245,.177); oval(.066,.49,0,.169,.16,.148);
+        for(const side of [-1,1]) {
+          const x=.066+side*.105, tip=[x+side*.057,.785,.004];
+          const a=[x-.067,.575,.076], b=[x+.067,.575,.076], back=[x,.55,-.119];
+          facet(a,b,tip,.93); facet(b,back,tip,.59); facet(back,a,tip,.70);
+        }
+        oval(.103,.056,.09,.127,.056,.079); oval(.103,.056,-.09,.127,.056,.079);
+        patch(m,PETAL,18,8,(u,v)=>{
+          const a=Math.PI*(.02+1.02*u), b=TAU*v;
+          return [-.12-.35*Math.sin(a*.64)+.044*Math.cos(b),.067+.232*(1-Math.cos(a)),
+            -.028*u+.044*Math.sin(b),.69];
+        }); break;
+      case 'bird':
+        oval(-.035,.218,0,.24,.172,.145); oval(.146,.396,0,.127,.14,.12);
+        for(const side of [-1,1]) {
+          const cheek=[.234,.444,side*.082], chin=[.235,.373,side*.05], point=[.454,.398,0];
+          facet(cheek,chin,point,.86); facet(cheek,[.26,.452,0],point,.97);
+          const tip=[-.495,.43,side*.083], root=[-.166,.17,side*.044];
+          facet(root,tip,[-.15,.292,side*.104],.75);
+          facet(root,tip,[-.46,.345,0],.59);
+          oval(.019,.053,side*.069,.079,.053,.031);
+        } break;
+      case 'butterfly':
+        for(const side of [-1,1]) {
+          const root=[side*.016,.076,0];
+          const wing=[[.035,-.13],[.29,-.34],[.419,-.28],[.425,-.17],[.207,.045],
+            [.315,.17],[.265,.29],[.115,.30],[.028,.117]];
+          for(let i=1;i<wing.length;i++) {
+            const [x,z]=wing[i-1], [xx,zz]=wing[i];
+            facet(root,[side*x,.087+.41*x,z],[side*xx,.087+.41*xx,zz],i<=4?.89:.63);
+          }
+        }
+        oval(0,.077,0,.041,.077,.22); break;
+      case 'leaf':
+        patch(m,PETAL,12,8,(u,v)=>{
+          const ridge=Math.sin(Math.PI*u), a=TAU*v, side=Math.cos(a);
+          const y=.021+.11*ridge*(1-Math.abs(side))+.02*u+.018*ridge*Math.sin(a);
+          return [u*.82-.38,y,side*.215*ridge+.055*ridge,.59+.25*(1-Math.abs(side))+.08*Math.sin(a)];
+        });
+        rod([-.56,.028,-.048],[-.29,.056,.02],.029); break;
+      case 'ribbon':
+        for(const side of [-1,1]) handle(side*.19,.185,.19,.15,.039);
+        oval(0,.108,0,.086,.108,.071);
+        for(const side of [-1,1]) carving([[side*.03,.01],[side*.14,.02],[side*.40,.32],[side*.26,.23],
+          [side*.25,.38]],0,.036,.06,.79); break;
+      default: // undecided clay bowl
+        turn([[.13,0],[.16,.03],[.19,.10],[.32,.20],[.39,.34],[.39,.38,.97],
+          [.35,.37,.96],[.29,.22,.32],[.12,.12,.18],[0,.12,.14]]);
+    }
+    return finish(m);
   }
-  const stillRect={x:0,y:0,w:260,h:260};
-  function paintSceneCells(context,view,r,kind,animate,t,e,age,flow,strength) {
-    const w=r.w/26, h=r.h/13;
-    for (let i=0;i<view.entries.length;i++) {
-      const item=view.entries[i], cell=item.cell;
-      const warp=animate && kind.warp && kind.warp(cell.u,cell.v,t,e);
-      const light=animate && kind.light?kind.light(cell.u,cell.v,t,e):1;
-      const landing=age<1 && item.order>=0 ? clamp01(1-(simTime-item.arrived)/250) : 0;
-      context.globalAlpha=Math.min(1,strength*light*(item.order<0?(.5+.5*cell.density)*(item.order===-2?.4:view.n?.3:.22):(.7+.3*cell.density)*(.95+.05*landing)));
-      const x=r.x+(cell.col+item.width/2+item.dx*(1-flow))*w+(warp?warp[0]*r.w/2:0);
-      const y=r.y+(cell.row+.5+item.dy*(1-flow))*h+(warp?warp[1]*r.h/2:0)-h*(landing+.4*(1-flow));
-      context.drawImage(view.atlas,(item.tile%32)*32,(item.tile>>5)*32,32,32,
-        x-h*.60*item.squeeze,y-h*.60,h*1.2*item.squeeze,h*1.2);
+
+  const OBJECT_FACE = 224, TABLE_FACE = 240;
+  const CELL_U = 16, CELL_V = 24, TEXTURE_W = TEXTURE_COLS*CELL_U;
+  const objectModels = new Map();
+  function surfaceModel(kind) {
+    if (objectModels.has(kind.id)) return objectModels.get(kind.id);
+    const m=objectModel(kind.id), v=m.vertices;
+    let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity, height=0, radius=0;
+    for (let i=0;i<v.length;i+=7) {
+      minX=Math.min(minX,v[i]); maxX=Math.max(maxX,v[i]);
+      minZ=Math.min(minZ,v[i+2]); maxZ=Math.max(maxZ,v[i+2]);
+      height=Math.max(height,v[i+1]); radius=Math.max(radius,Math.hypot(v[i],v[i+2]));
+    }
+    const diagonal=['wave','cloud','cat','bird','tree','leaf','boat','ribbon','house','moon'];
+    const angle=diagonal.includes(kind.id) ? Math.PI*.25 : 0;
+    const c=Math.cos(angle), s=Math.sin(angle);
+    m.basis=[c,0,-s,0,1,0,s,0,c];
+    m.height=height;
+    m.radius=radius;
+    // Each band uses the broad face of the form, clear of feet, handles and necks.
+    const bands={wave:[.146,.366],cloud:[.08,.388],sun:[.09,.55],rain:[.054,.48],
+      moon:[.296,.636],lamp:[.515,.803],hourglass:[.082,.728],fish:[.086,.55],
+      tree:[.035,.306],cat:[.105,.57],bird:[.105,.32],snow:[.045,.47],
+      mountain:[.036,.34],auto:[.067,.37]};
+    const [low,high]=bands[kind.id] || [0,height];
+    m.uv=new Float32Array(v.length/7*2);
+    m.flat=['house','boat','star','heart','butterfly','leaf','ribbon'].includes(kind.id);
+    for (let i=0,j=0;i<v.length;i+=7,j+=2) {
+      const x=v[i], z=v[i+2];
+      if (m.flat) {
+        m.uv[j]=.001+.998*(x-minX)/(maxX-minX);
+        m.uv[j+1]=((z-minZ)/(maxZ-minZ)-.09)/.82;
+      } else {
+        const distance=Math.hypot(x,z);
+        // The seam sits just left of the initially visible front. Close each polar fan at its midpoint.
+        m.uv[j]=distance<.0001 ? -1 : (1.09+Math.atan2(x,z)/TAU)%1;
+        m.uv[j+1]=(high-v[i+1])/(high-low);
+      }
+    }
+    // Repeat a short inscription around a broad belly like the bands on a teacup.
+    // The packing and progress are shared by every impression.
+    const bandVertices=[];
+    for (let i=0;i<v.length;i+=7) if (v[i+1]>=low && v[i+1]<=high) bandVertices.push(Math.hypot(v[i],v[i+2]));
+    bandVertices.sort((a,b)=>a-b);
+    m.bandRadius=bandVertices[bandVertices.length>>1] || radius;
+    prepareSurfaceRows(m,kind.rows);
+    if (m.flameStart!==undefined) m.flame=m.vertices.slice(m.flameStart);
+    objectModels.set(kind.id,m);
+    return m;
+  }
+
+  // Intersect each row with the actual triangles once. A row on a folded cover
+  // follows its occupied width. A row on turned clay goes once around its body.
+  function prepareSurfaceRows(model,rows) {
+    const uv=model.uv, idx=model.indices, vertices=model.vertices;
+    const scale=PROP_SCALE*Math.min(W*.235,H*.21);
+    const pitch=cw*1.5;
+    model.copies=model.flat ? 1 : clamp(Math.round(scale*TAU*model.bandRadius/(TEXTURE_COLS*pitch)),1,6);
+    model.rows=[];
+    for (let row=0;row<rows;row++) {
+      const level=(row+.5)/rows, spans=[];
+      for (let k=0;k<idx.length;k+=3) {
+        const ids=[idx[k],idx[k+1],idx[k+2]];
+        const us=ids.map(i=>uv[2*i]), vs=ids.map(i=>uv[2*i+1]);
+        if (level<Math.min(...vs) || level>=Math.max(...vs)) continue;
+        if (!model.flat) {
+          const hi=Math.max(...us);
+          for (let i=0;i<3;i++) if (us[i]>=0 && hi-us[i]>.5) us[i]++;
+          for (let i=0;i<3;i++) if (us[i]<0) us[i]=(us[(i+1)%3]+us[(i+2)%3])*.5;
+        }
+        const cut=[];
+        for (let i=0;i<3;i++) {
+          const j=(i+1)%3;
+          if ((vs[i]>level)===(vs[j]>level)) continue;
+          const t=(level-vs[i])/(vs[j]-vs[i]);
+          const p=[us[i]+(us[j]-us[i])*t];
+          for (let axis=0;axis<3;axis++) {
+            const start=vertices[ids[i]*7+axis];
+            p.push(start+(vertices[ids[j]*7+axis]-start)*t);
+          }
+          cut.push(p);
+        }
+        if (cut.length!==2) continue;
+        cut.sort((a,b)=>a[0]-b[0]);
+        const [a,b]=cut;
+        if (b[0]-a[0]<1e-6) continue;
+        const e=ids.slice(1).map(i=>[0,1,2].map(j=>vertices[i*7+j]-vertices[ids[0]*7+j]));
+        spans.push({a,b,n:cross(...e)});
+      }
+      const ranges=[];
+      for (const {a,b} of spans.slice().sort((p,q)=>p.a[0]-q.a[0])) {
+        const last=ranges.at(-1);
+        if (last && a[0]<=last[1]+1e-5) last[1]=Math.max(last[1],b[0]);
+        else ranges.push([a[0],b[0]]);
+      }
+      const length=ranges.reduce((sum,[a,b])=>sum+b-a,0);
+      const columns=new Uint8Array(TEXTURE_W);
+      for (let x=0;model.flat && x<TEXTURE_W;x++) {
+        const u=(x+.5)/TEXTURE_W;
+        const before=ranges.reduce((sum,[a,b])=>sum+clamp(u-a,0,b-a),0);
+        columns[x]=Math.min(TEXTURE_COLS-1,Math.max(0,Math.floor((before/length-.045)/.91*TEXTURE_COLS)));
+      }
+      // Cache centres for both narrow and full-width characters (half-cell steps).
+      const centres=[];
+      for (let i=1;i<2*TEXTURE_COLS*model.copies;i++) {
+        let u=i/(2*TEXTURE_COLS*model.copies);
+        if (model.flat) {
+          let along=(.045+.91*u)*length;
+          for (const [a,b] of ranges) {
+            if (along<=b-a) { u=a+along; break; }
+            along-=b-a;
+          }
+        }
+        let best=-Infinity,point=null;
+        for (const {a,b,n} of spans) {
+          const sample=(!model.flat && u<a[0]-1e-6) ? u+1 : u;
+          if (sample<a[0]-1e-6 || sample>b[0]+1e-6) continue;
+          const t=(sample-a[0])/(b[0]-a[0]);
+          const x=a[1]+(b[1]-a[1])*t, y=a[2]+(b[2]-a[2])*t, z=a[3]+(b[3]-a[3])*t;
+          const outer=model.flat ? y : Math.hypot(x,z);
+          if (outer<=best) continue;
+          best=outer;
+          const sign=(model.flat ? n[1] : x*n[0]+z*n[2])<0 ? -1 : 1;
+          point={x,y,z,nx:n[0]*sign,ny:n[1]*sign,nz:n[2]*sign};
+        }
+        centres[i]=point;
+      }
+      model.rows.push({centres,columns});
+    }
+  }
+  function buildSceneView(s) {
+    const kind=sceneKinds.get(s.kind), model=surfaceModel(kind), letters=[];
+    const {used}=packScene(s,(index,c,width)=>{
+      if (c===' ') return;
+      const centres=model.rows[index/TEXTURE_COLS|0].centres;
+      for (let copy=0;copy<model.copies;copy++) {
+        const anchor=centres[2*(copy*TEXTURE_COLS+index%TEXTURE_COLS)+width];
+        const reverse=model.flat ? model.rows[model.rows.length-1-(index/TEXTURE_COLS|0)]
+          .centres[2*(TEXTURE_COLS-index%TEXTURE_COLS)-width] : null;
+        if (anchor || reverse) letters.push({anchor,reverse,index,mask:inscriptionMask(c),column:-1,zoom:0,sy:0,dzdy:0});
+      }
+    });
+    return {rowY:new Float64Array(kind.rows), rowCount:new Uint16Array(kind.rows),
+      kind:s.kind, text:s.text.slice(), done:s.done, restoredCells:s.restoredCells, model,
+      letters, height:kind.rows*CELL_V, used:s.done?kind.capacity:used, slot:s.slot, mat:LIP+1+s.slot,
+      planes:new Float32Array(model.materials.length*6), hue:-1};
+  }
+
+  // Two affine planes locate unfinished material in the packing grid during the depth pass.
+  function mapTriangle(view,t,a,b,c,ax,ay,dx1,dy1,dx2,dy2,det) {
+    const uv=view.model.uv, p=view.planes, k=t*6;
+    let u0=uv[a>>1],u1=uv[b>>1],u2=uv[c>>1];
+    if (!view.model.flat) {
+      const hi=Math.max(u0,u1,u2);
+      if (u0>=0 && hi-u0>.5) u0++;
+      if (u1>=0 && hi-u1>.5) u1++;
+      if (u2>=0 && hi-u2>.5) u2++;
+      if (u0<0) u0=(u1+u2)*.5;
+      if (u1<0) u1=(u0+u2)*.5;
+      if (u2<0) u2=(u0+u1)*.5;
+    }
+    const du1=(u1-u0)*TEXTURE_W, du2=(u2-u0)*TEXTURE_W;
+    const v0=uv[(a>>1)+1], dv1=(uv[(b>>1)+1]-v0)*view.height, dv2=(uv[(c>>1)+1]-v0)*view.height;
+    p[k]=(du1*dy2-du2*dy1)/det; p[k+1]=(dx1*du2-dx2*du1)/det;
+    p[k+2]=u0*TEXTURE_W-ax*p[k]-ay*p[k+1];
+    p[k+3]=(dv1*dy2-dv2*dy1)/det; p[k+4]=(dx1*dv2-dx2*dv1)/det;
+    p[k+5]=v0*view.height-ax*p[k+3]-ay*p[k+4];
+  }
+  function objectSpan(view,t,y,x0,xEnd,z,dz,tone,ds) {
+    const owner=(OBJECT_FACE+view.slot)<<24;
+    const material=view.model.materials[t];
+    const mat=(material===PETAL ? view.mat : material)*PALETTE_SIZE;
+    if (view.done) {
+      for (let i=y*sceneWidth+x0,end=i+xEnd-x0;i<end;i++,z+=dz,tone+=ds) {
+        if (z<=depth[i]) continue;
+        depth[i]=z; samples[i]=palette[mat+(tone|0)] | owner;
+        surfaceState[i]=1;
+      }
+      return;
+    }
+    const plane=view.planes, k=t*6, dx=plane[k], dy=plane[k+3];
+    let u=plane[k+2]+(x0+.5)*dx+(y+.5)*plane[k+1];
+    let v=plane[k+5]+(x0+.5)*dy+(y+.5)*plane[k+4];
+    for (let x=x0,i=y*sceneWidth+x;x<xEnd;x++,i++,z+=dz,tone+=ds,u+=dx,v+=dy) {
+      if (z<=depth[i]) continue;
+      // A ghost may be tapped anywhere on its visible form, including between the dots.
+      if (pickDepth[i]<z) { pickDepth[i]=z; pickSlot[i]=view.slot; }
+      const tx=Math.floor(u)&255, ty=clamp(v|0,0,view.height-1);
+      const row=ty/CELL_V|0;
+      const cell=row*TEXTURE_COLS+(view.model.flat ? view.model.rows[row].columns[tx] : ((Math.floor(u*view.model.copies)&255)>>4));
+      if (cell>=view.used) {
+        // A staggered screen-cell lattice stays as fine as the bouquet glyphs at every depth.
+        if (((x>>1)+2*(y>>1))%4) continue;
+        const lit=150+(tone*.55|0);
+        samples[i]=(((ghostInk&0xff00ff)*lit>>>8)&0xff00ff)|((((ghostInk>>>8)&255)*lit)&0xff00)|owner;
+        surfaceState[i]=-1;
+      } else {
+        samples[i]=palette[mat+(tone|0)] | owner;
+        surfaceState[i]=1;
+      }
+      depth[i]=z;
+    }
+  }
+
+  const places=Array.from({length:6},(_,i)=>{
+    const a=(i+.34)*TAU/6;
+    return {x:PLACE_RADIUS*Math.sin(a),z:PLACE_RADIUS*Math.cos(a),screen:{x:0,y:0}};
+  });
+  const placeRing=mesh();
+  lathe(placeRing,PEARL,[[.419,.012,.67],[.443,.012,.78]],32);
+  finish(placeRing);
+  const steam=mesh();
+  patch(steam,PEARL,5,9,(u,v)=>{
+    const a=TAU*u, r=.013*(1-.72*v);
+    return [.04*Math.sin(6*v)+r*Math.cos(a),.407+.21*v,r*Math.sin(a),.46-.22*v];
+  });
+  finish(steam);
+  const steamBasis=identity.slice();
+  const ghostInk=0xe3c3ab; // cool silver, packed R | G<<8 | B<<16
+  const woodTone=tabletop.vertices.filter((_,i)=>i%7===6);
+  let shadowWeights=Array(6).fill(0);
+  function tableShadows(p) {
+    let changed=false;
+    for (let i=0;i<6;i++) {
+      const s=p.scenes[i], weight=s ? .17+.83*(s.done?1:Math.min(1,s.text.length/sceneKinds.get(s.kind).capacity)) : 0;
+      if (weight!==shadowWeights[i]) { changed=true; shadowWeights[i]=weight; }
+    }
+    if (!changed) return;
+    const v=tabletop.vertices;
+    for (let j=0,k=0;j<v.length;j+=7,k++) {
+      let shade=1;
+      for (let i=0;i<6;i++) if (shadowWeights[i]) {
+        const dx=v[j]-places[i].x-.05, dz=v[j+2]-places[i].z+.035;
+        shade-=.66*shadowWeights[i]*Math.exp(-8*(dx*dx+dz*dz));
+      }
+      v[j+6]=woodTone[k]*Math.max(.20,shade);
+    }
+  }
+  const glazeFamilies=[12,62,130,188,244,302];
+  const glazeKinds=Array(6).fill(null), glazeHues=new Uint16Array(6);
+  function setGlazeFamilies(scenes) {
+    if (scenes.every((s,i)=>(s?.kind ?? null)===glazeKinds[i])) return;
+    const available=glazeFamilies.slice();
+    for (let i=0;i<scenes.length;i++) {
+      const kind=glazeKinds[i]=scenes[i]?.kind ?? null;
+      if (!kind) continue;
+      const preferred=sceneKinds.get(kind).hue;
+      const distance=h=>Math.abs((h-preferred+540)%360-180);
+      const nearest=available.reduce((a,b)=>distance(a)<=distance(b)?a:b);
+      glazeHues[i]=nearest;
+      available.splice(available.indexOf(nearest),1);
     }
   }
   function drawScenes(p) {
-    const t=simTime/1000;
-    for (let slot=0;slot<6;slot++) {
-      const s=p.scenes[slot]; if (!s) continue;
-      let view=sceneViews[slot];
-      if (!view || view.kind!==s.kind || view.n!==s.text.length || view.v!==s.sem.v ||
-          view.tail!==s.text.at(-1) || view.done!==s.done) view=sceneViews[slot]=buildSceneView(s,view);
-      const r=sceneRects[slot], kind=sceneKinds.get(s.kind), e=s.sem.a/2;
-      const age=MOTION===1?clamp01((simTime-view.born)/250):1;
-      const flow=MOTION===1?smooth(clamp01((simTime-view.flow)/350)):1;
-      const animate=MOTION===1 && view.n>0;
-      const strength=(1-.55*visualDry)*(.79+.21*flow)*(s.done?1+.22*(1-age):1);
-      if ((!animate || (!kind.warp && !kind.light)) && age===1 && flow===1) {
-        if (!view.baked) {
-          const canvas=view.still ||= document.createElement('canvas');
-          canvas.width=canvas.height=260;
-          paintSceneCells(canvas.getContext('2d'),view,stillRect,kind,false,0,0,1,1,1);
-          view.baked=true;
+    setGlazeFamilies(p.scenes);
+    pickDepth.fill(0);
+    for (let i=0;i<6;i++) {
+      const place=places[i], s=p.scenes[i], r=sceneRects[i];
+      project(place.x,TABLE_Y+.012,place.z,place.screen);
+      place.screen.x*=cw; place.screen.y*=cw;
+      if (armedKind && !s) placementButtons[i].style.transform='translate('+Math.round(place.screen.x-14)+'px,'+Math.round(place.screen.y-11)+'px)';
+      if ((!s && armedKind) || (s && p.focus===i)) raster(placeRing,identity,place.x,TABLE_Y,place.z,s ? PROP_SCALE*Math.max(.28,surfaceModel(sceneKinds.get(s.kind)).radius+.035)/.42 : 1.22,0,.035);
+      if (!s) { sceneViews[i]=null; continue; }
+      let view=sceneViews[i];
+      if (!view || view.kind!==s.kind || view.done!==s.done || view.restoredCells!==s.restoredCells ||
+          view.text.length!==s.text.length || (view.source!==s.text && !view.text.every((c,k)=>c===s.text[k]))) {
+        view=sceneViews[i]=buildSceneView(s);
+      }
+      view.source=s.text;
+      const hue=Math.round(lerpHue(glazeHues[i],feelingHue(s.sem.v),Math.min(.065,Math.abs(s.sem.v)*.06)));
+      if (hue!==view.hue) { dye(view.mat,hue,.57,.96); view.hue=hue; }
+      const motion=MOTION===1 ? (1-.84*visualDry)*(s.text.length?1:0) : 0;
+      const phase=yaw*(s.kind==='sun'?38:8)+i;
+      view.flicker=motion*(.016+.025*s.sem.a)*Math.sin(phase);
+      const model=view.model;
+      if (model.flame) {
+        for (let n=0,j=model.flameStart;n<model.flame.length;n+=7,j+=7) {
+          const sway=(model.flame[n+1]-.663)*view.flicker;
+          model.vertices[j]=model.flame[n]+sway;
+          model.vertices[j+1]=model.flame[n+1]+2*sway;
         }
-        ctx.globalAlpha=strength;
-        ctx.drawImage(view.still,r.x,r.y,r.w,r.h);
-      } else paintSceneCells(ctx,view,r,kind,animate,t,e,age,flow,strength);
+      }
+      raster(view.model,model.basis,place.x,TABLE_Y,place.z,PROP_SCALE,0,view.flicker*.45,view);
+      if (s.kind==='wave' && motion && view.used>=TEXTURE_COLS) {
+        const angle=phase*(.8+.2*s.sem.a);
+        steamBasis[0]=steamBasis[8]=Math.cos(angle);
+        steamBasis[6]=Math.sin(angle); steamBasis[2]=-steamBasis[6];
+        raster(steam,steamBasis,place.x,TABLE_Y,place.z,PROP_SCALE,0,view.flicker);
+      }
+      if (paletteOpen) removeButtons[i].style.transform='translate('+Math.round(r.x+r.w-12)+'px,'+Math.round(r.y-10)+'px)';
     }
-    ctx.globalAlpha=1;
+    if (ime.classList.contains('on') && p.focus!==null) positionIme();
   }
 
   // Public-domain texts. Do not retype or reflow: each string is one subtitle line, '' is a paragraph or stanza break,
@@ -2988,6 +2889,14 @@ figure button{margin:4px 4px 0 0}
     rateSlot = 0;
     rateCount = 0;
     secrets = [];
+    glyphStrokes=Array.from(GLYPHS,(_,g)=>{
+      const strokes=[], start=g*px*py;
+      for (let y=0;y<py;y++) for (let x=0;x<px;x++) {
+        const alpha=masks[start+y*px+x];
+        if (alpha) strokes.push(((y*stride+x)<<8)|alpha);
+      }
+      return Uint32Array.from(strokes);
+    });
     glyphCache.clear();
     committed = null;
     composing = false;
@@ -3006,7 +2915,7 @@ figure button{margin:4px 4px 0 0}
     growth = 0;
     vigor = 0;
     yaw = -0.38;
-    ribbonHue = 351;
+    lipHue = 351;
     moodX = Math.cos(2.99);
     moodY = Math.sin(2.99);
     const colors = [354, 315, 34, 48, 266];
@@ -3313,6 +3222,11 @@ figure button{margin:4px 4px 0 0}
   addEventListener('keydown', (e) => {
     unlock();
     if (mode === 'lobby' || el('confirmReset').open || e.target === el('seatName')) return;
+    if (recital && e.key === 'Escape' && !e.isComposing) {
+      e.preventDefault();
+      stopRecital();
+      return;
+    }
     if (e.key==='Escape' && !e.isComposing && (paletteOpen || activePlots().focus!==null)) {
       e.preventDefault();
       if (paletteOpen) closePalette(); else focusScene(null);
@@ -3321,11 +3235,6 @@ figure button{margin:4px 4px 0 0}
     if (cardFlower && e.key === 'Escape' && !e.isComposing) {
       e.preventDefault();
       closeCard();
-      return;
-    }
-    if (recital && e.key === 'Escape' && !e.isComposing) {
-      e.preventDefault();
-      stopRecital();
       return;
     }
     if (menuOpen() && e.key === 'Escape' && !e.isComposing) {
@@ -3366,9 +3275,8 @@ figure button{margin:4px 4px 0 0}
   function imeTarget() {
     const p = activePlots(), scene = p.focus !== null ? p.scenes[p.focus] : null;
     if (scene) {
-      const grid = sceneGrids.get(scene.kind), r = sceneRects[p.focus];
-      const cell = grid[Math.min(grid.length - 1, packScene(scene))];
-      if (cell && r.w > 1) return { scene, x: r.x + cell.col * r.w / 26 - 8, y: r.y + (cell.row + 1) * r.h / 13 + 3, row: r.h / 13 };
+      const r=sceneRects[p.focus];
+      if (r.w>0) return {scene,x:r.x+r.w*.5,y:r.y+r.h+5,row:r.h};
     }
     const bar = el('topBar').getBoundingClientRect();
     const top = (bar.height > 0 ? bar.height : 44) + (el('roster').hidden ? 0 : 30) + 22;
@@ -3377,6 +3285,10 @@ figure button{margin:4px 4px 0 0}
   function layoutIme(text) {
     const parts = graphemes(text), shown = parts.slice(-28);
     imeText.replaceChildren(...shown.map((g) => { const span = document.createElement('span'); span.textContent = g; return span; }));
+    positionIme();
+    return parts;
+  }
+  function positionIme() {
     const at = imeTarget();
     imeNote.textContent = at.scene ? '組字中 · 選好字就寫進「' + sceneKinds.get(at.scene.kind).label + '」' : '組字中 · 選好字就落進花裡';
     ime.classList.toggle('atScene', !!at.scene);
@@ -3386,14 +3298,13 @@ figure button{margin:4px 4px 0 0}
     if (box.width > 0) shift = Math.min(0, frame.right - 8 - box.right) + Math.max(0, frame.left + 8 - box.left);
     if (shift) ime.style.left = at.x + shift + 'px';
     if (at.scene && box.bottom > frame.bottom - 8) {
-      // No room under the cell: sit above it instead.
+      // Move above the object when its caption would cross the bottom edge.
       at.y -= at.row + box.height + 6;
       ime.style.top = at.y + 'px';
     }
     // The candidate window of the input method opens beside the hidden field: keep it under the line.
     kb.style.left = clamp(at.x + shift, 8, Math.max(8, W - 8)) + 'px';
     kb.style.top = clamp(at.y + box.height + 2, 8, Math.max(8, H - 8)) + 'px';
-    return parts;
   }
   function showIme(text) {
     if (!text || (mode !== 'solo' && mode !== 'seat') || panel.open) return hideIme();
@@ -3562,7 +3473,7 @@ figure button{margin:4px 4px 0 0}
   cv.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !e.isPrimary || panel.open || mode === 'lobby') return;
     e.preventDefault();
-    if (mode!=='watch' && plotPointer(e)) return;
+    if (!recital && mode!=='watch' && plotPointer(e)) return;
     const head = hitHead(e);
     if (head) {
       headPress = { flower: head, x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -3861,10 +3772,10 @@ figure button{margin:4px 4px 0 0}
     // A recital reserves a band under the top bar for its subtitles; the bouquet sits lower and a little smaller.
     stageShift = MOTION < 1 ? +!!recital : stageShift + (+!!recital - stageShift) * Math.min(1, dt * 3.2);
     const band = stageShift * Math.min(96, H * .13);
-    unit = SS * Math.min(cols * (0.252 + 0.025 * growth), ((H - band) / cw) * (0.225 + 0.029 * growth) * (1 - .05 * stageShift));
+    unit = SS * Math.min(cols * (.222 + .020 * growth), ((H - band) / cw) * (.194 + .022 * growth) * (1 - .05 * stageShift));
     unit *= 1 - .18 * visualDry;
     centreX = sceneWidth * 0.5;
-    centreY = sceneHeight * 0.495 + ((band * .56 - keyboardLift) / ch) * SS;
+    centreY = sceneHeight * (W < H ? .435 : .429) + ((band * .56 - keyboardLift) / ch) * SS;
     left = sceneWidth;
     right = -1;
     topRow = sceneHeight;
@@ -3874,13 +3785,21 @@ figure button{margin:4px 4px 0 0}
       depth.fill(0);
     }
     const mood = ((Math.atan2(moodY, moodX) * 180) / Math.PI + 360) % 360;
-    ribbonHue = lerpHue(ribbonHue, (mood + 180) % 360, 1 - Math.exp(-dt * 3));
-    const hue = Math.round(ribbonHue);
-    if (hue !== lastRibbonHue) {
-      dye(SILK, hue, 0.76);
-      lastRibbonHue = hue;
+    lipHue = lerpHue(lipHue, (mood + 180) % 360, 1 - Math.exp(-dt * 3));
+    const hue = Math.round(lipHue);
+    if (hue !== lastLipHue) {
+      dye(LIP, lerpHue(43,hue,.28), .48, .91);
+      lastLipHue = hue;
     }
-    if (paint) { poseFoliage(); raster(foliage, identity, 0, 0, 0, 1, 0, 0); }
+    if (paint) {
+      const p=activePlots();
+      tableShadows(p);
+      raster(tabletop, identity, 0, 0, 0, 1, 0, 0);
+      drawScenes(p);
+      raster(vase, identity, 0, TABLE_Y, 0, 1, 0, 0);
+      poseFoliage();
+      raster(foliage, identity, 0, 0, 0, 1, 0, 0);
+    }
     const colorEase = 1 - Math.exp(-dt * 3.6);
     for (let i = 0; i < flowers.length; i++) {
       const f = flowers[i];
@@ -4121,8 +4040,9 @@ figure button{margin:4px 4px 0 0}
       }
     }
     if (source?.scene) {
-      const r=sceneRects[source.scene.slot];
-      point.x=(r.x+r.w/2)/cw; point.y=(r.y+r.h/2)/cw;
+      const scene=activePlots().scenes[source.scene.slot];
+      if (!scene || scene.born!==source.scene.born || !objectPoint(scene,point)) return;
+      point.x/=cw; point.y/=cw;
     } else project(flower.wx, flower.tipY ?? flower.wy, flower.wz, point);
     if (wordWaves.length === 3) wordWaves.shift();
     wordWaves.push({x: point.x, y: point.y * ar, born: simTime});
@@ -4594,7 +4514,112 @@ figure button{margin:4px 4px 0 0}
     ctx.globalAlpha = 1;
   }
 
+  const inscriptionMasks=new Map();
+  let surfaceLetters;
+  function inscriptionMask(c) {
+    let mask=inscriptionMasks.get(c);
+    if (mask) return mask;
+    const a=glyphContext;
+    a.setTransform(1,0,0,1,0,0);
+    a.clearRect(0,0,px,py);
+    a.font='600 '+py+'px '+FONT;
+    a.textAlign='left'; a.textBaseline='alphabetic'; a.fillStyle='#fff';
+    const m=a.measureText(c), left=m.actualBoundingBoxLeft || 0;
+    const width=Math.max(1,left+(m.actualBoundingBoxRight ?? m.width));
+    const ascent=m.actualBoundingBoxAscent ?? py*.8, descent=m.actualBoundingBoxDescent ?? py*.2;
+    const scale=Math.min(1,px/width,py/(ascent+descent || 1));
+    const offsetX=(px-scale*width)/2+scale*left;
+    const baseline=clamp(py*.79,ascent*scale,py-descent*scale);
+    a.setTransform(scale,0,0,scale,offsetX,baseline);
+    a.fillText(c,0,0);
+    const rgba=a.getImageData(0,0,px,py).data;
+    mask=Uint8Array.from({length:px*py},(_,i)=>rgba[4*i+3]);
+    if (inscriptionMasks.size>=512) inscriptionMasks.delete(inscriptionMasks.keys().next().value);
+    inscriptionMasks.set(c,mask);
+    return mask;
+  }
+
+  // Project the visible part of each packed row. Its letters share a grid baseline.
+  // Both the original anchor and the snapped destination have to be on the object.
+  function layoutSurfaceLetters() {
+    surfaceLetters.fill(null);
+    for (const view of sceneViews) {
+      if (!view?.letters.length) continue;
+      const place=places[view.slot], face=OBJECT_FACE+view.slot, basis=view.model.basis;
+      const cosine=ca*basis[0]-sa*basis[6], sine=sa*basis[0]+ca*basis[6];
+      const ox=ca*place.x+sa*place.z, oz=ca*place.z-sa*place.x;
+      const {rowY,rowCount}=view;
+      rowY.fill(0); rowCount.fill(0);
+      for (const letter of view.letters) {
+        letter.column=-1;
+        const p=view.done && view.model.flat && cosine<0 ? letter.reverse : letter.anchor;
+        if (!p || (view.model.flat && (view.done ? Math.abs(cosine) : cosine)<.28)) continue;
+        const rx=ox+PROP_SCALE*(cosine*p.x+sine*p.z), rz=oz+PROP_SCALE*(cosine*p.z-sine*p.x);
+        const y=TABLE_Y+PROP_SCALE*p.y, vz=SP*y+CP*rz, zoom=CAMERA/(CAMERA-vz);
+        const nx=cosine*p.nx+sine*p.nz, nz=cosine*p.nz-sine*p.nx;
+        const facing=(p.ny*SP+nz*CP)*CAMERA-(nx*rx+p.ny*y+nz*rz);
+        if (facing<(CAMERA-vz)*.29) continue;
+        const sx=centreX+unit*zoom*rx, sy=centreY-unit*ar*zoom*(CP*y-SP*rz);
+        if (sx<0 || sx>=sceneWidth || sy<0 || sy>=sceneHeight) continue;
+        const sample=Math.floor(sy)*sceneWidth+Math.floor(sx);
+        if (samples[sample]>>>24!==face || surfaceState[sample]<0 || Math.abs(depth[sample]-zoom)>.009) continue;
+        const row=Math.floor(letter.index/TEXTURE_COLS);
+        letter.column=Math.floor(sx/SS);
+        letter.zoom=zoom;
+        letter.sy=sy;
+        letter.dzdy=(CP*p.ny-SP*nz)/(unit*ar*facing);
+        rowY[row]+=sy; rowCount[row]++;
+      }
+      let previous=-1;
+      for (let row=0;row<rowY.length;row++) {
+        if (!rowCount[row]) continue;
+        const natural=Math.floor(rowY[row]/(rowCount[row]*SS));
+        const next=Math.max(previous+1,natural);
+        if (next>natural+1 || next>=rows) rowY[row]=-1;
+        else rowY[row]=previous=next;
+      }
+      for (const letter of view.letters) {
+        const x=letter.column;
+        if (x<0) continue;
+        const y=rowY[Math.floor(letter.index/TEXTURE_COLS)], cell=y*cols+x;
+        if (y<0 || surfaceLetters[cell] || lum[cell]<BLACK) continue;
+        const j=y*SS*sceneWidth+x*SS;
+        if (samples[j]>>>24!==face || samples[j+1]>>>24!==face ||
+            samples[j+sceneWidth]>>>24!==face || samples[j+sceneWidth+1]>>>24!==face ||
+            surfaceState[j]<0 || surfaceState[j+1]<0 || surfaceState[j+sceneWidth]<0 || surfaceState[j+sceneWidth+1]<0) continue;
+        const expected=letter.zoom+(y*SS+1-letter.sy)*letter.dzdy;
+        if (Math.abs(depth[j]-expected)>.018) continue;
+        surfaceLetters[cell]=letter.mask;
+      }
+    }
+  }
+  function traceGhostEdges() {
+    for (const view of sceneViews) {
+      if (!view || view.done) continue;
+      const r=sceneRects[view.slot], face=OBJECT_FACE+view.slot;
+      const l=Math.max(1,Math.floor(r.x*SS/cw)), right=Math.min(sceneWidth-2,Math.ceil((r.x+r.w)*SS/cw));
+      const t=Math.max(1,Math.floor(r.y*SS/ch)), bottom=Math.min(sceneHeight-2,Math.ceil((r.y+r.h)*SS/ch));
+      // The pick buffer contains the complete ghost. Trace its visible contour across
+      // the empty lattice cells, including the handle opening and the lip of a cup.
+      for (let y=t;y<=bottom;y++) for (let x=l,i=y*sceneWidth+l;x<=right;x++,i++) {
+        const z=pickDepth[i];
+        if (!z || pickSlot[i]!==view.slot || z+.000001<depth[i] || ((x+y)>>1)%3===0) continue;
+        if (samples[i]>>>24===face && surfaceState[i]>=0) continue;
+        if (pickDepth[i-1] && pickSlot[i-1]===view.slot && pickDepth[i+1] && pickSlot[i+1]===view.slot &&
+            pickDepth[i-sceneWidth] && pickSlot[i-sceneWidth]===view.slot &&
+            pickDepth[i+sceneWidth] && pickSlot[i+sceneWidth]===view.slot) continue;
+        samples[i]=ghostInk|(face<<24);
+        surfaceState[i]=-1;
+        depth[i]=z;
+      }
+    }
+  }
+  function nearerProp(sample,face,z) {
+    const other=samples[sample]>>>24;
+    return other>=OBJECT_FACE && other<OBJECT_FACE+6 && other!==face && depth[sample]>z+.002;
+  }
   function render() {
+    traceGhostEdges();
     const x0 = Math.max(0, (left >> 1) - 1),
       x1 = Math.min(cols - 1, (right >> 1) + 1);
     const y0 = Math.max(0, (topRow >> 1) - 1),
@@ -4625,13 +4650,20 @@ figure button{margin:4px 4px 0 0}
         // Nearby surfaces standing proud of this cell cast a short contact shadow.
         const z = Math.max(depth[j], depth[j + 1], depth[j + sceneWidth], depth[j + sceneWidth + 1]);
         if (hasFamilies) headCell[i] = faceFlower[(a || b || c || d) >>> 24];
-        const face = a >>> 24;
+        const face=a>>>24;
+        surfaceCell[i]=face===TABLE_FACE && (b>>>24)===face && (c>>>24)===face && (d>>>24)===face ? TABLE_FACE :
+          face>TABLE_FACE ? face : face>=OBJECT_FACE && face<OBJECT_FACE+6 ? (surfaceState[j]<0 ? 1 : 2) : 0;
         owner[i] = face < PLAIN_HEAD && !(((a ^ b) | (a ^ c) | (a ^ d)) >>> 24) ? face : 0;
         let shadow = 1;
         if (x > 2 && y > 1) {
           const near = depth[j - sceneWidth - 3],
             far = depth[j - 3 * sceneWidth - 5];
           shadow -= 0.3 * clamp01((near - z - 0.015) * 19) + 0.15 * clamp01((far - z - 0.03) * 12);
+        }
+        if (surfaceCell[i]===2 && x>0 && x<cols-1 && y>0 && y<rows-1) {
+          const step=SS*sceneWidth;
+          if (nearerProp(j-SS,face,z) || nearerProp(j+SS,face,z) ||
+              nearerProp(j-step,face,z) || nearerProp(j+step,face,z)) shadow*=.25;
         }
         if (cool > 0) {
           const chill = (Math.min(1, cool, 8 - cool) * Math.max(r, g, blue)) / 720;
@@ -4700,6 +4732,11 @@ figure button{margin:4px 4px 0 0}
             glyph = ay < 0.4142 * ax ? VERTICAL : ax < 0.4142 * ay ? DASH : gx * gy > 0 ? SLASH : BACKSLASH;
           }
         }
+        if (surfaceCell[i]===TABLE_FACE) glyph=l<.19 ? DOT : l<.28 ? 2 : l<.34 ? 3 : l<.40 ? 5 : DASH;
+        else if (surfaceCell[i]===TABLE_FACE+1) glyph=l>.45 ? DASH : l>.26 ? 6 : DOT;
+        else if (surfaceCell[i]===TABLE_FACE+3 || surfaceCell[i]===TABLE_FACE+2) glyph=DASH;
+        else if (surfaceCell[i]===1) glyph=DOT;
+        else if (surfaceCell[i]===2) glyph=Math.max(2,Math.floor(l*14));
         cellGlyph[i] = glyph;
       }
     }
@@ -4734,23 +4771,11 @@ figure button{margin:4px 4px 0 0}
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, cv.width, cv.height);
-    const p=activePlots();
-    let overlap=false;
-    if (p.scenes.some(Boolean)) {
-      for (let i=0;i<6;i++) {
-        if (!p.scenes[i]) continue;
-        const r=sceneRects[i], pad=r.h*.1;
-        if (r.x-pad<(x1+1)*cw && r.x+r.w+pad>x0*cw && r.y-pad<(y1+1)*ch && r.y+r.h+pad>y0*ch) {
-          overlap=true; break;
-        }
-      }
-      ctx.setTransform(dpr,0,0,dpr,0,0); drawScenes(p);
-      ctx.setTransform(1,0,0,1,0,0);
-    }
+    layoutSurfaceLetters();
     for (let y = y0; y <= y1; y++) {
       for (let sy = 0; sy < py; sy++) {
         const start = (y * py + sy) * stride;
-        output.fill(overlap ? 0 : 0xff000000, start + x0 * px, start + (x1 + 1) * px);
+        output.fill(0xff000000, start + x0 * px, start + (x1 + 1) * px);
       }
       for (let x = x0, i = y * cols + x0; x <= x1; x++, i++) {
         const l = lum[i];
@@ -4758,7 +4783,10 @@ figure button{margin:4px 4px 0 0}
         const glyph = cellGlyph[i];
         let rampPixel = glyph * px * py;
         let src = rampPixel, mask = masks, rowSkip = 0, gain = 1, rampFill = 0, letterAlpha = 1;
-        if (owner[i]) {
+        if (surfaceLetters[i]) {
+          mask=surfaceLetters[i];
+          src=0;
+        } else if (owner[i]) {
           const f = flowers[(owner[i] >>> 2) - 1];
           const tile = (y >> 1) * tileCols + ((x / TILE_W) | 0);
           const large = f.large && tileOwner[tile] === owner[i];
@@ -4785,6 +4813,24 @@ figure button{margin:4px 4px 0 0}
           r = (rgb & 255) * gain,
           g = ((rgb >> 8) & 255) * gain,
           b = (rgb >> 16) * gain;
+        if (!rampFill && letterAlpha===1) {
+          const rb=(r|0)|((b|0)<<16);
+          if (mask===masks) {
+            const strokes=glyphStrokes[src/(px*py)], start=y*py*stride+x*px;
+            for (let k=0;k<strokes.length;k++) {
+              const hit=strokes[k], a=(hit&255)+1;
+              output[start+(hit>>>8)]=0xff000000|(((rb*a)>>>8)&0xff00ff)|((g*a)&0xff00);
+            }
+            continue;
+          }
+          for (let sy=0,dst=y*py*stride+x*px;sy<py;sy++,dst+=stride,src+=rowSkip) {
+            for (let sx=0;sx<px;sx++,src++) {
+              const alpha=mask[src];
+              if (alpha) output[dst+sx]=0xff000000|(((rb*(alpha+1))>>>8)&0xff00ff)|((g*(alpha+1))&0xff00);
+            }
+          }
+          continue;
+        }
         for (let sy = 0, dst = y * py * stride + x * px; sy < py; sy++, dst += stride) {
           for (let sx = 0; sx < px; sx++, src++, rampPixel++) {
             let a = mask[src] + 1;
@@ -4796,16 +4842,7 @@ figure button{margin:4px 4px 0 0}
         }
       }
     }
-    if (overlap) {
-      if (plotLayer.width!==bitmap.width || plotLayer.height!==bitmap.height) {
-        plotLayer.width=bitmap.width; plotLayer.height=bitmap.height;
-      }
-      const x=x0*px,y=y0*py,w=(x1-x0+1)*px,h=(y1-y0+1)*py;
-      if (w>0 && h>0) {
-        plotContext.putImageData(bitmap,0,0,x,y,w,h);
-        ctx.drawImage(plotLayer,x,y,w,h,x,y,w,h);
-      }
-    } else ctx.putImageData(bitmap, 0, 0, x0 * px, y0 * py, (x1 - x0 + 1) * px, (y1 - y0 + 1) * py);
+    ctx.putImageData(bitmap, 0, 0, x0 * px, y0 * py, (x1 - x0 + 1) * px, (y1 - y0 + 1) * py);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.font = fallFont;
     ctx.textAlign = 'center';
@@ -5219,7 +5256,8 @@ figure button{margin:4px 4px 0 0}
     if (mode !== 'solo' || !(shapeDirty || (flush && retainShape))) return;
     // Only committed, planted geometry can outlive a visit. All leaf values are numbers.
     const snapshot = {
-      scenes:plots.scenes.filter(Boolean).map(s=>({slot:s.slot,kind:s.kind,n:s.text.length,done:s.done,sem:s.sem})),
+      scenes:plots.scenes.filter(Boolean).map(s=>[s.slot,kindIds.indexOf(s.kind),s.text.length,packScene(s).used,
+        +s.done,s.sem.n,s.sem.v,s.sem.a,...s.sem.cats]),
       v: 1, typed, fed, base: soloWater.base,
       last: Math.round(soloWater.last - soloOffset),
       relief: soloWater.relief ? Math.round(soloWater.relief - soloOffset) : 0,
@@ -5248,13 +5286,18 @@ figure button{margin:4px 4px 0 0}
     const s = readShape();
     if (!s) return;
     savedShapeRecord = JSON.stringify(s);
-    for (const row of Array.isArray(s.scenes)?s.scenes:[]) {
+    for (const saved of Array.isArray(s.scenes)?s.scenes:[]) {
+      // Previous solo shapes used named kinds and the capacity of a silhouette.
+      const row=Array.isArray(saved)?{slot:saved[0],kind:kindIds[saved[1]],n:saved[2],used:saved[3],
+        done:saved[4],sem:{n:saved[5],v:saved[6],a:saved[7],cats:saved.slice(8)}}:saved;
       if (!row || !validSlot(row.slot) || !sceneKinds.has(row.kind) || !Number.isInteger(row.n) ||
-        row.n<0 || row.n>338 || ![row.sem?.n,row.sem?.v,row.sem?.a].every(Number.isFinite) ||
-        row.sem.cats?.length!==8 || !row.sem.cats.every(Number.isFinite)) continue;
-      const scene=createPlot(row.kind,row.slot);
-      Object.assign(scene,{text:Array(row.n).fill(sceneKinds.get(row.kind).label[0]),restoredCount:row.n,
-        sem:row.sem,done:!!row.done,restored:true});
+          row.n<0 || row.n>338 || !validSem(row.sem)) continue;
+      const scene=createPlot(row.kind,row.slot), cap=sceneKinds.get(row.kind).capacity;
+      const n=Math.min(cap+sceneKinds.get(row.kind).rows,row.n), used=row.used ?? (row.done?cap:Math.min(cap-1,n*2));
+      if (!Number.isInteger(used) || used<0 || used>cap) continue;
+      const count=used?n:0, label=Array.from(sceneKinds.get(row.kind).label);
+      Object.assign(scene,{text:Array.from({length:count},(_,i)=>label[i%label.length]),restoredCount:count,
+        restoredCells:row.done?cap:used,sem:row.sem,done:!!row.done || used===cap,restored:true});
       plots.scenes[row.slot]=scene;
     }
     syncPlots();
@@ -5569,7 +5612,7 @@ figure button{margin:4px 4px 0 0}
     }
     if (reader.last!==null && at-reader.last>1400) finishReader(reader,emit);
     reader.last=at;
-    if (b.focus!==null && at-b.focusAt>20000) b.focus=null;
+    if (b.focus!==null && at-b.focusAt>=20000) b.focus=null;
     const salt=parseInt(digest(event.key),16);
     for (const c of eventLetters(event)) {
       readerBoundary(reader,c,emit);
@@ -5659,7 +5702,8 @@ figure button{margin:4px 4px 0 0}
     const sources=(list,max)=>Array.isArray(list) && list.length<=max && list.every(source);
     const short=(v,max)=>typeof v==='string' && v.length<=max;
     return Array.isArray(b.scenes) && b.scenes.length===6 && b.scenes.every((p,i)=>p===null ||
-      (p.slot===i && sceneKinds.has(p.kind) && validKey(p.born) && Array.isArray(p.text) && p.text.length<=338 &&
+      (p.slot===i && sceneKinds.has(p.kind) && validKey(p.born) && !p.restored && p.restoredCount===undefined && p.restoredCells===undefined &&
+       Array.isArray(p.text) && p.text.length<=sceneKinds.get(p.kind).capacity+sceneKinds.get(p.kind).rows &&
        p.text.every(c=>short(c,32) && c.length>0) && typeof p.done==='boolean' && validSem(p.sem) &&
        (!p.hanTail || short(p.hanTail,12)))) &&
       (b.focus===null || (validSlot(b.focus) && b.scenes[b.focus] && !b.scenes[b.focus].done)) && nat(b.focusAt) &&
@@ -5677,6 +5721,7 @@ figure button{margin:4px 4px 0 0}
       Number.isFinite(b.res.hue) && (!b.res.moment || (nat(b.res.moment.t) && validSeat(b.res.moment.s) &&
         validSeat(b.res.moment.other) && target(b.res.moment.from) && target(b.res.moment.to) && short(b.res.moment.label,32)));
   }
+  const ROOM_VERSION=5;
   function readCheckpoint(record) {
     if (!record || !validKey(record.k) || typeof record.d !== 'string' || record.d.length > 200000) return;
     try {
@@ -5686,7 +5731,7 @@ figure button{margin:4px 4px 0 0}
       const triple = (a) => Array.isArray(a) && a.length === 3;
       const natural = (n) => Number.isSafeInteger(n) && n >= 0;
       if (
-        v !== 4 || !validRoomExtras(b) ||
+        v !== ROOM_VERSION || !validRoomExtras(b) ||
         typeof epoch !== 'string' ||
         epoch.length > 64 ||
         cursor.key !== record.k ||
@@ -5768,7 +5813,7 @@ figure button{margin:4px 4px 0 0}
 
   const localRoom = window.KEYFALL_TRANSPORT === 'local' || params.get('transport') === 'local';
   const roomName = /^#r-[a-z0-9-]{1,24}$/.test(location.hash) ? location.hash.slice(1) : 'main';
-  const roomKey=roomName+'~4';
+  const roomKey=roomName+'~'+ROOM_VERSION;
   const available =
     localRoom ||
     ((window.KEYFALL_FIREBASE?.databaseURL || window.KEYFALL_FIREBASE?.projectId) &&
@@ -6327,7 +6372,7 @@ figure button{margin:4px 4px 0 0}
   }
   function roomFalls(key, letters, s, started, waiting = false, origin) {
     const now = timeNow();
-    if (now >= started + FALL || (logic.focus!==null && started+FALL-logic.focusAt<=20000)) return;
+    if (now >= started + FALL || (logic.focus!==null && started+FALL-logic.focusAt<20000)) return;
     const group = flightGroups.get(key) || [];
     const target = flowers.find((f) => !f.full) || flowers[0];
     for (const c of letters) {
@@ -6371,7 +6416,7 @@ figure button{margin:4px 4px 0 0}
       if (hit.alreadyFlew || shown.has(id)) continue;
       shown.add(id);
       if (MOTION<1 || roomClock-event.t-FALL>2200) continue;
-      const src=hit.plot!==undefined ? {scene:{slot:hit.plot}} : null;
+      const src=hit.plot!==undefined ? {scene:{slot:hit.plot,born:hit.born}} : null;
       if (src || f) flyWord(hit.word,f,hit.hue,src,0,hit.special,hit.reading);
       // A reading on a boundary may refer to letters in the preceding packet.
       const offset=hit.serial-(result.bouquet.total-(group?.length || 0))-1;
@@ -6380,12 +6425,16 @@ figure button{margin:4px 4px 0 0}
       if (tag && !replay) tag.pulse=simTime;
     }
   }
+  function objectPoint(scene,out) {
+    const place=places[scene.slot], model=surfaceModel(sceneKinds.get(scene.kind));
+    project(place.x,TABLE_Y+PROP_SCALE*model.height*.48,place.z,out);
+    out.x*=cw; out.y*=cw;
+    return Number.isFinite(out.x) && Number.isFinite(out.y);
+  }
   function momentPoint(target,out) {
     if (target.plot!==undefined) {
-      if (logic.scenes[target.plot]?.born!==target.born) return false;
-      const rect=sceneRects[target.plot];
-      out.x=rect.x+rect.w/2; out.y=rect.y+rect.h/2;
-      return true;
+      const scene=logic.scenes[target.plot];
+      return !!scene && scene.born===target.born && objectPoint(scene,out);
     }
     for (let i=0;i<flowers.length;i++) {
       const f=flowers[i];
@@ -6577,6 +6626,7 @@ figure button{margin:4px 4px 0 0}
     }
     if (replay || now >= nextTimer) projectRoom(now, !replay);
     if (replay) sharedPeak(now, false);
+    if (logic.focus!==null && now-logic.focusAt>=20000 && !focusChip.hidden) syncPlots();
     // A checkpoint can overtake the event notification on a connected screen.
     // Carry the cue through either delivery path and consume it once per drought.
     if (logic.water.relief > announcedRelief) {
@@ -6603,7 +6653,7 @@ figure button{margin:4px 4px 0 0}
       (!base.cursor || compare(cursor, base.cursor) > 0) &&
       now - lastSave >= SNAP_INTERVAL
     ) {
-      const record = { k: cursor.key, d: JSON.stringify({ v: 4, epoch, cursor, hash: logicHash, bouquet: logic }) };
+      const record = { k: cursor.key, d: JSON.stringify({ v: ROOM_VERSION, epoch, cursor, hash: logicHash, bouquet: logic }) };
       const keys = new Set([...history.values()].filter((e) => compare(e, cursor) <= 0).map((e) => e.key));
       lastSave = now;
       const job = transport.save(seat, record, cursor, keys).catch(() => false);
@@ -7016,7 +7066,9 @@ figure button{margin:4px 4px 0 0}
   initRoom();
   if (mode==='solo' && matchMedia('(pointer:fine)').matches) kb.focus({ preventScroll: true });
   if (document.fonts?.ready) document.fonts.ready.then(() => {
-    cacheGlyphs(); sceneViews.fill(null);
+    cacheGlyphs();
+    inscriptionMasks.clear();
+    sceneViews.fill(null);
     cardWidth = 0;
     if (cardFlower) positionCard();
     for (const t of tags) t.dirty = true;
