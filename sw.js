@@ -1,7 +1,8 @@
 const PREFIX = 'keyfall-shell-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'v3';
+const CACHE = PREFIX + 'v4';
 const SHELL = [
   'index.html',
+  'firebase-config.js',
   'manifest.webmanifest',
   'icon.svg',
   'icon-192.png',
@@ -39,6 +40,19 @@ self.addEventListener('fetch', (event) => {
     event.request.mode === 'navigate' && url.href === self.registration.scope
       ? SHELL[0]
       : url.href;
+  if (url.pathname === new URL('firebase-config.js', self.registration.scope).pathname) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const config = await fetch(event.request, {cache: 'no-cache'});
+        if (config.ok) await cache.put(key, config.clone());
+        return config;
+      } catch {
+        return cache.match(key);
+      }
+    })());
+    return;
+  }
   if (SHELL.includes(key))
     event.respondWith(
       caches

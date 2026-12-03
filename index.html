@@ -63,7 +63,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #secondary{display:contents}
 #hint small{display:block;color:var(--dim);margin-top:6px;letter-spacing:.06em}
 #hint{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
-#toast{position:absolute;top:19%;width:100%;text-align:center;font-size:12px;color:var(--fg);pointer-events:none}
+#toast{position:absolute;top:19%;width:100%;text-align:center;font-size:12px;color:var(--fg);pointer-events:none;text-shadow:0 0 4px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg),0 1px 2px var(--bg)}
 #energy{width:clamp(54px,16vw,126px);height:3px;appearance:none;border:none;border-radius:2px;overflow:hidden;background:var(--line);color:var(--accent)}
 #energy::-webkit-progress-bar{background:var(--line)}
 #energy::-webkit-progress-value{background:var(--accent)}
@@ -90,25 +90,56 @@ figure button{margin:4px 4px 0 0}
     min-width:7em;padding:4px;gap:2px;background:var(--bg);border:1px solid var(--line);pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){#hint{transition:none}}
+#lobby{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgb(6 4 10 / .78);padding:18px}
+.table-card{width:min(440px,100%);padding:clamp(18px,4vw,32px);border:1px solid #48384c;background:#100d17;border-radius:8px;box-shadow:0 12px 80px #0008}
+.table-card h1{font-size:21px;letter-spacing:.16em;margin:0 0 20px}
+.seat-grid,#roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seat-grid button{border-top:2px solid var(--seat);padding:12px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat-grid button[aria-pressed=true]{background:#302937;border-color:var(--seat)}
+.seat-grid button:disabled{color:var(--seat);opacity:.72}
+#joinForm{display:flex;align-items:stretch;gap:8px;margin:14px 0}
+#seatName{min-width:0;flex:1;background:var(--bg);color:var(--fg);border:1px solid #5b4d65;border-radius:2px;padding:10px;font:inherit;font-size:16px}
+.table-card p{line-height:1.7;color:#bcb0c6;font-size:12px}
+#roster{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));inset-inline:16px;pointer-events:none;font-size:12px}
+#roster span{color:var(--seat);opacity:.76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .3s,text-shadow .3s}
+#roster span:nth-child(2){text-align:center}
+#roster span:last-child{text-align:right}
+#roster .vacant{color:var(--dim);opacity:.5}
+#roster .typing{opacity:1;text-shadow:0 0 10px var(--seat)}
+#netStatus{position:absolute;bottom:calc(38px + env(safe-area-inset-bottom,0px));right:16px;z-index:5;font-size:11px;color:#bcb0c6;pointer-events:none}
+#blend{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:620px){.seat-grid{grid-template-columns:1fr}.seat-grid button{padding:5px 10px;text-align:left}}
 </style>
 
+<script src="./firebase-config.js"></script>
 </head>
 <body>
 <div id="stage">
   <canvas id="view" aria-label="會隨按鍵綻放的旋轉字元花束"></canvas>
+  <canvas id="blend" hidden aria-hidden="true"></canvas>
+  <div id="roster" hidden><span id="person0"></span><span id="person1"></span><span id="person2"></span></div>
+  <span id="netStatus" role="status" hidden></span>
+  <section id="lobby" hidden role="dialog" aria-modal="true" aria-labelledby="tableTitle"><div class="table-card">
+    <h1 id="tableTitle">一起澆花</h1>
+    <div class="seat-grid"><button id="seat0">空位</button><button id="seat1">空位</button><button id="seat2">空位</button></div>
+    <form id="joinForm"><input id="seatName" required maxlength="12" placeholder="你的名字" aria-label="你的名字" autocomplete="off"><button id="seatJoin" type="submit">入座</button></form>
+    <p>打下去的字會即時傳給同桌的人；散場後不留下。</p>
+    <div class="choice"><button id="playSolo">自己玩</button><button id="watch" hidden>旁觀</button></div>
+  </div></section>
+  <dialog id="confirmReset"><p>會清空同桌三個人的花束</p><div class="choice"><button id="keepBouquet" autofocus>取消</button><button id="reseedRoom">重新播種</button></div></dialog>
   <input id="kb" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="輸入文字滋養花束">
-  <div class="bar top">
+  <div class="bar top" id="topBar">
     <span class="brand">鍵落成花</span>
     <div class="actions">
       <button id="sound" aria-pressed="true">聲音開</button><button id="keyboard">鍵盤</button>
       <button id="more" aria-label="更多操作" aria-controls="secondary" aria-expanded="false">⋯</button>
       <div id="secondary">
         <button id="save">收藏</button><button id="garden">花園</button><button id="export">匯出</button>
-        <button id="reset">重新播種</button>
+        <button id="reset">重新播種</button><button id="leave" hidden>離席</button>
       </div>
     </div>
   </div>
-  <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small>打下去的字不會被留下，只會變成花。</small></div>
+  <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small id="privacy">打下去的字不會被留下，只會變成花。</small></div>
   <div id="toast" role="status"></div>
   <div class="bar bottom">
     <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span></div>
@@ -862,6 +893,7 @@ figure button{margin:4px 4px 0 0}
 
   function clearTag(t) {
     t.word = '';
+    t.seats = t.path = undefined;
     t.flower = null;
     t.sources.fill(null);
     t.alpha = 0;
@@ -900,8 +932,13 @@ figure button{margin:4px 4px 0 0}
     for (const t of tags) {
       if (!t.word) continue;
       if (t.fade < 0) {
-        if (t.start === start && word.startsWith(t.word)) prefix = t;
-        else if (t.flower === flower && t.word !== companion) {
+        if (t.start >= start && t.start + t.word.length - 1 <= typed) {
+          if (prefix) {
+            retireTag(t);
+            continue;
+          }
+          prefix = t;
+        } else if (t.flower === flower && t.word !== companion) {
           retireTag(t);
           continue;
         }
@@ -1089,9 +1126,8 @@ figure button{margin:4px 4px 0 0}
     }
     return selected;
   }
-  function newFlower(info, seeded = false) {
-    const slot = seeded ? flowers.length : freeSlot();
-    const f = { ...slots[slot], slot, mat: 10 + flowers.length };
+  function newFlower(info, seeded = false, slot = seeded ? flowers.length : freeSlot(), index = flowers.length) {
+    const f = { ...slots[slot], slot, mat: 10 + index, born:seeded ? index-5 : typed };
     Object.assign(f, info, {
       s: seeded ? 1 : 0,
       planted: seeded,
@@ -1185,7 +1221,7 @@ figure button{margin:4px 4px 0 0}
       if (!(latin ? wordTail.endsWith(word) : c === word)) continue;
       // Repeated petals of the same kind continue feeding the current discovery.
       const active = flowers.some(
-        (f) => (f.replacement?.special || f.special) === word && !f.full && f.delivered + f.reserved < STEPS + 1
+        (f) => (f.replacement ? f.replacement.special : f.special) === word && !f.full && f.delivered + f.reserved < STEPS + 1
       );
       if (!active && !secrets.includes(word) && secrets.length < 13) secrets.push(word);
       return word;
@@ -1199,7 +1235,7 @@ figure button{margin:4px 4px 0 0}
   }
   function route(info, word) {
     const growing = flowers.filter((f) => !f.full && f.delivered + f.reserved < STEPS + 1);
-    const first = (word && growing.find((f) => (f.replacement?.special || f.special) === word)) || growing[0];
+    const first = (word && growing.find((f) => (f.replacement ? f.replacement.special : f.special) === word)) || growing[0];
     const waiting = secrets[0];
     if (first && (!waiting || growing.length >= 2 || growing.some((f) => f.special === waiting))) return first;
     if (flowers.length < MAXF) {
@@ -1208,15 +1244,25 @@ figure button{margin:4px 4px 0 0}
       return f;
     }
     if (first) return first;
-    // At capacity a discovery can grow on a spent stem; fold away the old head first.
-    const spent = flowers.find((f) => f.full && !f.reserved && !f.replacement);
-    if (waiting && spent) {
+    const spent = flowers.filter(f => f.full && !f.reserved && !f.replacement)
+      .sort((a,b)=>a.born-b.born)[0];
+    if (spent) {
+      shedOldHead(spent);
+      for (const tag of tags) if (tag.word && tag.flower === spent) retireTag(tag);
+      spent.born = typed;
       spent.replacement = nextInfo(info);
       spent.full = false;
       spent.delivered = 0;
       return spent;
     }
     return flowers[typed % flowers.length];
+  }
+  function shedOldHead(f) {
+    const chars = f.chars.length ? f.chars : ['af7ul'[f.slot] || '✿'];
+    for (let i=0;i<Math.min(12,chars.length);i++) {
+      shed(f,false,i);
+      petals[petals.length-1].c = chars[i];
+    }
   }
   const NAMED = {
     Enter: '↵',
@@ -1228,8 +1274,27 @@ figure button{margin:4px 4px 0 0}
     ArrowRight: '→',
     Escape: '⎋'
   };
+  function makeFaller(c,info,target,start) {
+    return {
+      c,
+      display: c === ' ' ? '␣' : c,
+      info,
+      target,
+      start,
+      x: start,
+      y: -3,
+      age: 0,
+      wob: random() * TAU,
+      trail: new Int16Array(12),
+      trailSize: 0,
+      trailWrite: 0,
+      headColor: `hsl(${info.hue},100%,84%)`,
+      tailColor: `hsl(${info.hue},100%,62%)`
+    };
+  }
   function drop(text, column) {
-    if (panel.open || !text) return;
+    if (panel.open || el('confirmReset').open || !text) return;
+    if (mode !== 'solo') return queueText(text,column === undefined);
     const parts = segmenter ? segmenter.segment(text) : text;
     for (const part of parts) {
       const c = part.segment ?? part;
@@ -1246,22 +1311,7 @@ figure button{margin:4px 4px 0 0}
         target = route(info, word);
       target.reserved++;
       const start = column ?? cols * (0.08 + random() * 0.84);
-      fallers.push({
-        c,
-        display: c === ' ' ? '␣' : c,
-        info,
-        target,
-        start,
-        x: start,
-        y: -3,
-        age: 0,
-        wob: random() * TAU,
-        trail: new Int16Array(12),
-        trailSize: 0,
-        trailWrite: 0,
-        headColor: `hsl(${info.hue},100%,84%)`,
-        tailColor: `hsl(${info.hue},100%,62%)`
-      });
+      fallers.push(makeFaller(c,info,target,start));
       letterSources[typed % letterSources.length] = fallers[fallers.length - 1];
       const match = longestWord();
       if (match) attachWord(match, target);
@@ -1298,6 +1348,7 @@ figure button{margin:4px 4px 0 0}
   matchMedia('(max-width:620px)').addEventListener('change', () => closeMenu());
   addEventListener('keydown', (e) => {
     unlock();
+    if (mode === 'lobby' || el('confirmReset').open || e.target === el('seatName')) return;
     if (menuOpen() && e.key === 'Escape' && !e.isComposing) {
       e.preventDefault();
       closeMenu(true);
@@ -1318,7 +1369,7 @@ figure button{margin:4px 4px 0 0}
     }
   });
   addEventListener('paste', (e) => {
-    if (panel.open || composing) return;
+    if (panel.open || composing || mode === 'lobby' || mode === 'watch' || el('confirmReset').open) return;
     const text = e.clipboardData?.getData('text/plain');
     if (text) {
       e.preventDefault();
@@ -1362,7 +1413,7 @@ figure button{margin:4px 4px 0 0}
     lastDrag = performance.now();
   }
   cv.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !e.isPrimary || panel.open) return;
+    if (e.button !== 0 || !e.isPrimary || panel.open || mode === 'watch' || mode === 'lobby') return;
     e.preventDefault();
     if (e.pointerType === 'mouse') kb.focus({ preventScroll: true });
     else kb.blur();
@@ -1380,7 +1431,7 @@ figure button{margin:4px 4px 0 0}
     unlock();
     kb.focus({ preventScroll: true });
   };
-  el('reset').onclick = () => resetScene();
+  el('reset').onclick = () => requestReset();
   el('sound').onclick = () => {
     soundOn = !soundOn;
     if (soundOn) unlock();
@@ -1438,7 +1489,7 @@ figure button{margin:4px 4px 0 0}
     for (const b of beads) {
       b.t += dt / TRAVEL;
       if (b.t >= 1) {
-        deliver(b);
+        if (!inRoom()) deliver(b);
         continue;
       }
       const f = b.f,
@@ -1492,6 +1543,21 @@ figure button{margin:4px 4px 0 0}
   }
   const point = { x: 0, y: 0 };
   function updatePetals(dt) {
+    if (inRoom()) {
+      const cherry = flowers.find(f=>f.special==='櫻');
+      const period = cherry ? 2400 : 4300;
+      const tick = Math.floor((roomClock-logic.last)/period);
+      if (tick !== shedTick && (cherry || quiet>9) && grandTime<0 && cursor) {
+        const salt = parseInt(digest(cursor.key+'/'+tick),16);
+        shed(cherry || flowers[salt % flowers.length],false,salt%32);
+      }
+      shedTick = tick;
+      cool = Math.max(0,(logic.moonUntil-roomClock)/1000);
+      rain = Math.max(0,(logic.rainUntil-roomClock)/1000);
+    } else updateSoloTimers(dt);
+    animatePetals(dt);
+  }
+  function updateSoloTimers(dt) {
     if (grandTime >= 0) {
       grandTime += dt;
       if (grandTime >= 6 - 1e-9) {
@@ -1519,6 +1585,8 @@ figure button{margin:4px 4px 0 0}
       }
       shedClock = 0;
     }
+  }
+  function animatePetals(dt) {
     let keep = 0;
     for (const p of petals) {
       p.age += dt;
@@ -1538,7 +1606,7 @@ figure button{margin:4px 4px 0 0}
           point.y * back -
           ((wave * H) / cw) * 0.12 * Math.sin(Math.PI * t);
         if (t === 1) {
-          f.reserved++;
+          if (!inRoom()) f.reserved++;
           startBead(f, p.c, classify(p.c).hue);
           continue;
         }
@@ -1558,7 +1626,7 @@ figure button{margin:4px 4px 0 0}
     const speed = recording
       ? TAU / 5
       : MOTION * (0.235 + 0.125 * vigor) * (1 - 0.5 * smooth(clamp01((quiet - 9) / 6)));
-    yaw = (yaw + dt * speed) % TAU;
+    yaw = inRoom() && !recording ? (roomClock * .000235) % TAU : (yaw + dt * speed) % TAU;
     ca = Math.cos(yaw);
     sa = Math.sin(yaw);
     unit = SS * Math.min(cols * (0.252 + 0.025 * growth), (H / cw) * (0.225 + 0.029 * growth));
@@ -1689,6 +1757,7 @@ figure button{margin:4px 4px 0 0}
     a.shadowBlur = 10;
     for (let i = 0; i < t.word.length; i++) {
       const x = TAG_PAD + (i + 0.5) * t.advance;
+      if (t.seats) a.shadowColor = seatColors[t.seats[i % t.seats.length]];
       a.beginPath();
       a.ellipse(x, 19 + 1.6 * Math.sin(4 * i), 5.1, 3.1 + (i % 3) * 0.65, 0, 0, TAU);
       a.fill();
@@ -1852,6 +1921,11 @@ figure button{margin:4px 4px 0 0}
       const y = t.labelY, x = t.x;
       const knot = x + clamp(t.ax - x, -t.half, t.half);
       ctx.strokeStyle = t.color;
+      if (t.seats?.length>1) {
+        const gradient = ctx.createLinearGradient(t.ax,t.ay,knot,y+3);
+        t.seats.forEach((s,i)=>gradient.addColorStop(i/(t.seats.length-1),seatColors[s]));
+        ctx.strokeStyle = gradient;
+      }
       ctx.lineWidth = 0.72 * t.scale;
       ctx.globalAlpha = t.alpha * 0.46 * (t.released ? clamp01(1 - t.fade * 3) : 1);
       ctx.beginPath();
@@ -1862,6 +1936,13 @@ figure button{margin:4px 4px 0 0}
       ctx.globalAlpha = t.alpha;
       const w = t.canvas.width * 0.5 * t.scale, h = TAG_HEIGHT * t.scale;
       ctx.drawImage(t.canvas, x - w / 2, y - h / 2, w, h);
+      if (t.seats) {
+        if (t.seats.length>1) t.seats.forEach((s,i)=>{
+          ctx.fillStyle = seatColors[s]; ctx.beginPath();
+          ctx.arc(x+(i-(t.seats.length-1)/2)*5,y+9*t.scale,1.5*t.scale,0,TAU); ctx.fill();
+        });
+        continue;
+      }
       if (MOTION < 1 || t.age >= 0.52 || t.fade >= 0) continue;
       ctx.fillStyle = t.color;
       ctx.font = speckFont;
@@ -2290,7 +2371,7 @@ figure button{margin:4px 4px 0 0}
     simTime = 0;
   function update(dt, paint = true) {
     simTime += dt * 1000;
-    quiet += dt;
+    if (inRoom()) tickRoom(); else quiet += dt;
     const slot = Math.floor(simTime / 100) % rateBins.length;
     if (slot !== rateSlot) {
       rateCount -= rateBins[slot];
@@ -2303,9 +2384,14 @@ figure button{margin:4px 4px 0 0}
     drawScene(dt, paint);
     let keep = 0;
     for (const f of fallers) {
-      f.age += dt;
+      if (f.seat === undefined) f.age += dt;
+      else if (f.waiting) f.age = Math.min(0.92 * FALL / 1000, Math.max(0, (roomClock - f.startTime) / 1000));
+      else {
+        const progress = clamp01((roomClock - f.startTime) / Math.max(1, f.finishTime - f.startTime));
+        f.age = f.fromAge + (FALL / 1000 - f.fromAge) * progress;
+      }
       project(...f.target.waist, point);
-      const t = clamp01(f.age / 0.98),
+      const t = clamp01(f.age / (f.seat === undefined ? .98 : FALL/1000)),
         toward = smooth(t * t);
       const prev = Math.floor(f.y * ar);
       f.x = f.start + (point.x - f.start) * toward + Math.sin(f.wob + 7 * t) * 2 * t * (1 - t) * MOTION;
@@ -2317,7 +2403,7 @@ figure button{margin:4px 4px 0 0}
         f.trailSize = Math.min(6, f.trailSize + 1);
       }
       if (t === 1) {
-        f.bead = startBead(f.target, f.c, f.info.hue);
+        if (f.seat === undefined) f.bead = startBead(f.target, f.c, f.info.hue);
         continue;
       }
       fallers[keep++] = f;
@@ -2333,6 +2419,11 @@ figure button{margin:4px 4px 0 0}
     el('energy').value = charge;
   }
   function frame(now) {
+    if (blendUntil) {
+      const left = (blendUntil-performance.now())/450;
+      el('blend').style.opacity = String(clamp01(left));
+      if (left<=0) { el('blend').hidden=true; blendUntil=0; }
+    }
     const dt = Math.min(0.05, (now - lastT) / 1000 || 1 / 60);
     lastT = now;
     if (!paused || recording) {
@@ -2342,6 +2433,7 @@ figure button{margin:4px 4px 0 0}
     if (now - hudT > 120) {
       hudT = now;
       hud();
+      if (inRoom()) drawSeats();
     }
     requestAnimationFrame(frame);
   }
@@ -2364,20 +2456,1394 @@ figure button{margin:4px 4px 0 0}
     render();
     hud();
   }
+  // The room model contains JSON values only. Time is in server milliseconds.
+  // Its hash is taken at the cursor, before any projection to the viewer's clock.
+  const FALL = 1200,
+    SNAP_INTERVAL = 6000,
+    LEASE = 45000,
+    ROOM_ENERGY = 600;
+  const seatColors = ['#ffda88', '#70e2dc', '#f496d4'];
+  const seatHues = [42, 177, 321];
+  const seedColors = [354, 315, 34, 48, 266];
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+  const compare = (a, b) => a.t - b.t || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  function digest(string) {
+    let h = 2166136261;
+    for (let i = 0; i < string.length; i++) h = Math.imul(h ^ string.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+  function roomFlower(slot, info, born, steps = 0) {
+    return {
+      slot,
+      born,
+      kind: info.kind,
+      hue: info.hue,
+      sat: info.sat,
+      big: info.big,
+      special: info.special || '',
+      steps,
+      chars: []
+    };
+  }
+  function emptyBouquet() {
+    return {
+      flowers: [...'af7ul'].map((c, i) => roomFlower(i, { ...classify(c), hue: seedColors[i] }, -5 + i, STEPS)),
+      tags: [],
+      locks: [],
+      waiting: [],
+      people: ['', '', ''],
+      counts: [0, 0, 0],
+      tails: ['', '', '', ''],
+      authors: '',
+      total: 0,
+      fed: 0,
+      last: 0,
+      energy: 0,
+      peak: 0,
+      moonUntil: 0,
+      rainUntil: 0,
+      returned: true,
+      idle: 0,
+      recent: [],
+      palette: 350
+    };
+  }
+  function roomCharge(b, at) {
+    if (b.peak && at < b.peak + 6000) return 1;
+    if (b.last < b.peak + 6000) return 0;
+    return Math.max(0, b.energy - Math.max(0, at - b.last - 3000) * 0.000006);
+  }
+  // Mutate only the private working copy owned by foldEvent or projectRoom.
+  function settleTimers(b, at) {
+    if (!b.returned && at >= b.peak + 5200) {
+      for (let i = 0; i < 64; i++) {
+        const f = b.flowers[i % b.flowers.length];
+        f.chars.push(b.recent[i % b.recent.length]);
+        if (f.chars.length > MEMORY) f.chars.shift();
+        f.steps = Math.min(STEPS, f.steps + 1);
+      }
+      b.fed += 64;
+      b.returned = true;
+    }
+    if (b.idle && at >= b.idle && b.tags.length) {
+      const n = 1 + Math.floor((at - b.idle) / 17200);
+      b.tags.splice(0, n);
+      b.idle += n * 17200;
+    }
+  }
+  function roomMatches(b, c, s) {
+    const letter = /^[a-z]$/i.test(c) ? c.toLowerCase() : '';
+    b.authors = letter ? (b.authors + s).slice(-12) : '';
+    const hits = [];
+    for (const path of [s, 3]) {
+      const tail = (b.tails[path] = letter ? (b.tails[path] + letter).slice(-12) : '');
+      const authors = (word) => (path === 3 ? [...new Set(b.authors.slice(-word.length))].map(Number) : [s]);
+      const accept = (word) => path !== 3 || authors(word).length > 1;
+      const secret = discoveryWords.find((w) => (letter ? tail.endsWith(w) : c === w) && accept(w));
+      let match;
+      for (let n = Math.min(9, tail.length); n >= 3; n--) {
+        const w = tail.slice(-n);
+        if (tagDictionary.has(w) && accept(w)) {
+          match = w;
+          break;
+        }
+      }
+      for (const word of new Set([match, secret])) {
+        if (word) hits.push({ word, path, seats: authors(word), special: word === secret });
+      }
+    }
+    return hits;
+  }
+  function roomTarget(b, info, hits, salt) {
+    const growing = b.flowers.filter((f) => f.steps < STEPS);
+    const secrets = hits.filter((h) => h.special).map((h) => h.word);
+    for (const w of secrets) if (!growing.some((f) => f.special === w) && !b.waiting.includes(w)) b.waiting.push(w);
+    if (growing.length && (!b.waiting.length || growing.length >= 2 || b.flowers.length === MAXF))
+      return growing.find((f) => secrets.includes(f.special)) || growing[0];
+    const special = b.waiting.shift();
+    if (special) {
+      const [, kind, hue, big, sat = 89] = discoveries[special];
+      info = { kind, hue, big, sat, special };
+    }
+    if (b.flowers.length < MAXF) {
+      let slot = 5 + (salt % (MAXF - 5));
+      while (b.flowers.some((f) => f.slot === slot)) slot = 5 + ((slot - 4) % (MAXF - 5));
+      const f = roomFlower(slot, info, b.total);
+      b.flowers.push(f);
+      return f;
+    }
+    const old = b.flowers.filter((f) => f.steps === STEPS).sort((a, z) => a.born - z.born)[0];
+    b.tags = b.tags.filter((t) => t.slot !== old.slot);
+    Object.assign(old, roomFlower(old.slot, info, b.total));
+    return old;
+  }
+  // The sender records grapheme ends as a 32-bit mask. Readers with different
+  // Unicode/Intl versions therefore fold identical deliveries, including IME clusters.
+  const hasBoundaries = (e) => /^[0-9a-f]{8}:/.test(e.m || '');
+  const identityOf = (e) => (hasBoundaries(e) ? e.m.slice(9) : e.m) || String(e.s);
+  function eventLetters(e) {
+    if (!hasBoundaries(e)) return Array.from(e.c);
+    const ends = parseInt(e.m.slice(0, 8), 16),
+      letters = [];
+    let start = 0;
+    for (let i = 0; i < e.c.length; i++) {
+      if ((ends >>> i) & 1) {
+        letters.push(e.c.slice(start, i + 1));
+        start = i + 1;
+      }
+    }
+    return start === e.c.length ? letters : Array.from(e.c);
+  }
+  function foldEvent(previous, event) {
+    if (event.k === 'reset') return { bouquet: emptyBouquet(), deliveries: [], words: [] };
+    const deliveries = [],
+      words = [];
+    const b = copy(previous),
+      at = event.t + FALL,
+      s = event.s;
+    settleTimers(b, at);
+    const person = identityOf(event);
+    if (b.people[s] !== person) {
+      if (b.people[s] && b.authors.includes(String(s))) {
+        b.authors = '';
+        b.tails[3] = '';
+      }
+      b.people[s] = person;
+      b.counts[s] = 0;
+      b.tails[s] = '';
+      b.locks = b.locks.filter(([id]) => !id.startsWith(s + '/'));
+    }
+    b.locks = b.locks.filter((pair) => at - pair[1] < 20000);
+    const salt = parseInt(digest(event.key), 16);
+    for (const c of eventLetters(event)) {
+      const hits = roomMatches(b, c, s);
+      if (/[\r\n]/.test(c)) continue;
+      b.total++;
+      b.fed++;
+      b.counts[s]++;
+      const info = classify(c);
+      const f = roomTarget(b, info, hits, salt + b.total);
+      if (f.born === b.total && f.special === 'moon') b.moonUntil = at + 8000;
+      if (f.born === b.total && f.special === '雨') b.rainUntil = at + 8000;
+      deliveries.push({ slot: f.slot, c });
+      if (f.chars.length) f.steps = Math.min(STEPS, f.steps + 1);
+      f.chars.push(c);
+      if (f.chars.length > MEMORY) f.chars.shift();
+      if (!f.special) {
+        f.hue = Math.round(lerpHue(f.hue, info.hue, 0.2) * 100) / 100;
+        f.big = Math.min(1.32, f.big + 0.007);
+      }
+      b.palette = info.hue;
+      b.recent.push(c);
+      if (b.recent.length > 32) b.recent.shift();
+      const fresh = [];
+      for (const h of hits) {
+        const id = h.path + '/' + h.word;
+        if (b.locks.some((pair) => pair[0] === id)) continue;
+        const start = (h.path === 3 ? b.total : b.counts[s]) - h.word.length + 1;
+        b.tags = b.tags.filter(
+          (t) =>
+            t.path !== h.path ||
+            (!(t.start >= start && t.start + t.word.length <= start + h.word.length) && (t.slot !== f.slot || fresh.includes(t.word)))
+        );
+        b.tags.push({ word: h.word, path: h.path, seats: h.seats, start, slot: f.slot, born: b.total });
+        if (b.tags.length > TAG_LIMIT) b.tags.shift();
+        b.locks.push([id, at]);
+        fresh.push(h.word);
+        words.push(h);
+      }
+      const energy = roomCharge(b, at);
+      b.energy = b.peak && at < b.peak + 6000 + PEAK_COOLDOWN * 1000 ? 0 : Math.min(1, energy + 1 / ROOM_ENERGY);
+      if (b.energy >= 1 - 1e-10) {
+        b.peak = at;
+        b.energy = 0;
+        b.returned = false;
+        for (const flower of b.flowers) flower.steps = STEPS;
+      }
+      b.last = at;
+      b.idle = at + 9000 + 17200;
+    }
+    return { bouquet: b, deliveries, words };
+  }
+  const validTime = (n) => Number.isSafeInteger(n) && n > 0;
+  const validKey = (k) => typeof k === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(k);
+  const validSeat = (s) => Number.isInteger(s) && s >= 0 && s < 3;
+  function validEvent(k, e) {
+    return (
+      validKey(k) &&
+      e &&
+      Object.keys(e).every((f) => ['s', 't', 'c', 'm', 'k'].includes(f)) &&
+      validSeat(e.s) &&
+      validTime(e.t) &&
+      typeof e.c === 'string' &&
+      e.c.length > 0 &&
+      e.c.length <= 32 &&
+      (e.k === undefined || e.k === 'reset') &&
+      (e.m === undefined || (typeof e.m === 'string' && e.m.length <= 64))
+    );
+  }
+  function readCheckpoint(record) {
+    if (!record || !validKey(record.k) || typeof record.d !== 'string' || record.d.length > 200000) return;
+    try {
+      const { v, cursor, hash, epoch, bouquet: b } = JSON.parse(record.d);
+      const strings = (a, n, len) =>
+        Array.isArray(a) && a.length <= n && a.every((s) => typeof s === 'string' && s.length <= len);
+      const triple = (a) => Array.isArray(a) && a.length === 3;
+      const natural = (n) => Number.isSafeInteger(n) && n >= 0;
+      if (
+        v !== 1 ||
+        typeof epoch !== 'string' ||
+        epoch.length > 64 ||
+        cursor.key !== record.k ||
+        !validTime(cursor.t) ||
+        hash !== digest(JSON.stringify(b)) ||
+        ![b.total, b.fed, b.last, b.peak, b.idle, b.moonUntil, b.rainUntil].every(natural) ||
+        typeof b.returned !== 'boolean' ||
+        !(b.energy >= 0 && b.energy <= 1 && Number.isFinite(b.energy)) ||
+        !Number.isFinite(b.palette) ||
+        !Array.isArray(b.waiting) ||
+        b.waiting.length > 13 ||
+        !b.waiting.every((w) => discoveryWords.includes(w)) ||
+        !triple(b.people) ||
+        !strings(b.people, 3, 64) ||
+        !triple(b.counts) ||
+        !b.counts.every(natural) ||
+        !strings(b.tails, 4, 12) ||
+        b.tails.length !== 4 ||
+        typeof b.authors !== 'string' ||
+        !/^[012]{0,12}$/.test(b.authors) ||
+        !strings(b.recent, 32, 32) ||
+        (!b.returned && !b.recent.length) ||
+        !Array.isArray(b.flowers) ||
+        b.flowers.length < 5 ||
+        b.flowers.length > MAXF ||
+        new Set(b.flowers.map((f) => f.slot)).size !== b.flowers.length ||
+        !b.flowers.every(
+          (f, i) =>
+            (i < 5 ? f.slot === i : f.slot >= 5) &&
+            natural(f.slot) &&
+            f.slot < MAXF &&
+            Number.isSafeInteger(f.born) &&
+            ['rose', 'peony', 'star', 'spray'].includes(f.kind) &&
+            (f.special === '' || discoveryWords.includes(f.special)) &&
+            Number.isFinite(f.hue) &&
+            f.hue >= 0 &&
+            f.hue <= 360 &&
+            Number.isFinite(f.sat) &&
+            f.sat >= 0 &&
+            f.sat <= 100 &&
+            Number.isFinite(f.big) &&
+            f.big > 0 &&
+            f.big <= 2 &&
+            natural(f.steps) &&
+            f.steps <= STEPS &&
+            strings(f.chars, MEMORY, 32)
+        ) ||
+        !Array.isArray(b.tags) ||
+        b.tags.length > TAG_LIMIT ||
+        !b.tags.every(
+          (t) =>
+            tagDictionary.has(t.word) &&
+            natural(t.path) &&
+            t.path <= 3 &&
+            Number.isSafeInteger(t.start) &&
+            natural(t.born) &&
+            b.flowers.some((f) => f.slot === t.slot) &&
+            Array.isArray(t.seats) &&
+            t.seats.length > 0 &&
+            t.seats.length <= 3 &&
+            t.seats.every(validSeat)
+        ) ||
+        !Array.isArray(b.locks) ||
+        !b.locks.every((p) => Array.isArray(p) && typeof p[0] === 'string' && p[0].length <= 16 && validTime(p[1]))
+      )
+        return;
+      return { cursor, hash, epoch, bouquet: b };
+    } catch {
+      return;
+    }
+  }
+
+  const params = new URLSearchParams(location.search || '');
+  const localRoom = window.KEYFALL_TRANSPORT === 'local' || params.get('transport') === 'local';
+  const roomName = /^#r-[a-z0-9-]{1,24}$/.test(location.hash) ? location.hash.slice(1) : 'main';
+  const available =
+    localRoom ||
+    ((window.KEYFALL_FIREBASE?.databaseURL || window.KEYFALL_FIREBASE?.projectId) &&
+      /^https?:$/.test(location.protocol) &&
+      window.origin !== 'null' &&
+      navigator.onLine !== false);
+  const session = available
+    ? Array.from(crypto.getRandomValues(new Uint8Array(12)), (v) => v.toString(16).padStart(2, '0')).join('')
+    : '';
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const activeSeat = (p, now) =>
+    p &&
+    typeof p.id === 'string' &&
+    p.id.length >= 8 &&
+    p.id.length <= 40 &&
+    typeof p.name === 'string' &&
+    p.name.length > 0 &&
+    p.name.length <= 16 &&
+    validTime(p.t) &&
+    now - p.t <= LEASE &&
+    (p.m === undefined || (typeof p.m === 'string' && p.m.length <= 64));
+  const occupants = (r, now) => [0, 1, 2].map((i) => (activeSeat(r.seats?.[i], now) ? r.seats[i] : null));
+  const generation = (p) => p?.m?.replace(/^(opening|closing):/, '') || '';
+  function cleanName(name) {
+    return typeof name === 'string'
+      ? name
+          .trim()
+          .slice(0, 12)
+          .replace(/[\uD800-\uDBFF]$/, '')
+      : '';
+  }
+
+  class LocalTransport {
+    constructor() {
+      this.path = 'keyfall.room.' + roomName;
+      this.sequence = 0;
+      this.lag = clamp(Number(params.get('lag')) || 0, 0, 5000);
+    }
+    now() {
+      return Date.now();
+    }
+    key() {
+      return (
+        this.now().toString(36).padStart(10, '0') +
+        session.slice(0, 16) +
+        (++this.sequence).toString(36).padStart(8, '0')
+      );
+    }
+    read() {
+      return JSON.parse(localStorage.getItem(this.path) || '{}');
+    }
+    async start(receive, connection) {
+      this.receive = receive;
+      this.changed = () => {
+        if (this.timer != null) return;
+        this.timer = setTimeout(() => {
+          this.timer = null;
+          this.receive(this.read());
+        }, this.lag * Math.random());
+      };
+      // Opening the test room requires all three same-origin facilities.
+      if (!navigator.locks || !window.BroadcastChannel) throw Error('Local transport unavailable');
+      this.read();
+      this.channel = new BroadcastChannel(this.path);
+      this.channel.onmessage = this.changed;
+      this.storage = (e) => {
+        if (e.key === this.path || e.key === null) this.changed();
+      };
+      addEventListener('storage', this.storage);
+      this.receive(this.read());
+      connection(true);
+    }
+    async change(edit) {
+      return navigator.locks.request(this.path, () => {
+        const room = this.read();
+        if (!edit(room, this.now())) return false;
+        if (Object.keys(room.seats || {}).length) localStorage.setItem(this.path, JSON.stringify(room));
+        else localStorage.removeItem(this.path);
+        this.channel.postMessage(1);
+        this.changed();
+        return true;
+      });
+    }
+    async claim(i, name) {
+      return this.change((r, t) => {
+        const seats = occupants(r, t);
+        if (seats[i] && seats[i].id !== session) return false;
+        const first = seats.find(Boolean);
+        if (!first) {
+          delete r.events;
+          delete r.state;
+          r.seats = {};
+        }
+        r.seats[i] = { id: session, name, t, m: generation(first) || this.key() };
+        return true;
+      });
+    }
+    beat(i) {
+      return this.change((r, t) => {
+        if (occupants(r,t)[i]?.id !== session) return false;
+        r.seats[i].t = t;
+        return true;
+      });
+    }
+    leave(i) {
+      return this.change((r, t) => {
+        if (r.seats?.[i]?.id !== session) return false;
+        delete r.seats[i];
+        if (!occupants(r, t).some(Boolean)) r.seats = {};
+        return true;
+      });
+    }
+    send(key, event) {
+      this.outbox = (this.outbox || Promise.resolve()).catch(() => {}).then(() => this.commit(key, event));
+      return this.outbox;
+    }
+    async commit(key, event) {
+      if (this.lag) await sleep(this.lag * Math.random());
+      let committed;
+      const ok = await this.change((r, t) => {
+        if (occupants(r, t)[event.s]?.id !== session) return false;
+        (r.events ||= {})[key] = committed = { ...event, t };
+        return true;
+      });
+      if (ok) this.confirm(key, committed);
+      return ok;
+    }
+    save(i, record, cursor, keys) {
+      return this.change((r, t) => {
+        const seats = occupants(r, t);
+        if (seats.findIndex(Boolean) !== i || seats[i].id !== session) return false;
+        const old = readCheckpoint(r.state);
+        if (old && compare(old.cursor, cursor) >= 0) return false;
+        if (
+          Object.entries(r.events || {}).some(
+            ([key, e]) => validEvent(key, e) && compare({ key, t: e.t }, cursor) <= 0 && !keys.has(key)
+          )
+        )
+          return false;
+        r.state = { ...record, t };
+        for (const key of keys) delete r.events[key];
+        return true;
+      });
+    }
+    close() {
+      clearTimeout(this.timer);
+      removeEventListener('storage', this.storage);
+      this.channel?.close();
+    }
+  }
+
+  let sdkReady,
+    appNumber = 0;
+  function loadSDK() {
+    const script = (file) =>
+      new Promise((resolve, reject) => {
+        const tag = document.createElement('script');
+        tag.src = './vendor/firebase-' + file + '-compat.js';
+        tag.onload = resolve;
+        tag.onerror = reject;
+        document.head.append(tag);
+      });
+    return (sdkReady ||= script('app')
+      .then(() => script('database'))
+      .catch((error) => {
+        sdkReady = null;
+        throw error;
+      }));
+  }
+  class FirebaseTransport {
+    constructor() {
+      this.offset = 0;
+      this.unconfirmed = new Set();
+      this.listeners = [];
+    }
+    now() {
+      return Date.now() + this.offset;
+    }
+    key() {
+      return this.events.push().key;
+    }
+    async start(receive, connection) {
+      await loadSDK();
+      if (this.closed) return;
+      this.app = firebase.initializeApp(window.KEYFALL_FIREBASE, 'keyfall-' + session + '-' + ++appNumber);
+      this.db = this.app.database();
+      this.root = this.db.ref('rooms/' + roomName);
+      this.events = this.root.child('events');
+      this.stamp = firebase.database.ServerValue.TIMESTAMP;
+      const listen = (ref, fn) => {
+        ref.on('value', fn, () => connection(false));
+        this.listeners.push(() => ref.off('value', fn));
+      };
+      listen(this.db.ref('.info/serverTimeOffset'), (s) => {
+        this.offset = Number(s.val()) || 0;
+      });
+      listen(this.root, (s) => receive(this.confirmedImage(s.val())));
+      listen(this.db.ref('.info/connected'), (s) => {
+        this.connected = s.val() === true;
+        if (!this.connected) this.armed = undefined;
+        connection(this.connected);
+      });
+    }
+    confirmedImage(value) {
+      const r = { ...value, events: { ...value?.events } };
+      for (const k of this.unconfirmed) delete r.events[k];
+      return r;
+    }
+    async read() {
+      return this.confirmedImage((await this.root.get()).val());
+    }
+    async claim(i, name) {
+      const ref = this.root.child('seats/' + i);
+      const mine = (m) => ({ id: session, name, t: this.stamp, m });
+      // All cold starts contend on the same temporary seat. Move it to the chosen
+      // seat and clear the previous session in one server update before admitting writers.
+      for (let attempt = 0; attempt < 24 && this.connected; attempt++) {
+        const seats = occupants(await this.read(), this.now());
+        if (seats.some((p) => /^(opening|closing):/.test(p?.m || ''))) {
+          await sleep(100);
+          continue;
+        }
+        if (seats[i] && seats[i].id !== session) return false;
+        const existing = seats.find(Boolean);
+        if (!existing) {
+          const gate = this.root.child('seats/0'),
+            epoch = this.key();
+          const lock = await gate.transaction(
+            (p) => (!activeSeat(p, this.now()) ? mine('opening:' + epoch) : undefined),
+            null,
+            false
+          );
+          if (!lock.committed) continue;
+          try {
+            const others = occupants(await this.read(), this.now())
+              .slice(1)
+              .filter(Boolean);
+            if (others.length) {
+              await gate.remove();
+              continue;
+            }
+            const updates = { events: null, state: null, 'seats/0': null };
+            updates['seats/' + i] = mine(epoch);
+            await this.root.update(updates);
+          } catch (err) {
+            await gate.transaction((p) => (p?.id === session ? null : undefined), null, false);
+            throw err;
+          }
+        } else {
+          const claimed = await ref.transaction(
+            (p) =>
+              !activeSeat(p, this.now()) || p.id === session ? mine(generation(existing) || this.key()) : undefined,
+            null,
+            false
+          );
+          if (!claimed.committed) return false;
+        }
+        await ref.onDisconnect().remove();
+        let latest = occupants(await this.read(), this.now());
+        while (this.connected && latest.some((p, n) => n !== i && p?.m?.startsWith('closing:'))) {
+          await sleep(100);
+          latest = occupants(await this.read(), this.now());
+        }
+        return this.connected && latest[i]?.id === session;
+      }
+      return false;
+    }
+    async beat(i) {
+      const result = await this.root
+        .child('seats/' + i)
+        .transaction((p) => (p?.id === session && activeSeat(p,this.now()) ? { ...p, t: this.stamp } : undefined), null, false);
+      return result.committed;
+    }
+    async presence(alone) {
+      if (this.armed === alone) return;
+      this.armed = alone;
+      try {
+        await Promise.all(
+          ['events', 'state'].map((k) => {
+            const op = this.root.child(k).onDisconnect();
+            return alone ? op.remove() : op.cancel();
+          })
+        );
+      } catch (err) {
+        this.armed = undefined;
+        throw err;
+      }
+    }
+    async leave(i) {
+      const ref = this.root.child('seats/' + i);
+      const marked = await ref.transaction(
+        (p) => (p?.id === session ? { ...p, m: 'closing:' + generation(p) } : undefined),
+        null,
+        false
+      );
+      if (!marked.committed) return false;
+      await this.presence(false);
+      const seats = occupants(await this.read(), this.now());
+      await ref.onDisconnect().cancel();
+      const updates = { ['seats/' + i]: null };
+      if (!seats.some((p, n) => p && n !== i && !p.m?.startsWith('closing:')))
+        Object.assign(updates, { events: null, state: null });
+      await this.root.update(updates);
+      return true;
+    }
+    async send(key, event) {
+      const ref = this.events.child(key);
+      this.unconfirmed.add(key);
+      try {
+        await ref.set({ ...event, t: this.stamp });
+        // RTDB fires local value events with an estimated timestamp before set resolves.
+        // Read back the committed event before exposing this author's key to the reducer.
+        const confirmed = (await ref.get()).val();
+        this.unconfirmed.delete(key);
+        if (confirmed) this.confirm(key, confirmed);
+        return !!confirmed;
+      } finally {
+        this.unconfirmed.delete(key);
+      }
+    }
+    async save(i, record, cursor, keys) {
+      const room = await this.read(),
+        seats = occupants(room, this.now());
+      if (!this.connected || this.unconfirmed.size || seats.findIndex(Boolean) !== i || seats[i]?.id !== session)
+        return false;
+      const epoch = generation(seats[i]),
+        checkpoint = readCheckpoint(room.state);
+      if (JSON.parse(record.d).epoch !== epoch) return false;
+      const covered = Object.entries(room.events).filter(([key,e]) =>
+        validEvent(key,e) && compare({key,t:e.t},cursor) <= 0);
+      for (const [key,e] of covered) {
+        const alreadySaved = checkpoint?.epoch === epoch && compare({key,t:e.t},checkpoint.cursor) <= 0;
+        if (!alreadySaved && !keys.has(key)) return false;
+      }
+      const result = await this.root.child('state').transaction(
+        (old) => {
+          const prior = readCheckpoint(old);
+          return prior && prior.epoch === epoch && compare(prior.cursor, cursor) >= 0
+            ? undefined
+            : { ...record, t: this.stamp };
+        },
+        null,
+        false
+      );
+      if (result.committed && covered.length)
+        await this.events.update(Object.fromEntries(covered.map(([key]) => [key, null])));
+      return result.committed;
+    }
+    cancelSeat(i) {
+      return Promise.all([
+        this.root
+          .child('seats/' + i)
+          .onDisconnect()
+          .cancel(),
+        this.presence(false)
+      ]);
+    }
+    close() {
+      this.closed = true;
+      for (const off of this.listeners) off();
+      this.db?.goOffline();
+      this.app?.delete().catch(() => {});
+    }
+  }
+
+  let mode = 'solo',
+    seat = null,
+    seats = [null, null, null],
+    statusText = '連線中';
+  let transport,
+    starting,
+    connected = false,
+    busy = false,
+    selected = 0,
+    epoch = '';
+  let base,
+    logic,
+    cursor,
+    logicHash,
+    nextTimer = Infinity,
+    lastSave = 0,
+    writing = false;
+  const history = new Map(),
+    ring = new Map(),
+    pendingOrder = [];
+  const flightGroups = new Map(),
+    activity = [0, 0, 0];
+  let buffer,
+    flushTimer,
+    membership = 0;
+  const sending = new Set(),
+    offlineWaiters = new Set();
+  async function whileOnline(job) {
+    let lost;
+    const offline = new Promise((resolve) => {
+      lost = () => resolve(false);
+      offlineWaiters.add(lost);
+    });
+    try {
+      return await Promise.race([job, offline]);
+    } finally {
+      offlineWaiters.delete(lost);
+    }
+  }
+  let roomClock = 0,
+    shedTick = 0,
+    blendUntil = 0,
+    seenCheckpoint;
+  const inRoom = () => mode === 'seat' || mode === 'watch';
+  const timeNow = () => transport?.now() ?? Date.now();
+  function blankLog() {
+    logic = emptyBouquet();
+    cursor = null;
+    logicHash = digest(JSON.stringify(logic));
+    base = { bouquet: logic, cursor, hash: logicHash };
+    history.clear();
+    ring.clear();
+    pendingOrder.length = 0;
+    flightGroups.clear();
+    nextTimer = Infinity;
+    seenCheckpoint = null;
+    shedTick = 0;
+  }
+  function crossFade() {
+    const layer = el('blend');
+    layer.width = cv.width;
+    layer.height = cv.height;
+    layer.getContext('2d').drawImage(cv, 0, 0);
+    layer.hidden = false;
+    layer.style.opacity = '1';
+    blendUntil = performance.now() + 450;
+  }
+  function syncRoomTags(b) {
+    for (const t of tags) {
+      if (t.word && !b.tags.some((h) => t.born === h.born && t.word === h.word && t.path === h.path)) clearTag(t);
+    }
+    for (const h of b.tags) {
+      const existing = tags.find((t) => t.born === h.born && t.word === h.word && t.path === h.path);
+      if (existing) {
+        existing.flower = flowers.find((f) => f.slot === h.slot);
+        continue;
+      }
+      const t = tags.find((t) => !t.word);
+      const hue = seatHues[h.seats[0]],
+        advance = h.word.charCodeAt(0) > 127 ? 14 : 9.2;
+      const { word, path, seats, start, slot, born } = h;
+      Object.assign(t, {
+        word,
+        path,
+        seats,
+        start,
+        slot,
+        born,
+        flower: flowers.find((f) => f.slot === h.slot),
+        hue,
+        color: seatColors[h.seats[0]],
+        advance,
+        textWidth: advance * h.word.length,
+        fromAlpha: 0,
+        inkAlpha: 0,
+        alpha: 0,
+        age: 0,
+        fade: -1,
+        positioned: false,
+        released: false,
+        dirty: true
+      });
+    }
+  }
+  function showModel(b, animate) {
+    flowers.length = Math.min(flowers.length, b.flowers.length);
+    for (const [i, model] of b.flowers.entries()) {
+      let f = flowers[i];
+      if (
+        !f ||
+        f.slot !== model.slot ||
+        f.roomBorn !== model.born ||
+        f.kind !== model.kind ||
+        f.special !== model.special ||
+        f.sat !== model.sat
+      ) {
+        if (animate && f?.roomBorn !== undefined && f.slot === model.slot) shedOldHead(f);
+        const { kind, hue, sat, big, special } = model;
+        f = newFlower({ kind, hue, sat, big, special }, false, model.slot, i);
+        flowers[i] = f;
+        f.roomBorn = model.born;
+        f.planted = true;
+        f.s = animate && model.born > 0 ? 0.03 : 1;
+      }
+      if (model.steps / STEPS < f.goal || !animate) {
+        f.goal = f.open = model.steps / STEPS;
+        f.motions.length = 0;
+      } else openTo(f, model.steps / STEPS);
+      f.steps = model.steps;
+      if (animate && !f.full && model.steps === STEPS && roomClock >= b.peak + 6000) shimmer(model.hue);
+      f.full = model.steps === STEPS;
+      if (!animate) {
+        f.big = model.big;
+        f.hue = model.hue;
+        dye(f.mat, f.hue, f.sat / 100);
+      }
+      f.targetHue = model.hue;
+      f.targetBig = model.big;
+      f.delivered = model.chars.length;
+      if (model.chars.length !== f.chars.length || model.chars.some((c, j) => c !== f.chars[j])) {
+        f.chars = model.chars.slice();
+        f.dirty = true;
+        f.hit = animate ? 1 : 0;
+      }
+    }
+    typed = b.total;
+    fed = b.fed;
+    recent = b.recent.slice();
+    moodX = Math.cos((b.palette * Math.PI) / 180);
+    moodY = Math.sin((b.palette * Math.PI) / 180);
+    syncRoomTags(b);
+    if (typed) el('hint').classList.add('off');
+    else el('hint').classList.remove('off');
+    nextTimer = Math.min(!b.returned ? b.peak + 5200 : Infinity, b.tags.length ? b.idle : Infinity);
+  }
+  function projectRoom(at, animate) {
+    let view = logic;
+    if ((!logic.returned && at >= logic.peak + 5200) || (logic.tags.length && at >= logic.idle)) {
+      view = copy(logic);
+      settleTimers(view, at);
+    }
+    showModel(view, animate);
+  }
+  function roomFalls(key, letters, s, started, waiting = false) {
+    const now = timeNow();
+    if (now >= started + FALL) return;
+    const group = flightGroups.get(key) || [];
+    const target = flowers.find((f) => !f.full) || flowers[0];
+    for (const c of letters) {
+      if (/[\r\n]/.test(c)) continue;
+      const salt = parseInt(digest(key + '/' + group.length), 16) / 4294967296;
+      const start = (cols * (s + 0.1 + 0.8 * salt)) / 3;
+      const f = makeFaller(c, classify(c), target, start);
+      Object.assign(f, {
+        startTime: started, finishTime: started + FALL, fromAge: 0, waiting,
+        seat: s,
+        wob: salt * TAU,
+        tailColor: seatColors[s],
+        headColor: seatColors[s]
+      });
+      rateBins[rateSlot]++; rateCount++;
+      group.push(f);
+      fallers.push(f);
+      tone(Math.floor((classify(c).hue / 360) * 16), start / cols - 0.5);
+    }
+    flightGroups.set(key, group);
+    activity[s] = now;
+  }
+  function land(event, result) {
+    showModel(result.bouquet, true);
+    if (event.k === 'reset') {
+      petals.length = beads.length = 0;
+      recentKeys.length = 0;
+      toast('重新播種');
+      return;
+    }
+    const age = (roomClock - event.t - FALL) / 1000;
+    if (age < TRAVEL) {
+      for (const { slot, c } of result.deliveries) {
+        const f = flowers.find((f) => f.slot === slot);
+        const bead = startBead(f, c, classify(c).hue);
+        bead.color = seatColors[event.s];
+        bead.t = Math.max(0, age / TRAVEL);
+      }
+      if (result.words.length) {
+        const word = result.words.filter((h) => h.path === 3).pop() || result.words[result.words.length - 1];
+        const names = word.seats.map(
+          (i) => cleanName(logic.people[i].split('|').slice(1).join('|')) || cleanName(seats[i]?.name) || '同桌'
+        );
+        toast(
+          names.join(' 和 ') +
+            (names.length > 1 ? ' 一起拼出了 ' : ' 拼出了 ') +
+            word.word +
+            (word.special ? ' · 發現' + discoveries[word.word][0] : '')
+        );
+      }
+    }
+  }
+  function ingest(key, e) {
+    if (!validEvent(key, e) || history.has(key)) return false;
+    const event = { key, t: e.t, s: e.s, c: e.c, k: e.k, m: e.m };
+    if (base.cursor && compare(event, base.cursor) <= 0) {
+      for (const f of flightGroups.get(key) || []) { f.waiting = false; f.finishTime = f.startTime; }
+      flightGroups.delete(key);
+      return false;
+    }
+    history.set(key, event);
+    const group = flightGroups.get(key);
+    if (group) {
+      const now = timeNow();
+      for (const f of group) {
+        f.waiting = false;
+        f.fromAge = f.age;
+        f.startTime = Math.min(now, e.t + FALL - 1);
+        f.finishTime = e.t + FALL;
+      }
+    } else if (!e.k) roomFalls(key, eventLetters(e), e.s, e.t);
+    pendingOrder.push(event);
+    return true;
+  }
+  function rewind() {
+    crossFade();
+    logic = base.bouquet;
+    logicHash = base.hash;
+    cursor = base.cursor;
+    ring.clear();
+    pendingOrder.length = 0;
+    for (const e of history.values()) pendingOrder.push(e);
+    pendingOrder.sort(compare);
+    beads.length = petals.length = 0;
+  }
+  function readRoom(r) {
+    const record = r.state;
+    let replay = false;
+    if (record?.d && record.d !== seenCheckpoint) {
+      seenCheckpoint = record.d;
+      const snap = readCheckpoint(record);
+      if (
+        snap &&
+        snap.epoch === epoch &&
+        (!base.cursor ||
+          compare(snap.cursor, base.cursor) > 0 ||
+          (compare(snap.cursor, base.cursor) === 0 && snap.hash !== base.hash))
+      ) {
+        replay = ring.get(snap.cursor.key) !== snap.hash;
+        base = snap;
+        for (const [k, e] of history)
+          if (compare(e, snap.cursor) <= 0) {
+            history.delete(k);
+            flightGroups.delete(k);
+          }
+        for (let i = pendingOrder.length - 1; i >= 0; i--)
+          if (compare(pendingOrder[i], snap.cursor) <= 0) pendingOrder.splice(i, 1);
+        lastSave = Math.max(lastSave, Number(record.t) || 0);
+      }
+    }
+    let added = false;
+    for (const [k, e] of Object.entries(r.events || {})) {
+      if (ingest(k, e)) {
+        added = true;
+        if (cursor && compare(history.get(k), cursor) <= 0) replay = true;
+      }
+    }
+    if (replay) rewind();
+    else if (added) pendingOrder.sort(compare);
+    tickRoom(replay);
+  }
+  function sharedPeak(at, announce) {
+    const age = (at - logic.peak) / 1000;
+    if (!logic.peak || age < 0 || age >= 6) return;
+    const n = MOTION < 1 ? 16 : 64;
+    for (let j = 0; j < n; j++) {
+      shed(flowers[j % flowers.length], true, j);
+      petals[petals.length - 1].age = age;
+    }
+    if (announce) {
+      shimmer(22, true);
+      toast('繁花齊放');
+    }
+  }
+  function tickRoom(replay = false) {
+    const now = (roomClock = timeNow());
+    let changed = false;
+    while (pendingOrder.length && pendingOrder[0].t + FALL <= now) {
+      const e = pendingOrder.shift(),
+        oldPeak = logic.peak;
+      const result = foldEvent(logic, e);
+      logic = result.bouquet;
+      cursor = { t: e.t, key: e.key };
+      logicHash = digest(JSON.stringify(logic));
+      ring.set(e.key, logicHash);
+      if (ring.size > 128) ring.delete(ring.keys().next().value);
+      if (!replay) {
+        land(e, result);
+        if (oldPeak !== logic.peak) sharedPeak(now, true);
+      }
+      flightGroups.delete(e.key);
+      changed = true;
+    }
+    if (replay || now >= nextTimer) projectRoom(now, !replay);
+    if (replay) sharedPeak(now, false);
+    quiet = logic.last ? Math.max(0, (now - logic.last) / 1000) : 0;
+    grandTime = logic.peak && now >= logic.peak && now < logic.peak + 6000 ? (now - logic.peak) / 1000 : -1;
+    charge = roomCharge(logic, now);
+    if (changed || replay) {
+      hud();
+      drawSeats();
+    }
+    if (
+      mode === 'seat' &&
+      connected &&
+      !busy &&
+      !writing &&
+      !sending.size &&
+      seat === seats.findIndex(Boolean) &&
+      cursor &&
+      (!base.cursor || compare(cursor, base.cursor) > 0) &&
+      now - lastSave >= SNAP_INTERVAL
+    ) {
+      const record = { k: cursor.key, d: JSON.stringify({ v: 1, epoch, cursor, hash: logicHash, bouquet: logic }) };
+      const keys = new Set([...history.values()].filter((e) => compare(e, cursor) <= 0).map((e) => e.key));
+      lastSave = now;
+      const job = transport.save(seat, record, cursor, keys).catch(() => false);
+      writing = job;
+      job.finally(() => {
+        if (writing === job) writing = false;
+      });
+    }
+  }
+
+  let rosterStamp;
+  function drawSeats() {
+    if (!available || mode === 'solo') return;
+    const now = timeNow();
+    if (!validSeat(selected) || seats[selected]) selected = seats.findIndex((p) => !p);
+    const stamp = JSON.stringify([
+      mode,
+      seats.map((p) => p && [p.id, p.name]),
+      busy,
+      connected,
+      selected,
+      logic.counts,
+      activity.map((t) => now - t < 650)
+    ]);
+    if (stamp === rosterStamp) return;
+    rosterStamp = stamp;
+    for (let i = 0; i < 3; i++) {
+      const p = seats[i],
+        button = el('seat' + i),
+        person = el('person' + i);
+      button.style.setProperty('--seat', seatColors[i]);
+      person.style.setProperty('--seat', seatColors[i]);
+      button.textContent = p ? cleanName(p.name) : '空位';
+      button.disabled = !!p || busy;
+      button.setAttribute('aria-pressed', String(i === selected));
+      const count = logic.people[i] === String(i) || logic.people[i].startsWith((p?.id || '-') + '|') ? logic.counts[i] : 0;
+      person.textContent = p ? cleanName(p.name) + ' · ' + count : '空位';
+      person.className = !p ? 'vacant' : now - activity[i] < 650 ? 'typing' : '';
+    }
+    el('seatJoin').disabled = busy || !connected || selected < 0;
+    el('watch').hidden = !seats.every(Boolean);
+    el('joinForm').hidden = seats.every(Boolean);
+  }
+  function roomUI() {
+    const shared = inRoom();
+    const enteringLobby = mode === 'lobby' && el('lobby').hidden;
+    el('lobby').hidden = mode !== 'lobby';
+    for (const id of ['topBar', 'kb', 'view']) el(id).inert = mode === 'lobby';
+    if (enteringLobby) el(matchMedia('(pointer:fine)').matches ? 'seatName' : 'playSolo').focus({ preventScroll: true });
+    el('roster').hidden = !shared;
+    el('leave').hidden = !shared;
+    el('netStatus').hidden = mode === 'solo';
+    el('netStatus').textContent = statusText;
+    el('keyboard').disabled = el('reset').disabled = mode === 'watch';
+    el('privacy').textContent = shared
+      ? '打下去的字會即時傳給同桌的人；散場後不留下。'
+      : '打下去的字不會被留下，只會變成花。';
+    drawSeats();
+  }
+  function receiveRoom(r) {
+    const current = occupants(r, timeNow());
+    const live = current.find((p) => p && !p.m?.startsWith('opening:'));
+    const nextEpoch = generation(live);
+    seats = current.map((p) => (p?.m?.startsWith('opening:') ? null : p));
+    if (inRoom() && connected) {
+      if ((nextEpoch && epoch && nextEpoch !== epoch) || (mode === 'watch' && !live && epoch)) {
+        crossFade();
+        blankLog();
+        showModel(logic, false);
+        fallers.length = beads.length = petals.length = 0;
+      }
+      if (nextEpoch || mode === 'watch') epoch = nextEpoch;
+      if (mode === 'seat' && !busy && seats[seat] && seats[seat].id !== session) {
+        transport.cancelSeat?.(seat).catch(() => {});
+        ++membership;
+        discardBuffer();
+        seat = null;
+        mode = 'lobby';
+        roomUI();
+      }
+      if (inRoom() && live) readRoom(r);
+      if (mode === 'seat' && !busy && seats[seat]?.id === session)
+        transport.presence?.(seats.filter(Boolean).length === 1).catch(() => {});
+    }
+    drawSeats();
+  }
+  async function restoreSeat(net) {
+    const token = membership,
+      index = seat;
+    try {
+      if (mode === 'seat') {
+        busy = true;
+        const ok = await whileOnline(net.claim(index, myName));
+        if (token !== membership || net !== transport) return;
+        if (connected && !ok) {
+          ++membership;
+          discardBuffer();
+          seat = null;
+          mode = 'lobby';
+        }
+        busy = false;
+      }
+      if (connected) receiveRoom(await net.read());
+      roomUI();
+    } catch {
+      if (token === membership) busy = false;
+    }
+  }
+  let optedSolo = false,
+    wasOnline = false,
+    myName = '';
+  function startNetwork() {
+    if (starting || !available) return starting;
+    const net = (transport = localRoom ? new LocalTransport() : new FirebaseTransport());
+    wasOnline = false;
+    net.confirm = (key, e) => {
+      if (net === transport && inRoom()) readRoom({ events: { [key]: e } });
+    };
+    starting = net
+      .start(
+        (r) => {
+          if (net === transport) receiveRoom(r);
+        },
+        (online) => {
+          if (net !== transport) return;
+          const reconnect = online && wasOnline && !connected;
+          connected = online;
+          if (!online) for (const lost of offlineWaiters) lost();
+          statusText = online ? '已連線' : wasOnline ? '離線，重新連線中' : '連線中';
+          if (online && mode === 'solo' && !optedSolo && !typed) mode = 'lobby';
+          if (online) wasOnline = true;
+          roomUI();
+          if (reconnect && inRoom() && !busy) restoreSeat(net);
+        }
+      )
+      .catch(() => {
+        if (net === transport) {
+          connected = false;
+          statusText = '離線，重新連線中';
+          roomUI();
+        }
+      });
+    return starting;
+  }
+  function discardBuffer() {
+    clearTimeout(flushTimer);
+    buffer = null;
+  }
+  function sendPacket(packet) {
+    const token = membership,
+      net = transport,
+      i = seat,
+      name = myName;
+    const work = (async () => {
+      if (membership !== token || !connected || mode !== 'seat' || seats[i]?.id !== session || !activeSeat(seats[i],timeNow())) return false;
+      const prefix = packet.k ? '' : (packet.ends >>> 0).toString(16).padStart(8, '0') + ':';
+      return net.send(packet.key, {
+        s: i,
+        c: packet.c,
+        m: prefix + session + '|' + name,
+        ...(packet.k ? { k: packet.k } : {})
+      });
+    })().catch(() => false);
+    sending.add(work);
+    work.then((ok) => {
+      sending.delete(work);
+      if (!ok) {
+        for (const f of flightGroups.get(packet.key) || []) { f.waiting = false; f.finishTime = f.startTime; }
+        flightGroups.delete(packet.key);
+      }
+    });
+    return work;
+  }
+  function flush() {
+    const packet = buffer;
+    discardBuffer();
+    if (packet) sendPacket(packet);
+    return Promise.all(sending);
+  }
+  function queueText(text, keyboard) {
+    if (mode !== 'seat' || busy || !connected) return;
+    // Split on grapheme boundaries when possible. RTDB rules count UTF-16 code units.
+    const add = (c) => {
+      if (buffer && buffer.c.length + c.length > 32) flush();
+      if (!buffer) {
+        buffer = { key: transport.key(), c: '', ends: 0, at: timeNow() };
+        flushTimer = setTimeout(flush, 60);
+      }
+      buffer.c += c;
+      buffer.ends |= 1 << (buffer.c.length - 1);
+      roomFalls(buffer.key, [c], seat, buffer.at, true);
+      if (keyboard) {
+        recentKeys.push(c);
+        if (recentKeys.length > 32) recentKeys.shift();
+      }
+      if (buffer.c.length === 32) flush();
+    };
+    for (const part of segmenter ? segmenter.segment(text) : text) {
+      const c = part.segment ?? part;
+      if (c.length <= 32) add(c);
+      else for (const point of c) add(point);
+    }
+  }
+  async function join(i, name) {
+    name = cleanName(name);
+    if (!available || !validSeat(i) || !name || busy || mode === 'seat') return false;
+    optedSolo = false;
+    busy = true;
+    try {
+      await startNetwork();
+      if (!connected) return false;
+      if (!(await whileOnline(transport.claim(i, name)))) {
+        if (!connected) {
+          transport.close();
+          transport = starting = null;
+          startNetwork();
+        }
+        return false;
+      }
+      membership++;
+      seat = i;
+      myName = name;
+      mode = 'seat';
+      try {
+        localStorage.setItem('keyfall.name', name);
+      } catch {}
+      resetForRoom();
+      busy = false;
+      receiveRoom(await transport.read());
+      roomUI();
+      if (matchMedia('(pointer:fine)').matches) kb.focus({ preventScroll: true });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      busy = false;
+      roomUI();
+    }
+  }
+  function resetForRoom() {
+    seed();
+    blankLog();
+    epoch = '';
+    lastSave = timeNow();
+    showModel(logic, false);
+    pointer = null;
+    kb.blur();
+  }
+  async function leaveMode(next) {
+    if (mode === next && (next !== 'solo' || !transport)) return true;
+    if (busy) return false;
+    busy = true;
+    try {
+      if (mode === 'seat') {
+        if (connected) await whileOnline(Promise.all([flush(), writing]));
+        if (connected) await whileOnline(transport.leave(seat));
+        if (!connected) {
+          // Drop this connection so a queued write or disconnect registration cannot
+          // leak into the next visit. The server owns the disconnect cleanup.
+          transport.close();
+          transport = starting = null;
+        }
+      }
+      membership++;
+      discardBuffer();
+      sending.clear();
+      seat = null;
+      epoch = '';
+      mode = next;
+      optedSolo = next === 'solo';
+      blankLog();
+      resetScene();
+      if (next === 'solo') {
+        if (transport) transport.close();
+        transport = starting = null;
+        connected = false;
+        seats = [null, null, null];
+      } else {
+        await startNetwork();
+        if (connected) receiveRoom(await transport.read());
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      busy = false;
+      roomUI();
+    }
+  }
+  async function watchRoom() {
+    if (!available || mode === 'seat' || busy) return false;
+    await startNetwork();
+    if (!connected) return false;
+    mode = 'watch';
+    seat = null;
+    resetForRoom();
+    receiveRoom(await transport.read());
+    roomUI();
+    return true;
+  }
+  function requestReset(seedValue) {
+    if (mode === 'solo') resetScene(seedValue);
+    else if (mode === 'seat' && connected && !el('confirmReset').open) el('confirmReset').showModal();
+  }
+  for (let i = 0; i < 3; i++)
+    el('seat' + i).onclick = () => {
+      selected = i;
+      drawSeats();
+      el('seatName').focus();
+    };
+  el('joinForm').onsubmit = async (e) => {
+    e.preventDefault();
+    unlock();
+    if (!(await join(selected, el('seatName').value))) {
+      el('seatName').focus();
+    }
+  };
+  el('playSolo').onclick = () => leaveMode('solo');
+  el('watch').onclick = watchRoom;
+  el('leave').onclick = () => leaveMode('lobby');
+  el('keepBouquet').onclick = () => el('confirmReset').close();
+  el('reseedRoom').onclick = () => {
+    el('confirmReset').close();
+    if (mode === 'seat' && connected) {
+      flush();
+      sendPacket({ key: transport.key(), k: 'reset', c: '↻' });
+    }
+  };
+  function initRoom() {
+    blankLog();
+    if (!available) return;
+    try {
+      el('seatName').value = cleanName(localStorage.getItem('keyfall.name'));
+    } catch {}
+    startNetwork();
+    setInterval(async () => {
+      if (!connected || !transport || busy) return;
+      if (mode === 'seat' && !(await transport.beat(seat).catch(() => false))) {
+        if (connected && !busy) await restoreSeat(transport);
+      } else if (mode !== 'solo') {
+        try {
+          receiveRoom(await transport.read());
+        } catch {}
+      }
+    }, 15000);
+    addEventListener('pagehide', () => {
+      if (localRoom && mode === 'seat') transport.leave(seat).catch(() => {});
+    });
+  }
+
   resize();
   resetScene();
-  if (matchMedia('(pointer:fine)').matches) kb.focus({ preventScroll: true });
+  initRoom();
+  if (mode==='solo' && matchMedia('(pointer:fine)').matches) kb.focus({ preventScroll: true });
   if (document.fonts?.ready) document.fonts.ready.then(() => {
     cacheGlyphs();
     for (const t of tags) t.dirty = true;
   });
+  function soloDigest() {
+    return digest(JSON.stringify([typed,fed,charge,grandTime,cooldown,wordTail,secrets,
+      flowers.map(f=>[f.slot,f.kind,f.targetHue,f.special,f.steps,f.reserved,f.chars]),
+      tags.filter(t=>t.word && t.fade<0).map(t=>[t.word,t.flower.slot,t.born])]));
+  }
   window.__kf = Object.freeze({
     feed: (text) => drop(String(text)),
+    join, leave: () => leaveMode(available ? 'lobby' : 'solo'), watch:watchRoom, solo:() => leaveMode('solo'),
     energy: (v) => {
+      if (mode !== 'solo') return;
       setEnergy(v);
       hud();
     },
-    reset: resetScene,
+    reset: requestReset,
     pause: (value) => {
       paused = !!value;
     },
@@ -2388,6 +3854,8 @@ figure button{margin:4px 4px 0 0}
       hud();
     },
     state: () => ({
+      mp:{mode,room:roomName,seat,seats:seats.map(p=>p ? {name:cleanName(p.name)} : null),
+        cursor:cursor?.key ?? null,hash:mode === 'solo' ? soloDigest() : logicHash,status:mode === 'solo' ? '離線' : statusText,pending:sending.size+(buffer?1:0)+pendingOrder.length},
       typed,
       fed,
       energy: charge,
@@ -2398,7 +3866,7 @@ figure button{margin:4px 4px 0 0}
       pulses: beads.length,
       petals: petals.length,
       tags: tags.filter(t => t.word && (t.fade < 0 || t.released)).map(t => ({
-        word: t.word, flower: t.flower.mat - 10, alpha: t.alpha
+        word: t.word, flower: t.flower.mat - 10, alpha: t.alpha, ...(t.seats ? {seats:t.seats.slice()} : {})
       })),
       saved: garden.length,
       memoryOnly,
