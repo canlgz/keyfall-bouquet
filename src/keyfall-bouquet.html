@@ -53,7 +53,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #hint small{display:block;color:var(--dim);margin-top:6px;letter-spacing:.06em}
 #hint{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
 #toast{position:absolute;top:19%;width:100%;text-align:center;font-size:12px;color:var(--fg);pointer-events:none;text-shadow:0 0 4px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg),0 1px 2px var(--bg)}
-#energy{width:clamp(54px,16vw,126px);height:3px;appearance:none;border:none;border-radius:2px;overflow:hidden;background:var(--line);color:var(--accent)}
+.meters{display:grid;grid-template-rows:3px 2px;gap:4px;width:clamp(54px,16vw,126px)}
+#water{width:100%;height:2px;border:0;appearance:none;background:var(--line);color:#86bdd4}
+#water::-webkit-progress-bar{background:var(--line)}
+#water::-webkit-progress-value{background:#86bdd4}
+#water::-moz-progress-bar{background:#86bdd4}
+#energy{width:100%;height:3px;appearance:none;border:none;border-radius:2px;overflow:hidden;background:var(--line);color:var(--accent)}
 #energy::-webkit-progress-bar{background:var(--line)}
 #energy::-webkit-progress-value{background:var(--accent)}
 #energy::-moz-progress-bar{background:var(--accent)}
@@ -127,9 +132,9 @@ figure button{margin:4px 4px 0 0}
   </div>
   <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small id="privacy">打下去的字不會被留下，只會變成花。</small></div>
   <div id="toast" role="status"></div>
-  <div class="bar bottom">
+  <div class="bar bottom" id="bottomBar">
     <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span></div>
-    <progress id="energy" aria-label="綻放能量" max="1" value="0"></progress>
+    <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
     <div class="dialog-head"><h2 id="panelTitle">花園</h2><button id="close" autofocus>關閉</button></div>
@@ -151,6 +156,10 @@ figure button{margin:4px 4px 0 0}
     PEAK_INPUTS = 256,
     PEAK_COOLDOWN = 12,
     MEMORY = 24;
+  const params = new URLSearchParams(location.search || '');
+  const dryRate = params.get('dry') === 'fast' || window.KEYFALL_DRY === 'fast' ? 24 : 1;
+  const CALM_AT = 20000 / dryRate, DRY_AT = 60000 / dryRate, FULL_AT = 480000 / dryRate;
+  const PLEA_PERIOD = 40000 / dryRate, WATER_STEP = 112, MOUND_LIMIT = 220;
   const smooth = (t) => t * t * (3 - 2 * t);
   const TAU = Math.PI * 2;
   const RAMP = " .'`^,:;~+!i?/|()rcvunxzjftLCJUYXZO0Qoahkbdpqwm*WMB8&%$#@";
@@ -160,12 +169,73 @@ figure button{margin:4px 4px 0 0}
     SS = 2;
   const MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.18 : 1;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function dryness(water, now) {
+    const age = Math.max(0, now - water.last);
+    const t = clamp((age - DRY_AT) / (FULL_AT - DRY_AT), 0, 1);
+    return (water.base + (1000 - water.base) * smooth(t)) / 1000;
+  }
+  function calmLevel(age) {
+    return smooth(clamp((age - CALM_AT) / (DRY_AT - CALM_AT), 0, 1));
+  }
+  // Integral of the room turn rate. Re-anchor on landing to keep yaw continuous
+  // across rescues, late joins and frame rates.
+  function turnSince(water, at) {
+    if (!water.last) return 0;
+    const age = Math.max(0, at - water.last);
+    const base = water.base / 1000, duration = FULL_AT - DRY_AT;
+    const t = clamp((age - CALM_AT) / (DRY_AT - CALM_AT), 0, 1);
+    const u = clamp((age - DRY_AT) / duration, 0, 1);
+    const integral = x => x * x * x * (1 - x / 2);
+    const early = Math.min(age, DRY_AT) - 0.6 * (DRY_AT - CALM_AT) * integral(t);
+    return .000235 * (early * (1 - .625 * base) +
+      duration * ((.4 - .25 * base) * u - .25 * (1 - base) * integral(u)) +
+      .15 * Math.max(0, age - FULL_AT));
+  }
+  function freshWater(at) {
+    return { last: at, base: 0, from: 0, calmFrom: 0, spread: 0, turn: 0, relief: 0, cleared: 0 };
+  }
+  function displayedDry(water, at, current) {
+    const settled = smooth(clamp((at - water.last) / 1450, 0, 1));
+    return current + (water.from - water.base) / 1000 * (1 - settled);
+  }
+  function fallingSpread(water, at, current) {
+    const phase = clamp((at - water.last) / 1450, 0, 1);
+    if (phase < 1) {
+      return Math.min(.25, water.spread * (1 - smooth(phase)) +
+        (water.from - water.base) * .00065 * 4 * phase * (1 - phase));
+    }
+    // A threshold crossed in the last two seconds is still in flight.
+    // The band collapses on a plateau, so partial rescues always settle.
+    const span = 2200 / dryRate;
+    return Math.max(0, current - dryness(water, Math.max(water.last, at - span)));
+  }
+  function displayedCalm(water, at) {
+    const age = Math.max(0, at - water.last);
+    return calmLevel(age) + water.calmFrom * (1 - smooth(clamp(age / 850, 0, 1)));
+  }
+  function waterLanding(water, at) {
+    const before = dryness(water, at);
+    const relief = before >= .3 && (!water.relief || at - water.last >= DRY_AT);
+    water.spread = fallingSpread(water, at, before);
+    water.from = Math.round(displayedDry(water, at, before) * 1000);
+    water.calmFrom = displayedCalm(water, at);
+    water.turn += turnSince(water, at);
+    water.base = Math.max(0, Math.round(before * 1000) - WATER_STEP);
+    if (before > 0 && !water.base) water.cleared = at;
+    water.last = at;
+    if (relief) water.relief = at;
+    return relief;
+  }
+  let soloClock, soloWater, soloOffset = 0, retainShape = false, cursorCycles = 0, spread = 0, dry = 0, visualDry = 0, calm = false, stillness = 0;
+  let nextDrip = 0, moundCount = 0, pleaText = '', soloColumn = .5;
+  let savedShapeRecord = null;
+  let returnLimit = 1, recovery = 0, dustDirty = true, shapeDirty = false, shapeSavedAt = 0;
   const stage = document.getElementById('stage'),
     cv = document.getElementById('view');
   const ctx = cv.getContext('2d', { alpha: false });
   const kb = document.getElementById('kb');
   const FONT = getComputedStyle(document.documentElement).getPropertyValue('--mono');
-  const GLYPHS = RAMP + '-\\';
+  const GLYPHS = RAMP + '-\\·';
   const VERTICAL = GLYPHS.indexOf('|'),
     SLASH = GLYPHS.indexOf('/');
   const DASH = GLYPHS.indexOf('-'),
@@ -244,7 +314,7 @@ figure button{margin:4px 4px 0 0}
     const mask = new Uint8Array(w * h);
     let sum = 0;
     for (let i = 0; i < mask.length; i++) sum += mask[i] = Math.round(255 * (rgba[i * 4 + 3] / 255) ** 0.68);
-    const item = { mask, coverage: sum / (255 * mask.length) };
+    const item = { c, mask, coverage: sum / (255 * mask.length) };
     if (glyphCache.size >= 384) glyphCache.delete(glyphCache.keys().next().value);
     glyphCache.set(key, item);
     return item;
@@ -262,9 +332,9 @@ figure button{margin:4px 4px 0 0}
     return tones;
   }
   function mapTones(f) {
-    const chars = [...new Set(f.chars)];
-    f.tones = toneTable(chars, false);
-    f.large = toneTable(chars, true);
+    const chars = [...new Set(f.grains.filter(g => g.ch && g.alpha < 1).map(g => g.ch))];
+    f.tones = chars.length ? toneTable(chars, false) : [];
+    f.large = chars.length ? toneTable(chars, true) : null;
     f.dirty = false;
   }
   function resize() {
@@ -296,6 +366,7 @@ figure button{margin:4px 4px 0 0}
     bitmap = ctx.createImageData(stride, rows * py);
     output = new Uint32Array(bitmap.data.buffer);
     cacheGlyphs();
+    measureFloor();
     fallFont = `700 ${Math.max(12, cw * 2.3)}px ${FONT}`;
   }
   // ---------- 字符 → 花的性格 ----------
@@ -361,11 +432,11 @@ figure button{margin:4px 4px 0 0}
       return [x + rx * r * Math.cos(a), y + ry * Math.sin(b), z + rz * r * Math.sin(a), tone];
     });
   }
-  function stalk(m, a, b, radius, mat) {
+  function stalk(m, a, b, radius, mat, segments = 1) {
     const axis = normal(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const p = cross(axis, Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]),
       q = cross(axis, p);
-    patch(m, mat, 5, 1, (u, v) => {
+    patch(m, mat, 5, segments, (u, v) => {
       const c = radius * Math.cos(TAU * u),
         s = radius * Math.sin(TAU * u);
       return [
@@ -484,9 +555,10 @@ figure button{margin:4px 4px 0 0}
   }
 
   function posedHead(f) {
+    const open = f.open * (1 - .78 * visualDry);
     const model = (f.size < 0.4 ? smallHeads : heads)[f.kind];
-    if (f.open >= 1) return model;
-    if (f.poseAt === f.open && f.pose) return f.pose;
+    if (open >= 1) return model;
+    if (f.poseAt === open && f.pose) return f.pose;
     if (!f.pose) f.pose = { ...model, vertices: model.vertices.slice() };
     const src = model.vertices,
       dst = f.pose.vertices;
@@ -494,7 +566,7 @@ figure button{margin:4px 4px 0 0}
       const layer = model.layers[k];
       if (!layer.reach) continue;
       const end = model.layers[k + 1]?.start ?? src.length;
-      const opened = smooth(clamp01((f.open - 0.56 * (layer.reach - 0.24)) / 0.57));
+      const opened = smooth(clamp01((open - 0.56 * (layer.reach - 0.24)) / 0.57));
       const width = 0.24 + 0.76 * opened,
         lift = (1 - opened) * 0.76;
       for (let i = layer.start; i < end; i += 7) {
@@ -513,7 +585,7 @@ figure button{margin:4px 4px 0 0}
         dst[i + 5] = nz / length;
       }
     }
-    f.poseAt = f.open;
+    f.poseAt = open;
     return f.pose;
   }
 
@@ -547,6 +619,7 @@ figure button{margin:4px 4px 0 0}
         0.105 + 0.036 * (k % 3)
       );
     }
+    m.leafEnd = m.vertices.length;
     // Airy side branches break the outline; each berry has its own small pedicel.
     for (let k = 0; k < 6; k++) {
       const a = (k * TAU) / 6 + 0.2,
@@ -621,6 +694,21 @@ figure button{margin:4px 4px 0 0}
   };
   const smallHeads = Object.fromEntries(Object.keys(heads).map((kind) => [kind, flowerModel(kind, true)]));
   const foliage = binding();
+  const freshFoliage = foliage.vertices.slice();
+  let foliagePose = -1;
+  function poseFoliage() {
+    if (foliagePose === visualDry) return;
+    foliagePose = visualDry;
+    for (let i = 0; i < freshFoliage.length; i += 7) {
+      const x = freshFoliage[i], y = freshFoliage[i + 1], z = freshFoliage[i + 2];
+      const leaf = i < foliage.leafEnd;
+      const tail = !leaf && y < -.98;
+      if (!leaf && !tail) continue;
+      const bend = leaf ? (x*x + z*z) * .42 : Math.max(0, -.98 - y);
+      foliage.vertices[i + 1] = y - bend * visualDry * (leaf ? 1 : .34);
+      foliage.vertices[i] = x * (1 - visualDry * bend * (leaf ? .24 : 1.4));
+    }
+  }
   function hsl(h, s, l) {
     h = (((h % 360) + 360) % 360) / 360;
     function channel(n) {
@@ -689,6 +777,7 @@ figure button{margin:4px 4px 0 0}
     const sx = CP * yx - SP * zx,
       sy = CP * yy - SP * zy,
       sz = CP * yz - SP * zz;
+    const keyLight = .69 - .08 * stillness;
     for (let i = 0, j = 0; i < v.length; i += 7, j += 4) {
       const x = v[i] * scale,
         y = v[i + 1] * scale,
@@ -709,7 +798,7 @@ figure button{margin:4px 4px 0 0}
       const rim = 1 - Math.min(1, Math.abs(view));
       p[j + 3] =
         127 *
-        clamp01(v[i + 6] * (0.37 + 0.69 * diffuse) + 0.15 * gloss4 * gloss4 + 0.07 * rim * rim * rim + pulse);
+        clamp01(v[i + 6] * (0.37 + keyLight * diffuse) + 0.15 * gloss4 * gloss4 + 0.07 * rim * rim * rim + pulse);
     }
     // Walk the two edges of each triangle. Thin stems cover only a few samples per row.
     for (let k = 0, t = 0; k < idx.length; k += 3, t++) {
@@ -826,7 +915,7 @@ figure button{margin:4px 4px 0 0}
     const waist = [0.095 * Math.sin(a), -0.92, 0.095 * Math.cos(a)];
     const cut = [-0.17 * Math.sin(a), -1.49 + 0.13 * Math.sin(i * 13), -0.17 * Math.cos(a)];
     stalk(stem, waist, neck, 0.022, STEM);
-    stalk(stem, neck, tip, 0.021, STEM);
+    stalk(stem, neck, tip, 0.021, STEM, 4);
     stalk(stem, cut, waist, 0.024, STEM);
     return {
       waist,
@@ -1113,6 +1202,7 @@ figure button{margin:4px 4px 0 0}
     return selected;
   }
   function newFlower(info, seeded = false, slot = seeded ? flowers.length : freeSlot(), index = flowers.length) {
+    dustDirty = true;
     const f = { ...slots[slot], slot, mat: 10 + index, born:seeded ? index-5 : typed };
     Object.assign(f, info, {
       s: seeded ? 1 : 0,
@@ -1127,6 +1217,9 @@ figure button{margin:4px 4px 0 0}
       reserved: 0,
       delivered: seeded ? STEPS + 1 : 0,
       chars: [],
+      dust: seeded ? 4 : 0,
+      posedBasis: slots[slot].basis.slice(),
+      bentStem: { ...slots[slot].stem, vertices: slots[slot].stem.vertices.slice() },
       tones: [],
       dirty: false,
       large: null,
@@ -1157,6 +1250,24 @@ figure button{margin:4px 4px 0 0}
     recentKeys = [];
     rateBins.fill(0);
     simTime = 0;
+    soloClock = Date.now();
+    soloWater = freshWater(soloClock);
+    soloOffset = 0;
+    retainShape = false;
+    savedShapeRecord = null;
+    visualDry = dry = stillness = recovery = 0;
+    calm = false;
+    nextDrip = 0;
+    dustDirty = true;
+    moundCount = 0;
+    pleaText = '';
+    for (const sprite of [pleaSprite, outgoingPlea]) {
+      sprite.word = '';
+      sprite.sourceInk = null;
+    }
+    soloColumn = .5;
+    shapeDirty = false;
+    shapeSavedAt = 0;
     rateSlot = 0;
     rateCount = 0;
     secrets = [];
@@ -1289,14 +1400,17 @@ figure button{margin:4px 4px 0 0}
         continue;
       }
       typed++;
+      retainShape = shapeDirty = true;
       rateBins[rateSlot]++;
       rateCount++;
       quiet = 0;
+      optedSolo = true;
       const word = detectWord(c);
       const info = classify(c),
         target = route(info, word);
       target.reserved++;
-      const start = column ?? cols * (0.08 + random() * 0.84);
+      const start = column ?? cols * soloColumn;
+      soloColumn = 0.08 + random() * .84;
       fallers.push(makeFaller(c,info,target,start));
       letterSources[typed % letterSources.length] = fallers[fallers.length - 1];
       const match = longestWord();
@@ -1446,13 +1560,13 @@ figure button{margin:4px 4px 0 0}
   function deliver(b) {
     const f = b.f;
     fed++;
+    dustDirty = shapeDirty = true;
     f.reserved--;
     f.delivered++;
-    if (!f.chars.includes(b.c)) f.dirty = true;
+    f.grains = null;
     f.chars.push(b.c);
     if (f.chars.length > MEMORY) {
-      const old = f.chars.shift();
-      if (!f.chars.includes(old)) f.dirty = true;
+      f.chars.shift();
     }
     f.hit = 1;
     const a = (b.hue * Math.PI) / 180;
@@ -1486,7 +1600,7 @@ figure button{margin:4px 4px 0 0}
       const scale = f.stemScale;
       project(
         f.waist[0] + (a[0] + (z[0] - a[0]) * t - f.waist[0]) * scale,
-        f.waist[1] + (a[1] + (z[1] - a[1]) * t - f.waist[1]) * scale,
+        f.waist[1] + (a[1] + (z[1] - a[1]) * t - (first ? 0 : (f.wy - f.tipY) * t*t) - f.waist[1]) * scale,
         f.waist[2] + (a[2] + (z[2] - a[2]) * t - f.waist[2]) * scale,
         b
       );
@@ -1517,6 +1631,7 @@ figure button{margin:4px 4px 0 0}
     charge = clamp01(v);
     if (charge < 1) return;
     grandTime = 0;
+    shapeDirty = true;
     for (const f of flowers) {
       openTo(f, 1);
       f.steps = STEPS;
@@ -1531,11 +1646,11 @@ figure button{margin:4px 4px 0 0}
   function updatePetals(dt) {
     if (inRoom()) {
       const cherry = flowers.find(f=>f.special==='櫻');
-      const period = cherry ? 2400 : 4300;
+      const period = 2400;
       const tick = Math.floor((roomClock-logic.last)/period);
-      if (tick !== shedTick && (cherry || quiet>9) && grandTime<0 && cursor) {
+      if (tick !== shedTick && cherry && MOTION === 1 && grandTime<0 && cursor) {
         const salt = parseInt(digest(cursor.key+'/'+tick),16);
-        shed(cherry || flowers[salt % flowers.length],false,salt%32);
+        shed(cherry,false,salt%32);
       }
       shedTick = tick;
       cool = Math.max(0,(logic.moonUntil-roomClock)/1000);
@@ -1559,16 +1674,8 @@ figure button{margin:4px 4px 0 0}
     rain = Math.max(0, rain - dt);
     shedClock += dt;
     const cherry = flowers.find((f) => f.special === '櫻' && f.delivered > 0);
-    if (grandTime < 0 && shedClock > (cherry ? 2.4 : 4.3) / Math.sqrt(MOTION) && (cherry || quiet > 9)) {
-      const f = cherry || flowers[Math.floor(random() * flowers.length)];
-      shed(f, false, Math.floor(random() * 32));
-      if (quiet > 9) {
-        let oldest;
-        for (const t of tags) {
-          if (t.word && t.fade < 0 && (!oldest || t.born < oldest.born)) oldest = t;
-        }
-        if (oldest && oldest.alpha > 0.1 && random() < 0.24) retireTag(oldest, true);
-      }
+    if (cherry && MOTION === 1 && grandTime < 0 && shedClock > 2.4) {
+      shed(cherry, false, Math.floor(random() * 32));
       shedClock = 0;
     }
   }
@@ -1606,16 +1713,38 @@ figure button{margin:4px 4px 0 0}
     petals.length = keep;
   }
 
+  function poseStem(f) {
+    if (f.bendAt === visualDry) return;
+    f.bendAt = visualDry;
+    const drop = visualDry * (.30 + .28 * Math.hypot(f.wx, f.wz));
+    f.tipY = f.wy - drop;
+    const src = f.stem.vertices, dst = f.bentStem.vertices;
+    for (let i = 1; i < src.length; i += 7) {
+      const height = clamp01((src[i] - f.neck[1]) / (f.wy - f.neck[1]));
+      dst[i] = src[i] - drop * height * height;
+    }
+    // Tilt the cup outward about its horizontal tangent.
+    const n = f.basis, out = f.posedBasis, r = Math.hypot(n[6], n[8]) || 1;
+    const ax = -n[8]/r, az = n[6]/r;
+    const c = Math.cos(-visualDry * 1.02), s = Math.sin(-visualDry * 1.02);
+    for (let i = 0; i < 9; i += 3) {
+      const x = n[i], y = n[i+1], z = n[i+2], dot = ax*x + az*z;
+      out[i] = x*c - az*y*s + ax*dot*(1-c);
+      out[i+1] = y*c + (az*x - ax*z)*s;
+      out[i+2] = z*c + ax*y*s + az*dot*(1-c);
+    }
+  }
   const headOrder = new Uint8Array(MAXF);
   const headDepth = new Float32Array(MAXF);
   function drawScene(dt, paint) {
     const speed = recording
       ? TAU / 5
-      : MOTION * (0.235 + 0.125 * vigor) * (1 - 0.5 * smooth(clamp01((quiet - 9) / 6)));
-    yaw = inRoom() && !recording ? (roomClock * .000235) % TAU : (yaw + dt * speed) % TAU;
+      : MOTION * (0.235 + 0.125 * vigor) * (1 - .6 * stillness) * (1 - .625 * visualDry);
+    yaw = inRoom() && !recording ? ((logic.water.turn + turnSince(logic.water, roomClock)) * MOTION) % TAU : (yaw + dt * speed) % TAU;
     ca = Math.cos(yaw);
     sa = Math.sin(yaw);
     unit = SS * Math.min(cols * (0.252 + 0.025 * growth), (H / cw) * (0.225 + 0.029 * growth));
+    unit *= 1 - .18 * visualDry;
     centreX = sceneWidth * 0.5;
     centreY = sceneHeight * 0.495 - (keyboardLift / ch) * SS;
     left = sceneWidth;
@@ -1633,7 +1762,7 @@ figure button{margin:4px 4px 0 0}
       dye(SILK, hue, 0.76);
       lastRibbonHue = hue;
     }
-    if (paint) raster(foliage, identity, 0, 0, 0, 1, 0, 0);
+    if (paint) { poseFoliage(); raster(foliage, identity, 0, 0, 0, 1, 0, 0); }
     for (let i = 0; i < flowers.length; i++) {
       const f = flowers[i];
       if (f.replacement) {
@@ -1652,13 +1781,14 @@ figure button{margin:4px 4px 0 0}
             pose: null,
             poseAt: -1,
             pulse: 0,
-            chars: [],
+            chars: [], dust: 0, grains: [], dirty: true,
             tones: [],
             large: null,
             targetBig: info.big,
             targetHue: info.hue,
             sparkColor: `hsl(${info.hue},95%,80%)`
           });
+          dustDirty = true;
           dye(f.mat, f.hue, f.sat / 100);
           if (grandTime >= 0) {
             f.steps = STEPS;
@@ -1691,11 +1821,20 @@ figure button{margin:4px 4px 0 0}
       f.big += (f.targetBig - f.big) * Math.min(1, dt * 3);
       f.pulse += (f.hit - f.pulse) * Math.min(1, dt * 18);
       f.hit *= Math.exp(-dt * 3.4);
-      if (f.dirty) mapTones(f);
+      poseStem(f);
+      if (paint) {
+        materialVisibility(f);
+        if (f.dirty) mapTones(f);
+        if (visualDry > 0) {
+          f.inkAlpha ||= new Map();
+          f.inkAlpha.clear();
+          for (const g of f.grains) if (g.ch) f.inkAlpha.set(g.ch, Math.max(f.inkAlpha.get(g.ch) || 0, 1 - g.alpha));
+        }
+      }
       const z = ca * f.wz - sa * f.wx,
-        zoom = CAMERA / (CAMERA - CP * z - SP * f.wy);
+        zoom = CAMERA / (CAMERA - CP * z - SP * f.tipY);
       f.x = (centreX + unit * zoom * (ca * f.wx + sa * f.wz)) / SS;
-      f.y = (centreY / ar - unit * zoom * (CP * f.wy - SP * z)) / SS;
+      f.y = (centreY / ar - unit * zoom * (CP * f.tipY - SP * z)) / SS;
       // Visit near heads first. The depth buffer still resolves intersecting surfaces.
       headDepth[i] = zoom;
       let j = i;
@@ -1711,14 +1850,14 @@ figure button{margin:4px 4px 0 0}
       const stem = f.stemScale,
         inv = 1 - stem;
       if (stem <= 0) continue;
-      raster(f.stem, identity, f.waist[0] * inv, f.waist[1] * inv, f.waist[2] * inv, stem, 0, 0);
+      raster(f.bentStem, identity, f.waist[0] * inv, f.waist[1] * inv, f.waist[2] * inv, stem, 0, 0);
       const radius = f.size * f.big * smooth(f.s) * (1 + 0.06 * f.pulse + 0.032 * vigor);
       if (radius > 0.009)
         raster(
           posedHead(f),
-          f.basis,
+          f.posedBasis,
           f.wx * stem + f.waist[0] * inv,
-          f.wy * stem + f.waist[1] * inv,
+          f.tipY * stem + f.waist[1] * inv,
           f.wz * stem + f.waist[2] * inv,
           radius,
           f.mat,
@@ -1751,7 +1890,7 @@ figure button{margin:4px 4px 0 0}
     a.font = `400 13.5px ${FONT}`;
     a.textBaseline = 'middle';
     a.textAlign = 'center';
-    a.fillStyle = `hsl(${hue},72%,91%)`;
+    a.fillStyle = t.voice ? '#f0e8de' : `hsl(${hue},72%,91%)`;
     a.shadowBlur = 5;
     for (let i = 0; i < t.word.length; i++)
       a.fillText(t.word[i], TAG_PAD + (i + 0.5) * t.advance, TAG_HEIGHT / 2);
@@ -1781,9 +1920,9 @@ figure button{margin:4px 4px 0 0}
   // Use the same perspective and growing stem transform as the head mesh.
   function placeTag(t, dt, paint, world, loosen) {
     const f = t.flower, stem = f.stemScale, radius = f.size * f.big * smooth(f.s);
-    const x = f.waist[0] * (1 - stem) + f.wx * stem + f.basis[6] * radius * 0.24;
-    const y = f.waist[1] * (1 - stem) + f.wy * stem + f.basis[7] * radius * 0.24;
-    const z = f.waist[2] * (1 - stem) + f.wz * stem + f.basis[8] * radius * 0.24;
+    const x = f.waist[0] * (1 - stem) + f.wx * stem + f.posedBasis[6] * radius * 0.24;
+    const y = f.waist[1] * (1 - stem) + f.tipY * stem + f.posedBasis[7] * radius * 0.24;
+    const z = f.waist[2] * (1 - stem) + f.wz * stem + f.posedBasis[8] * radius * 0.24;
     project(x, y, z, point);
     t.ax = point.x * cw;
     t.ay = point.y * cw;
@@ -1939,9 +2078,225 @@ figure button{margin:4px 4px 0 0}
         const sx = (1 - p) * t.origins[2 * i] + p * endX + 7 * arc * Math.sin(i * 3);
         const sy = (1 - p) * t.origins[2 * i + 1] + p * y - arc * (13 + 2 * i);
         ctx.globalAlpha = t.visibility * (1 - p) * 0.78;
-        ctx.fillText(t.word[i], sx, sy);
+        ctx.fillText(t.voice && p < .55 ? t.sourceInk[i] : t.word[i], sx, sy);
         ctx.fillRect(sx + 2, sy - 2, 1.1, 1.1);
       }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const pleas = ['渴', '水…', '還在嗎', '澆澆我', 'water', 'thirsty'];
+  const pleaSprite = { voice: true, color: '#86bdd4', hue: 33, origins: new Float32Array(18) };
+  const outgoingPlea = { voice: true };
+  let pleaFadeAt = 0;
+  let grains = [], moundStart = 0, moundEnd = 0, settledEnd = 0, floorY = 0;
+  const moundLayer = document.createElement('canvas');
+  let moundStamp = '', grainVersion = 0;
+  function soundRelief() {
+    if (soundOn && audio?.state === 'running') {
+      [5, 9, 12].forEach((pitch, i) => tone(pitch, (i - 1) * .2, .019, .12, 1.05, i * .095));
+    }
+  }
+  function updateWeather(dt) {
+    const shared = inRoom(), water = shared ? logic.water : soloWater;
+    const now = shared ? roomClock : soloClock;
+    const age = water.last ? Math.max(0, now - water.last) : 0;
+    dry = water.last ? dryness(water, now) : 0;
+    calm = age >= CALM_AT;
+    // Withering follows the clock. A step of water flows back over several frames.
+    visualDry = displayedDry(water, now, dry);
+    stillness = water.last ? displayedCalm(water, now) : 0;
+    spread = Math.max(1e-9, fallingSpread(water, now, dry));
+    cursorCycles = (cursorCycles + dt / (1.1 + 1.9 * dry)) % 1;
+    // The last drink lifts every remaining grain off the floor together.
+    returnLimit = dry === 0 && water.cleared ? 1 - smooth(clamp01((now - water.cleared) / 1450)) : 1;
+    recovery = water.relief ? clamp01(1 - (now - water.relief) / 1450) : 0;
+    const speaking = dry >= .45 && (!water.relief || age >= DRY_AT);
+    if (speaking) {
+      const turn = Math.floor(Math.max(0, age - DRY_AT) / PLEA_PERIOD);
+      const first = Math.floor(water.last / 1000) % pleas.length;
+      pleaText = pleas[(first + turn) % pleas.length];
+    } else pleaText = '';
+    if (!calm || dry === 1 || !soundOn || audio?.state !== 'running') nextDrip = 0;
+    else {
+      if (nextDrip && now >= nextDrip) {
+        tone(16 - Math.floor(dry * 5), -.18, .009, .11, .40);
+        nextDrip = 0;
+      }
+      if (!nextDrip) nextDrip = now + (4000 + 11000 * dry) / dryRate;
+    }
+  }
+
+  // A grain's birth and delivery index survive rotation, replay and material-window shifts.
+  // A material remains usable at both atlas sizes while any instance is still attached.
+  function collectGrains() {
+    grains = [];
+    for (const f of flowers) {
+      if (f.grains) {
+        grains.push(...f.grains);
+        continue;
+      }
+      const list = f.grains = [], born = f.roomBorn ?? f.born;
+      const count = Math.min(MEMORY, f.dust + f.chars.length);
+      const dust = count - f.chars.length;
+      for (let i = 0; i < count; i++) {
+        const serial = f.delivered - count + i;
+        const salt = parseInt(digest(f.slot + '/' + born + '/' + serial), 16);
+        const noise = (Math.imul(salt ^ (salt >>> 16), 0x45d9f3b) >>> 0) / 4294967296;
+        const scatter = (Math.imul(salt ^ (salt >>> 11), 0x27d4eb2d) >>> 0) / 4294967296;
+        const ch = i < dust ? '' : f.chars[i - dust];
+        const grain = { f, ch, ink: ch === ' ' ? '␣' : ch || '·.,'[salt % 3],
+          threshold: .012 + .923 * noise, x: scatter, y: (salt % 997) / 997,
+          phase: (salt % 721) / 100, alpha: 0 };
+        list.push(grain);
+        grains.push(grain);
+      }
+      f.dirty = true;
+      f.visibleMask = -1;
+    }
+    grains.sort((a,b) => a.threshold - b.threshold);
+    dustDirty = false;
+    grainVersion++;
+  }
+  function materialVisibility(f) {
+    let mask = 0;
+    for (let i = 0; i < f.grains.length; i++) {
+      const g = f.grains[i];
+      g.alpha = Math.min(returnLimit, smooth(clamp01((visualDry - g.threshold) / spread)));
+      if (g.ch && g.alpha < 1) mask |= 1 << i;
+    }
+    if (mask !== f.visibleMask) f.dirty = true;
+    f.visibleMask = mask;
+  }
+  function moundX(g) { return W * (.5 + (g.x - .5) * .61); }
+  function moundY(g) {
+    const ridge = 1 - (2 * g.x - 1) ** 2;
+    return floorY - g.y * ridge * Math.min(23, H * .033);
+  }
+  function measureFloor() {
+    const bar = el('bottomBar').getBoundingClientRect();
+    floorY = Number.isFinite(bar.top) ? Math.min(H - 8, bar.top - stage.getBoundingClientRect().top - 8) : H - 42;
+    moundStamp = '';
+  }
+  function updateMound() {
+    moundEnd = settledEnd = 0;
+    while (moundEnd < grains.length && grains[moundEnd].alpha > 0) {
+      if (grains[moundEnd].alpha >= 1) settledEnd = moundEnd + 1;
+      moundEnd++;
+    }
+    if (!dry) settledEnd = 0;
+    moundStart = Math.max(0, moundEnd - MOUND_LIMIT);
+    moundCount = moundEnd - moundStart;
+    updatePlea();
+  }
+  function updatePlea() {
+    const t = pleaSprite;
+    if (t.word !== pleaText) {
+      if (t.word && t.canvas) {
+        Object.assign(outgoingPlea, t, { age: 1, visibility: t.alpha, dirty: false });
+        pleaFadeAt = simTime;
+        t.canvas = null;
+      }
+      t.word = pleaText;
+      if (pleaText) {
+        t.advance = pleaText.charCodeAt(0) > 127 ? 14 : 9.2;
+        t.textWidth = t.advance * pleaText.length;
+        t.start = simTime;
+        t.dirty = true;
+        t.scale = 1.14;
+        t.half = t.textWidth * t.scale / 2;
+        t.sag = 3;
+        t.fade = -1;
+        t.sourceInk = [];
+        for (let i = 0; i < pleaText.length; i++) {
+          const g = grains[moundStart + Math.floor((i + .5) * moundCount / pleaText.length)];
+          t.origins[i*2] = g ? moundX(g) : W/2;
+          t.origins[i*2+1] = g ? moundY(g) : floorY;
+          t.sourceInk[i] = g?.ink || '·';
+        }
+      }
+    }
+    if (outgoingPlea.word) {
+      const fade = clamp01((simTime - pleaFadeAt) / 420);
+      outgoingPlea.alpha = outgoingPlea.visibility * (1 - smooth(fade));
+      if (fade < 1) visibleTags.push(outgoingPlea);
+      else outgoingPlea.word = '';
+    }
+    if (!pleaText) return;
+    // The plea hangs in the clear space under the stems, where no glyph of the bouquet covers it.
+    const foot = (bottom + 1) * ch / SS, middle = (left + right + 1) * cw / (2 * SS);
+    const ease = MOTION === 1 && t.footY ? .07 : 1;
+    t.footY = (t.footY || foot) + (foot - (t.footY || foot)) * ease;
+    t.footX = (t.footX || middle) + (middle - (t.footX || middle)) * ease;
+    t.age = (simTime - t.start) / 1000;
+    const tremble = MOTION === 1 ? .6 * Math.sin(t.age * 6) : 0;
+    t.ax = clamp(t.footX, t.half + 5, W - t.half - 5);
+    t.ay = t.footY - 4;
+    t.x = t.ax + tremble;
+    t.labelY = clamp(t.footY + 26, 46, floorY - 40);
+    for (const b of visibleTags)
+      if (!b.voice && Math.abs(t.x - b.x) < t.half + b.half + 9 && Math.abs(t.labelY - b.labelY) < 18)
+        t.labelY = Math.min(floorY - 30, b.labelY + 19);
+    t.visibility = .94;
+    t.alpha = t.visibility * smooth(clamp01(t.age / .65));
+    visibleTags.push(t);
+  }
+  function drawMound() {
+    if (!moundCount) return;
+    const font = '400 ' + Math.max(9, cw * 1.85) + 'px ' + FONT;
+    const stripHeight = 48;
+    const stamp = [grainVersion, moundStart, settledEnd, W, H, dpr, floorY].join('/');
+    if (moundStamp !== stamp) {
+      moundStamp = stamp;
+      if (moundLayer.width !== Math.ceil(W * dpr) || moundLayer.height !== Math.ceil(stripHeight * dpr)) {
+        moundLayer.width = Math.ceil(W * dpr);
+        moundLayer.height = Math.ceil(stripHeight * dpr);
+      }
+      const a = moundLayer.getContext('2d');
+      a.setTransform(dpr, 0, 0, dpr, 0, 0);
+      a.clearRect(0, 0, W, stripHeight);
+      a.font = font;
+      a.textAlign = 'center';
+      a.textBaseline = 'middle';
+      a.fillStyle = '#c7b6a5';
+      for (let i = moundStart; i < settledEnd; i++) {
+        const g = grains[i];
+        const age = (settledEnd - 1 - i) / MOUND_LIMIT;
+        a.globalAlpha = .70 * (1 - age * .85) * clamp01((1 - age) * 14);
+        a.fillText(g.ink, moundX(g), moundY(g) - floorY + stripHeight - 9);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(moundLayer, 0, floorY - stripHeight + 9, W, stripHeight);
+    ctx.font = font;
+    ctx.fillStyle = '#c7b6a5';
+    for (let i = Math.max(moundStart, settledEnd); i < moundEnd; i++) {
+      const g = grains[i], t = g.alpha;
+      const x = moundX(g), y = moundY(g);
+      if (MOTION < 1) {
+        ctx.globalAlpha = .56 * t;
+        ctx.fillText(g.ink, x, y);
+      } else {
+        const arc = Math.sin(Math.PI * t);
+        const sx = g.f.x*cw + Math.cos(g.phase) * g.f.size * unit*cw*.24;
+        const sy = g.f.y*cw + Math.sin(g.phase) * g.f.size * unit*cw*.24;
+        ctx.globalAlpha = Math.min(1, t*9) * (.56 + .20 * arc);
+        ctx.fillText(g.ink, sx + (x-sx)*t + arc*9*Math.sin(t*6 + g.phase), sy + (y-sy)*t);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawWeather() {
+    drawMound();
+    if (stillness > .005 && mode !== 'lobby' && mode !== 'watch') {
+      const column = mode === 'seat' ? (seat + .5) / 3 : soloColumn;
+      ctx.font = `700 ${(Math.max(12, cw * 2.3) * (1.25 + .85 * visualDry)).toFixed(1)}px ${FONT}`;
+      ctx.fillStyle = '#ded3d9';
+      ctx.shadowColor = '#86bdd4';
+      ctx.shadowBlur = 4 + 10 * visualDry;
+      ctx.globalAlpha = (.62 + .34 * visualDry) * stillness * (MOTION < 1 ? 1 : .5 + .5*Math.cos(TAU*cursorCycles));
+      ctx.fillText('_', W*column, (inRoom() ? 90 : 60) + 6 * visualDry);
+      ctx.shadowBlur = 0;
     }
     ctx.globalAlpha = 1;
   }
@@ -1951,8 +2306,15 @@ figure button{margin:4px 4px 0 0}
       x1 = Math.min(cols - 1, (right >> 1) + 1);
     const y0 = Math.max(0, (topRow >> 1) - 1),
       y1 = Math.min(rows - 1, (bottom >> 1) + 1);
+    const dryRamp = (RAMP.length - 1) * (1 - visualDry) + 5.2 * visualDry;
+    const edgeLimit = EDGE * EDGE * (1 - .57 * visualDry);
+    const brightness = 1 - .075 * stillness;
     lum.fill(0);
-    for (let y = y0; y <= y1; y++)
+    for (let y = y0; y <= y1; y++) {
+      const front = .85 - (1 - recovery) * .94;
+      const band = recovery > 0 ? Math.max(0, 1 - Math.abs(y / rows - front) / .18) : 0;
+      const tint = visualDry * (1 - band);
+
       for (let x = x0, i = y * cols + x0, j = 2 * (y * sceneWidth + x0); x <= x1; x++, i++, j += 2) {
         const a = samples[j],
           b = samples[j + 1],
@@ -1995,18 +2357,28 @@ figure button{margin:4px 4px 0 0}
         r = clamp(gray + (r - gray) * sat, 0, 255);
         g = clamp(gray + (g - gray) * sat, 0, 255);
         blue = clamp(gray + (blue - gray) * sat, 0, 255);
+        if (tint > 0 || stillness > 0 || band > 0) {
+          r = Math.min(255, brightness * (r + tint * (30 + gray * .76 - r)) + band * 38);
+          g = Math.min(255, brightness * (g + tint * (25 + gray * .65 - g)) + band * 27);
+          blue = Math.min(255, brightness * (blue + tint * (22 + gray * .55 - blue)) + band * 13);
+        }
         const l = (54 * r + 183 * g + 19 * blue) / (256 * 255);
         lum[i] = l;
         if (l < BLACK) continue;
         ink[i] = r | (g << 8) | (blue << 16);
       }
+    }
     // Resolve boundary strokes first so a tile can never straddle one.
     for (let y = y0; y <= y1; y++) {
       for (let x = x0, i = y * cols + x0; x <= x1; x++, i++) {
         const l = lum[i];
         if (l < LETTER_SHADOW) owner[i] = 0;
         if (l < BLACK) continue;
-        let glyph = (l * (RAMP.length - 1)) | 0;
+        let glyph = (l * dryRamp) | 0;
+        if (visualDry > .70 + .001 * ((x * 19 + y * 31) & 127)) {
+          if (glyph === 3) glyph = GLYPHS.length - 1;
+          else if (glyph === 4) glyph = 6; // ':' in the sparse end of the ramp
+        }
         if (x > 0 && x < cols - 1 && y > 0 && y < rows - 1) {
           const a = lum[i - cols - 1],
             b = lum[i - cols],
@@ -2018,8 +2390,13 @@ figure button{margin:4px 4px 0 0}
             h = lum[i + cols + 1];
           const gx = c + 2 * e + h - a - 2 * d - f,
             gy = f + 2 * g + h - a - 2 * b - c;
-          if (gx * gx + gy * gy > EDGE * EDGE) {
+          if (gx * gx + gy * gy > edgeLimit) {
             owner[i] = 0;
+            if (visualDry > 0) {
+              const rgb = ink[i], lift = .25 * visualDry;
+              const red = rgb & 255, green = (rgb >> 8) & 255, blue = rgb >> 16;
+              ink[i] = (red + (234-red)*lift) | ((green + (216-green)*lift) << 8) | ((blue + (199-blue)*lift) << 16);
+            }
             const ax = Math.abs(gx),
               ay = Math.abs(gy) * ar;
             glyph = ay < 0.4142 * ax ? VERTICAL : ax < 0.4142 * ay ? DASH : gx * gy > 0 ? SLASH : BACKSLASH;
@@ -2069,13 +2446,14 @@ figure button{margin:4px 4px 0 0}
         if (l < BLACK) continue;
         const glyph = cellGlyph[i];
         let rampPixel = glyph * px * py;
-        let src = rampPixel, mask = masks, rowSkip = 0, gain = 1, rampFill = 0;
+        let src = rampPixel, mask = masks, rowSkip = 0, gain = 1, rampFill = 0, letterAlpha = 1;
         if (owner[i]) {
           const f = flowers[(owner[i] >>> 2) - 1];
           const tile = (y >> 1) * tileCols + ((x / TILE_W) | 0);
           const large = f.large && tileOwner[tile] === owner[i];
           const letter = large ? f.large[tileTone[tile]] : f.tones[Math.min(63, (l * 64) | 0)];
           if (letter) {
+            if (visualDry > 0) letterAlpha = f.inkAlpha.get(letter.c) ?? 1;
             mask = letter.mask;
             src = large ? (y % TILE_H) * py * TILE_W * px + (x % TILE_W) * px : 0;
             rowSkip = large ? (TILE_W - 1) * px : 0;
@@ -2095,6 +2473,7 @@ figure button{margin:4px 4px 0 0}
         for (let sy = 0, dst = y * py * stride + x * px; sy < py; sy++, dst += stride) {
           for (let sx = 0; sx < px; sx++, src++, rampPixel++) {
             let a = mask[src] + 1;
+            if (letterAlpha < 1) a += (masks[rampPixel] + 1 - a) * (1 - letterAlpha);
             if (rampFill) a += (256 - a) * masks[rampPixel] * rampFill;
             output[dst + sx] = 0xff000000 | ((r * a) >> 8) | (((g * a) >> 8) << 8) | (((b * a) >> 8) << 16);
           }
@@ -2135,6 +2514,7 @@ figure button{margin:4px 4px 0 0}
       ctx.fillStyle = f.headColor;
       ctx.fillText(f.display, (f.x + 0.5) * cw, (f.y + 0.5) * cw);
     }
+    drawWeather();
     drawTags();
   }
   // The garden persists only reduced raster images and numeric metadata.
@@ -2355,9 +2735,15 @@ figure button{margin:4px 4px 0 0}
     hudT = 0,
     paused = false,
     simTime = 0;
-  function update(dt, paint = true) {
+  function update(dt, paint = true, virtual = false) {
     simTime += dt * 1000;
-    if (inRoom()) tickRoom(); else quiet += dt;
+    if (inRoom()) tickRoom();
+    else {
+      soloClock = virtual ? soloClock + dt * 1000 : Math.max(soloClock, Date.now() + soloOffset);
+      if (virtual && paint) soloOffset = soloClock - Date.now();
+      quiet += dt;
+    }
+    updateWeather(dt);
     const slot = Math.floor(simTime / 100) % rateBins.length;
     if (slot !== rateSlot) {
       rateCount -= rateBins[slot];
@@ -2367,8 +2753,9 @@ figure button{margin:4px 4px 0 0}
     const rate = rateCount / 2;
     vigor += (Math.min(1, rate / 7) - vigor) * Math.min(1, dt * (rate / 7 > vigor ? 4 : 0.9));
     growth += (1 - Math.exp(-fed / 90) - growth) * Math.min(1, dt * 2);
+    if (dustDirty) collectGrains();
     drawScene(dt, paint);
-    let keep = 0;
+    let keep = 0, watered = false;
     for (const f of fallers) {
       if (f.seat === undefined) f.age += dt;
       else if (f.waiting) f.age = Math.min(0.92 * FALL / 1000, Math.max(0, (roomClock - f.startTime) / 1000));
@@ -2389,20 +2776,31 @@ figure button{margin:4px 4px 0 0}
         f.trailSize = Math.min(6, f.trailSize + 1);
       }
       if (t === 1) {
-        if (f.seat === undefined) f.bead = startBead(f.target, f.c, f.info.hue);
+        if (f.seat === undefined) {
+          f.bead = startBead(f.target, f.c, f.info.hue);
+          if (waterLanding(soloWater, Math.round(soloClock))) soundRelief();
+          watered = shapeDirty = true;
+        }
         continue;
       }
       fallers[keep++] = f;
     }
     fallers.length = keep;
+    if (watered) updateWeather(0);
     updatePetals(dt);
     updateBeads(dt);
     updateTags(dt, paint);
+    if (paint) updateMound();
+    if (mode === 'solo' && typed && shapeDirty && soloClock - shapeSavedAt >= 1000) saveShape();
   }
   function hud() {
     el('sCount').textContent = typed;
     el('sFlowers').textContent = flowers.filter((f) => f.planted).length;
     el('energy').value = charge;
+    const gauge = el('water');
+    gauge.hidden = !(dry > 0 || visualDry > 0);
+    gauge.style.opacity = String(smooth(clamp01(Math.max(dry, visualDry) / .055)));
+    gauge.value = 1 - dry;
   }
   function frame(now) {
     if (blendUntil) {
@@ -2436,8 +2834,80 @@ figure button{margin:4px 4px 0 0}
     resize();
     keyboardViewport();
   });
-  function resetScene(randomSeed) {
+  const SHAPE_KEY = 'keyfall.shape.v1';
+  const shapeKinds = Object.keys(heads);
+  function readShape() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SHAPE_KEY));
+      const nat = Number.isSafeInteger;
+      if (!s || s.v !== 1 || !nat(s.last) || s.last <= 0 || !nat(s.base) || s.base < 0 || s.base > 1000 ||
+          !nat(s.relief) || s.relief < 0 || !nat(s.typed) || s.typed < 0 || !nat(s.fed) || s.fed < 0 || !Array.isArray(s.flowers) ||
+          s.flowers.length < 5 || s.flowers.length > MAXF ||
+          new Set(s.flowers.map(row => row[0])).size !== s.flowers.length) return null;
+      for (const row of s.flowers) {
+        if (!Array.isArray(row) || row.length !== 9 || !row.every(Number.isFinite)) return null;
+        const [slot, kind, hue, sat, size, steps, born, delivered, dust] = row;
+        if (!nat(slot) || slot < 0 || slot >= MAXF || !nat(kind) || !shapeKinds[kind] ||
+            hue < 0 || hue > 360 || sat < 0 || sat > 100 || size <= 0 || size > 2 ||
+            !nat(steps) || steps < 0 || steps > STEPS || !nat(born) || !nat(delivered) || delivered < 0 ||
+            !nat(dust) || dust < 0 || dust > MEMORY) return null;
+      }
+      return s;
+    } catch { return null; }
+  }
+  function saveShape(flush = false) {
+    if (mode !== 'solo' || !(shapeDirty || (flush && retainShape))) return;
+    // Only committed, planted geometry can outlive a visit. All leaf values are numbers.
+    const snapshot = {
+      v: 1, typed, fed, base: soloWater.base,
+      last: Math.round(soloWater.last - soloOffset),
+      relief: soloWater.relief ? Math.round(soloWater.relief - soloOffset) : 0,
+      flowers: flowers.filter(f => f.planted).map(f => [
+        f.slot, shapeKinds.indexOf(f.kind), f.targetHue, f.sat, f.targetBig, f.steps,
+        f.born, f.delivered, Math.min(MEMORY, f.dust + f.chars.length)
+      ])
+    };
+    shapeSavedAt = soloClock;
+    try {
+      // An unchanged tab closing must not overwrite another tab's save or reseed.
+      if (!shapeDirty && localStorage.getItem(SHAPE_KEY) !== savedShapeRecord) return;
+      const record = JSON.stringify(snapshot);
+      if (record !== savedShapeRecord) localStorage.setItem(SHAPE_KEY, record);
+      savedShapeRecord = record;
+      shapeDirty = false;
+    } catch {}
+  }
+  function restoreShape() {
+    const s = readShape();
+    if (!s) return;
+    savedShapeRecord = JSON.stringify(s);
+    typed = s.typed;
+    fed = s.fed;
+    flowers = s.flowers.map(([slot, kind, hue, sat, big, steps, born, delivered, dust], i) => {
+      const f = newFlower({ kind: shapeKinds[kind], hue, sat, big }, true, slot, i);
+      f.steps = steps;
+      f.full = steps === STEPS;
+      f.open = f.goal = steps / STEPS;
+      Object.assign(f, { born, delivered, dust });
+      return f;
+    });
+    soloWater = freshWater(Math.min(s.last, soloClock));
+    retainShape = true;
+    soloWater.from = soloWater.base = s.base;
+    soloWater.relief = s.relief;
+    growth = 1 - Math.exp(-fed/90);
+    if (typed) el('hint').classList.add('off');
+  }
+  addEventListener('pagehide', () => {
+    if (mode === 'solo') saveShape(true);
+  });
+
+  function resetScene(randomSeed, restore = false) {
     seed(randomSeed);
+    if (restore) {
+      restoreShape();
+      retainShape = true;
+    }
     update(0);
     render();
     hud();
@@ -2467,11 +2937,11 @@ figure button{margin:4px 4px 0 0}
       sat: info.sat,
       big: info.big,
       special: info.special || '',
-      steps,
+      serial: 0, steps,
       chars: []
     };
   }
-  function emptyBouquet() {
+  function emptyBouquet(at = 0) {
     return {
       flowers: [...'af7ul'].map((c, i) => roomFlower(i, { ...classify(c), hue: seedColors[i] }, -5 + i, STEPS)),
       tags: [],
@@ -2482,6 +2952,7 @@ figure button{margin:4px 4px 0 0}
       tails: ['', '', '', ''],
       authors: '',
       total: 0,
+      dryRate, water: freshWater(at),
       fed: 0,
       last: 0,
       energy: 0,
@@ -2489,7 +2960,7 @@ figure button{margin:4px 4px 0 0}
       moonUntil: 0,
       rainUntil: 0,
       returned: true,
-      idle: 0,
+      rescuer: '', rescueSeat: 0,
       recent: [],
       palette: 350
     };
@@ -2504,17 +2975,13 @@ figure button{margin:4px 4px 0 0}
     if (!b.returned && at >= b.peak + 5200) {
       for (let i = 0; i < 64; i++) {
         const f = b.flowers[i % b.flowers.length];
+        f.serial = (f.serial || f.chars.length) + 1;
         f.chars.push(b.recent[i % b.recent.length]);
         if (f.chars.length > MEMORY) f.chars.shift();
         f.steps = Math.min(STEPS, f.steps + 1);
       }
       b.fed += 64;
       b.returned = true;
-    }
-    if (b.idle && at >= b.idle && b.tags.length) {
-      const n = 1 + Math.floor((at - b.idle) / 17200);
-      b.tags.splice(0, n);
-      b.idle += n * 17200;
     }
   }
   function roomMatches(b, c, s) {
@@ -2581,13 +3048,14 @@ figure button{margin:4px 4px 0 0}
     return start === e.c.length ? letters : Array.from(e.c);
   }
   function foldEvent(previous, event) {
-    if (event.k === 'reset') return { bouquet: emptyBouquet(), deliveries: [], words: [] };
+    if (event.k === 'reset') return { bouquet: emptyBouquet(event.t + FALL), deliveries: [], words: [] };
     const deliveries = [],
       words = [];
     const b = copy(previous),
       at = event.t + FALL,
       s = event.s;
     settleTimers(b, at);
+
     const person = identityOf(event);
     if (b.people[s] !== person) {
       if (b.people[s] && b.authors.includes(String(s))) {
@@ -2604,6 +3072,11 @@ figure button{margin:4px 4px 0 0}
     for (const c of eventLetters(event)) {
       const hits = roomMatches(b, c, s);
       if (/[\r\n]/.test(c)) continue;
+      if (!b.water.last) b.water.last = at;
+      if (waterLanding(b.water, at)) {
+        b.rescuer = cleanName(person.split('|').slice(1).join('|'));
+        b.rescueSeat = s;
+      }
       b.total++;
       b.fed++;
       b.counts[s]++;
@@ -2613,6 +3086,7 @@ figure button{margin:4px 4px 0 0}
       if (f.born === b.total && f.special === '雨') b.rainUntil = at + 8000;
       deliveries.push({ slot: f.slot, c });
       if (f.chars.length) f.steps = Math.min(STEPS, f.steps + 1);
+      f.serial = (f.serial || f.chars.length) + 1;
       f.chars.push(c);
       if (f.chars.length > MEMORY) f.chars.shift();
       if (!f.special) {
@@ -2647,7 +3121,6 @@ figure button{margin:4px 4px 0 0}
         for (const flower of b.flowers) flower.steps = STEPS;
       }
       b.last = at;
-      b.idle = at + 9000 + 17200;
     }
     return { bouquet: b, deliveries, words };
   }
@@ -2677,13 +3150,19 @@ figure button{margin:4px 4px 0 0}
       const triple = (a) => Array.isArray(a) && a.length === 3;
       const natural = (n) => Number.isSafeInteger(n) && n >= 0;
       if (
-        v !== 1 ||
+        (v !== 1 && v !== 2) ||
         typeof epoch !== 'string' ||
         epoch.length > 64 ||
         cursor.key !== record.k ||
         !validTime(cursor.t) ||
         hash !== digest(JSON.stringify(b)) ||
-        ![b.total, b.fed, b.last, b.peak, b.idle, b.moonUntil, b.rainUntil].every(natural) ||
+        ![b.total, b.fed, b.last, b.peak, b.moonUntil, b.rainUntil].every(natural) ||
+        (v === 2 && (b.dryRate !== dryRate || !b.water || !natural(b.water.base) || b.water.base > 1000 ||
+          typeof b.rescuer !== 'string' || b.rescuer.length > 12 || !validSeat(b.rescueSeat) ||
+          !Number.isFinite(b.water.spread) || b.water.spread < 0 || b.water.spread > 1 ||
+          !natural(b.water.from) || b.water.from < b.water.base || b.water.from > 1000 ||
+          !Number.isFinite(b.water.calmFrom) || b.water.calmFrom < 0 || b.water.calmFrom > 1 ||
+          !natural(b.water.cleared) || !natural(b.water.last) || !natural(b.water.relief) || !Number.isFinite(b.water.turn))) ||
         typeof b.returned !== 'boolean' ||
         !(b.energy >= 0 && b.energy <= 1 && Number.isFinite(b.energy)) ||
         !Number.isFinite(b.palette) ||
@@ -2723,7 +3202,7 @@ figure button{margin:4px 4px 0 0}
             f.big <= 2 &&
             natural(f.steps) &&
             f.steps <= STEPS &&
-            strings(f.chars, MEMORY, 32)
+            (f.serial === undefined || natural(f.serial)) && strings(f.chars, MEMORY, 32)
         ) ||
         !Array.isArray(b.tags) ||
         b.tags.length > TAG_LIMIT ||
@@ -2744,13 +3223,21 @@ figure button{margin:4px 4px 0 0}
         !b.locks.every((p) => Array.isArray(p) && typeof p[0] === 'string' && p[0].length <= 16 && validTime(p[1]))
       )
         return;
+      if (v === 1) {
+        b.dryRate = dryRate;
+        b.rescuer = '';
+        b.rescueSeat = 0;
+        delete b.idle;
+        b.water = freshWater(b.last || cursor.t + FALL);
+        return { cursor, hash: digest(JSON.stringify(b)), epoch, bouquet: b };
+      }
       return { cursor, hash, epoch, bouquet: b };
     } catch {
       return;
     }
   }
 
-  const params = new URLSearchParams(location.search || '');
+
   const localRoom = window.KEYFALL_TRANSPORT === 'local' || params.get('transport') === 'local';
   const roomName = /^#r-[a-z0-9-]{1,24}$/.test(location.hash) ? location.hash.slice(1) : 'main';
   const available =
@@ -2979,7 +3466,7 @@ figure button{margin:4px 4px 0 0}
         const existing = seats.find(Boolean);
         if (!existing) {
           const gate = this.root.child('seats/0'),
-            epoch = this.key();
+            epoch = this.now().toString(36).padStart(10, '0') + this.key();
           const lock = await gate.transaction(
             (p) => (!activeSeat(p, this.now()) ? mine('opening:' + epoch) : undefined),
             null,
@@ -3160,7 +3647,7 @@ figure button{margin:4px 4px 0 0}
   let roomClock = 0,
     shedTick = 0,
     blendUntil = 0,
-    seenCheckpoint;
+    seenCheckpoint, announcedRelief = 0;
   const inRoom = () => mode === 'seat' || mode === 'watch';
   const timeNow = () => transport?.now() ?? Date.now();
   function blankLog() {
@@ -3174,6 +3661,7 @@ figure button{margin:4px 4px 0 0}
     flightGroups.clear();
     nextTimer = Infinity;
     seenCheckpoint = null;
+    announcedRelief = timeNow();
     shedTick = 0;
   }
   function crossFade() {
@@ -3238,6 +3726,8 @@ figure button{margin:4px 4px 0 0}
         const { kind, hue, sat, big, special } = model;
         f = newFlower({ kind, hue, sat, big, special }, false, model.slot, i);
         flowers[i] = f;
+        dustDirty = true;
+        f.dust = model.born < 0 ? 4 : 0;
         f.roomBorn = model.born;
         f.planted = true;
         f.s = animate && model.born > 0 ? 0.03 : 1;
@@ -3256,8 +3746,12 @@ figure button{margin:4px 4px 0 0}
       }
       f.targetHue = model.hue;
       f.targetBig = model.big;
-      f.delivered = model.chars.length;
+      const serial = model.serial ?? model.chars.length;
+      if (f.delivered !== serial) { f.grains = null; dustDirty = true; }
+      f.delivered = serial;
       if (model.chars.length !== f.chars.length || model.chars.some((c, j) => c !== f.chars[j])) {
+        dustDirty = true;
+        f.grains = null;
         f.chars = model.chars.slice();
         f.dirty = true;
         f.hit = animate ? 1 : 0;
@@ -3271,11 +3765,11 @@ figure button{margin:4px 4px 0 0}
     syncRoomTags(b);
     if (typed) el('hint').classList.add('off');
     else el('hint').classList.remove('off');
-    nextTimer = Math.min(!b.returned ? b.peak + 5200 : Infinity, b.tags.length ? b.idle : Infinity);
+    nextTimer = !b.returned ? b.peak + 5200 : Infinity;
   }
   function projectRoom(at, animate) {
     let view = logic;
-    if ((!logic.returned && at >= logic.peak + 5200) || (logic.tags.length && at >= logic.idle)) {
+    if (!logic.returned && at >= logic.peak + 5200) {
       view = copy(logic);
       settleTimers(view, at);
     }
@@ -3439,10 +3933,18 @@ figure button{margin:4px 4px 0 0}
     }
     if (replay || now >= nextTimer) projectRoom(now, !replay);
     if (replay) sharedPeak(now, false);
+    // A checkpoint can overtake the event notification on a connected screen.
+    // Carry the cue through either delivery path and consume it once per drought.
+    if (logic.water.relief > announcedRelief) {
+      announcedRelief = logic.water.relief;
+      toast((logic.rescuer || cleanName(seats[logic.rescueSeat]?.name) || '同桌') + ' 澆了水');
+      soundRelief();
+    }
     quiet = logic.last ? Math.max(0, (now - logic.last) / 1000) : 0;
     grandTime = logic.peak && now >= logic.peak && now < logic.peak + 6000 ? (now - logic.peak) / 1000 : -1;
     charge = roomCharge(logic, now);
     if (changed || replay) {
+      updateWeather(0);
       hud();
       drawSeats();
     }
@@ -3457,7 +3959,7 @@ figure button{margin:4px 4px 0 0}
       (!base.cursor || compare(cursor, base.cursor) > 0) &&
       now - lastSave >= SNAP_INTERVAL
     ) {
-      const record = { k: cursor.key, d: JSON.stringify({ v: 1, epoch, cursor, hash: logicHash, bouquet: logic }) };
+      const record = { k: cursor.key, d: JSON.stringify({ v: 2, epoch, cursor, hash: logicHash, bouquet: logic }) };
       const keys = new Set([...history.values()].filter((e) => compare(e, cursor) <= 0).map((e) => e.key));
       lastSave = now;
       const job = transport.save(seat, record, cursor, keys).catch(() => false);
@@ -3529,6 +4031,13 @@ figure button{margin:4px 4px 0 0}
         showModel(logic, false);
         fallers.length = beads.length = petals.length = 0;
       }
+      if (!cursor && nextEpoch && (!epoch || epoch !== nextEpoch)) {
+        // New generations carry their creation time even after the founder leaves.
+        const created = /^0[0-9a-z]{9}/.test(nextEpoch) ? parseInt(nextEpoch.slice(0, 10), 36) : 0;
+        logic = emptyBouquet(created);
+        logicHash = digest(JSON.stringify(logic));
+        base = { bouquet: logic, cursor, hash: logicHash };
+      }
       if (nextEpoch || mode === 'watch') epoch = nextEpoch;
       if (mode === 'seat' && !busy && seats[seat] && seats[seat].id !== session) {
         transport.cancelSeat?.(seat).catch(() => {});
@@ -3587,7 +4096,7 @@ figure button{margin:4px 4px 0 0}
           connected = online;
           if (!online) for (const lost of offlineWaiters) lost();
           statusText = online ? '已連線' : wasOnline ? '離線，重新連線中' : '連線中';
-          if (online && mode === 'solo' && !optedSolo && !typed) mode = 'lobby';
+          if (online && mode === 'solo' && !optedSolo) mode = 'lobby';
           if (online) wasOnline = true;
           roomUI();
           if (reconnect && inRoom() && !busy) restoreSeat(net);
@@ -3680,6 +4189,7 @@ figure button{margin:4px 4px 0 0}
       membership++;
       seat = i;
       myName = name;
+      if (mode === 'solo' && shapeDirty) saveShape();
       mode = 'seat';
       try {
         localStorage.setItem('keyfall.name', name);
@@ -3729,7 +4239,7 @@ figure button{margin:4px 4px 0 0}
       mode = next;
       optedSolo = next === 'solo';
       blankLog();
-      resetScene();
+      resetScene(undefined, next === 'solo');
       if (next === 'solo') {
         if (transport) transport.close();
         transport = starting = null;
@@ -3751,6 +4261,7 @@ figure button{margin:4px 4px 0 0}
     if (!available || mode === 'seat' || busy) return false;
     await startNetwork();
     if (!connected) return false;
+    if (mode === 'solo' && shapeDirty) saveShape();
     mode = 'watch';
     seat = null;
     resetForRoom();
@@ -3759,7 +4270,10 @@ figure button{margin:4px 4px 0 0}
     return true;
   }
   function requestReset(seedValue) {
-    if (mode === 'solo') resetScene(seedValue);
+    if (mode === 'solo') {
+      try { localStorage.removeItem(SHAPE_KEY); } catch {}
+      resetScene(seedValue);
+    }
     else if (mode === 'seat' && connected && !el('confirmReset').open) el('confirmReset').showModal();
   }
   for (let i = 0; i < 3; i++)
@@ -3809,19 +4323,23 @@ figure button{margin:4px 4px 0 0}
   }
 
   resize();
-  resetScene();
+  if (window.ResizeObserver) new ResizeObserver(measureFloor).observe(el('bottomBar'));
+  resetScene(undefined, true);
   initRoom();
   if (mode==='solo' && matchMedia('(pointer:fine)').matches) kb.focus({ preventScroll: true });
   if (document.fonts?.ready) document.fonts.ready.then(() => {
     cacheGlyphs();
     for (const t of tags) t.dirty = true;
+    pleaSprite.dirty = true;
+    moundStamp = '';
   });
   function soloDigest() {
-    return digest(JSON.stringify([typed,fed,charge,grandTime,cooldown,wordTail,secrets,
+    return digest(JSON.stringify([dryRate,soloWater.base,typed,fed,charge,grandTime,cooldown,wordTail,secrets,
       flowers.map(f=>[f.slot,f.kind,f.targetHue,f.special,f.steps,f.reserved,f.chars]),
       tags.filter(t=>t.word && t.fade<0).map(t=>[t.word,t.flower.slot,t.born])]));
   }
   window.__kf = Object.freeze({
+    saved: readShape,
     feed: (text) => drop(String(text)),
     join, leave: () => leaveMode(available ? 'lobby' : 'solo'), watch:watchRoom, solo:() => leaveMode('solo'),
     energy: (v) => {
@@ -3835,13 +4353,14 @@ figure button{margin:4px 4px 0 0}
     },
     advance(seconds) {
       const frames = Math.ceil(clamp(Number(seconds) || 0, 0, 30) * 60);
-      for (let i = 0; i < frames; i++) update(1 / 60, i === frames - 1);
+      for (let i = 0; i < frames; i++) update(1 / 60, i === frames - 1, true);
       render();
       hud();
     },
     state: () => ({
       mp:{mode,room:roomName,seat,seats:seats.map(p=>p ? {name:cleanName(p.name)} : null),
         cursor:cursor?.key ?? null,hash:mode === 'solo' ? soloDigest() : logicHash,status:mode === 'solo' ? '離線' : statusText,pending:sending.size+(buffer?1:0)+pendingOrder.length},
+      dry, calm, mound: Math.max(0, settledEnd - moundStart), plea: pleaText,
       typed,
       fed,
       energy: charge,
