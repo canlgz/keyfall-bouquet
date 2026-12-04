@@ -2763,6 +2763,9 @@ figure button{margin:4px 4px 0 0}
     audio,
     master,
     bus,
+    dryBus,
+    noise,
+    objectSounds = 0,
     echo;
   const voices = Array(16).fill(null);
   let recording = null,
@@ -2783,6 +2786,10 @@ figure button{margin:4px 4px 0 0}
         master = audio.createGain();
         master.gain.value = 0.68;
         bus.connect(limiter);
+        dryBus = limiter;
+        noise = audio.createBuffer(1, audio.sampleRate * .5 | 0, audio.sampleRate);
+        const grain = noise.getChannelData(0);
+        for (let i = 0, seed = 22222; i < grain.length; i++) grain[i] = ((seed = (seed * 16807) % 2147483647) / 1073741823.5) - 1;
         limiter.connect(master);
         master.connect(audio.destination);
         echo = audio.createDelay(1);
@@ -2857,6 +2864,36 @@ figure button{margin:4px 4px 0 0}
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     voice.end = end + 0.02;
     osc.stop(voice.end);
+  }
+  // The bouquet rings: bright plucks that echo. The table answers differently and dry: a short breath
+  // drawn inward, then a low knock with a ceramic tick as the object takes the word. Nothing here echoes.
+  function objectSound(pan, delay, pitch, weight) {
+    if (!soundOn || !dryBus || audio.state !== 'running') return;
+    objectSounds++;
+    const at = audio.currentTime + Math.max(.02, delay), out = audio.createGain(), stereo = audio.createStereoPanner?.();
+    out.gain.value = 1;
+    if (stereo) { stereo.pan.value = clamp(pan, -.85, .85); out.connect(stereo); stereo.connect(dryBus); } else out.connect(dryBus);
+    const breath = audio.createBufferSource(), band = audio.createBiquadFilter(), air = audio.createGain();
+    breath.buffer = noise; band.type = 'bandpass'; band.Q.value = 5;
+    const inhale = Math.min(.34, Math.max(.12, delay - .02)), from = at - inhale;
+    band.frequency.setValueAtTime(420, from); band.frequency.exponentialRampToValueAtTime(2600, at);
+    air.gain.setValueAtTime(.0001, from); air.gain.exponentialRampToValueAtTime(.02 * weight, at - .02);
+    air.gain.exponentialRampToValueAtTime(.0001, at + .03);
+    breath.connect(band); band.connect(air); air.connect(out);
+    breath.start(from); breath.stop(at + .05);
+    const base = 98 * 2 ** (scaleNotes[pitch % 5] / 12) * (pitch % 2 ? 1.5 : 1);
+    const body = audio.createOscillator(), bodyGain = audio.createGain();
+    body.type = 'sine';
+    body.frequency.setValueAtTime(base * 2.1, at); body.frequency.exponentialRampToValueAtTime(base, at + .07);
+    bodyGain.gain.setValueAtTime(.0001, at); bodyGain.gain.exponentialRampToValueAtTime(.085 * weight, at + .006);
+    bodyGain.gain.exponentialRampToValueAtTime(.0001, at + .24);
+    body.connect(bodyGain); bodyGain.connect(out); body.start(at); body.stop(at + .26);
+    const tick = audio.createOscillator(), tickGain = audio.createGain();
+    tick.type = 'triangle'; tick.frequency.setValueAtTime(base * 5.52, at);
+    tickGain.gain.setValueAtTime(.0001, at); tickGain.gain.exponentialRampToValueAtTime(.022 * weight, at + .003);
+    tickGain.gain.exponentialRampToValueAtTime(.0001, at + .075);
+    tick.connect(tickGain); tickGain.connect(out); tick.start(at); tick.stop(at + .09);
+    tick.onended = () => { out.disconnect(); stereo?.disconnect(); };
   }
   function shimmer(hue, wide = false) {
     const root = Math.floor((hue / 360) * 10);
@@ -4214,6 +4251,13 @@ figure button{margin:4px 4px 0 0}
   // typed: a character written straight into the focused object. It comes at once and from alternating sides.
   function gatherWord(slot, word, flower, typed) {
     const now = performance.now();
+    if (typed && !/\S/.test(word)) return;
+    const count = Math.min(12, Array.from(String(word)).length), flight = MOTION < 1 ? .13 : (typed ? 0 : .52) + .95 + Math.min(.055, .5 / count) * (count - 1);
+    const scene = activePlots().scenes[slot];
+    if (scene && objectPoint(scene, gatherPoint)) {
+      const kind = kindIds.indexOf(scene.kind);
+      objectSound((2 * gatherPoint.x / W - 1) * .8, flight, kind + (typed ? gathers.length % 3 : 0), typed ? .6 : 1);
+    }
     if (MOTION < 1) { gatherPulse[slot] = now; return; }
     let fx = NaN, fy = NaN;
     if (flower) {
@@ -4253,8 +4297,8 @@ figure button{margin:4px 4px 0 0}
       }
       ctx.setLineDash([]);
       // The word flies in from the nearer side of the screen, letter after letter, and is drawn into the object.
-      const n = g.chars.length, side = g.typed || Math.abs(x - W / 2) < W * .05 ? g.spin : Math.sign(x - W / 2);
-      const sx = side < 0 ? -18 : W + 18, sy = y - 34 + (g.typed ? 60 : 0), lag = Math.min(.055, .5 / n);
+      const n = g.chars.length, side = Math.sign(x - W / 2) || g.spin; // always the object's own side
+      const sx = side < 0 ? -18 : W + 18, sy = y - 34, lag = Math.min(.055, .5 / n);
       g.span = .95 + lag * (n - 1);
       ctx.shadowColor = `hsl(${hue},70%,70%)`; ctx.shadowBlur = 9;
       for (let j = 0; j < n; j++) {
@@ -7316,7 +7360,7 @@ figure button{margin:4px 4px 0 0}
       run:soloReader.run, card: cardFlower ? cardFlower.mat - 10 : null,
       res:inRoom()?{level:resonanceAt(logic.res,timeNow()),hue:logic.res.hue}:{level:0,hue:48},
       moods:inRoom()?logic.moods.map(list=>seatMood(list,timeNow())):[null,null,null],
-      scenes:sceneState(), focus:activePlots().focus, gathers:gathers.length,
+      scenes:sceneState(), focus:activePlots().focus, gathers:gathers.length, objectSounds, audio:audio?.state ?? null,
       mood: bouquetMood(),
       dry, calm, mound: Math.max(0, settledEnd - moundStart), plea: pleaText,
       typed,
