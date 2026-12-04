@@ -2837,6 +2837,33 @@ figure button{margin:4px 4px 0 0}
   let recording = null,
     keyboardLift = 0;
   const scaleNotes = [0, 2, 4, 7, 9];
+  // The feeling of what was just read colours the sound. After a dark word the same plucks are tuned
+  // to the minor pentatonic on the same root; they drift back to the major one within some seconds.
+  // A word that carries feeling also answers for itself: bright words rise, dark words fall lower and softer.
+  const darkNotes = [0, 3, 5, 7, 10], heard = new Set();
+  let soundMood = 0, soundMoodAt = 0, feelSounds = 0, feelAnswerAt = -1e9, feelAnswerSign = 0;
+  const moodNow = () => soundMood * Math.exp(-(performance.now() - soundMoodAt) / 14000);
+  function feelSound(reading, pan = 0) {
+    const v = reading?.v;
+    if (!v) return;
+    const before = moodNow();
+    soundMood = clamp(before + (v - before) * .55, -1, 1); soundMoodAt = performance.now();
+    // A phrase poured again and again keeps its tuning but does not repeat its answer on every pass.
+    if (soundMoodAt - feelAnswerAt < 1200 && Math.sign(v) === feelAnswerSign) return;
+    if (!soundOn || !bus || audio.state !== 'running') return;
+    feelAnswerAt = soundMoodAt; feelAnswerSign = Math.sign(v);
+    feelSounds++;
+    const s = Math.min(1, Math.abs(v)) * (.72 + .14 * Math.min(2, reading.a || 0));
+    if (v > 0) {
+      tone(7, pan, .016 * s, .03, .6, .06);
+      tone(9, pan, .014 * s, .03, .78, .15);
+      if (v >= .7) tone(12, pan, .011 * s, .03, 1.05, .25);
+    } else {
+      tone(6, pan, .019 * s, .12, .95, .06);
+      tone(5, pan, .017 * s, .12, 1.1, .2);
+      if (v <= -.7) tone(3, pan, .015 * s, .13, 1.35, .36);
+    }
+  }
   function unlock() {
     if (!soundOn) return;
     try {
@@ -2917,7 +2944,7 @@ figure button{margin:4px 4px 0 0}
     }
     const { osc, env, stereo } = voice,
       end = start + attack + decay;
-    const midi = 48 + 12 * Math.floor(index / 5) + scaleNotes[index % 5];
+    const midi = 48 + 12 * Math.floor(index / 5) + (moodNow() < -.22 ? darkNotes : scaleNotes)[index % 5];
     osc.frequency.cancelScheduledValues(now);
     osc.frequency.setValueAtTime(440 * 2 ** ((midi - 69) / 12), start);
     osc.type = attack > 0.1 ? 'sine' : 'triangle';
@@ -3156,6 +3183,7 @@ figure button{margin:4px 4px 0 0}
         recentReadings=[...recentReadings.slice(-11),reading];
       }
       resolveScene(scene,word,base);
+      feelSound(reading);
       if (oldKind!==scene.kind) syncPlots();
       flyWord(word,null,reading?.v?feelingHue(reading.v):sceneKinds.get(scene.kind).hue,source,0,false,reading);
       shapeDirty=true;
@@ -3172,6 +3200,7 @@ figure button{margin:4px 4px 0 0}
     if (flower.born !== source.flowerBorn) return;
     const hue = reading?.v && !special ? feelingHue(reading.v) : flower.replacement?.hue ?? flower.hue;
     readWord(flower, word, reading);
+    feelSound(reading);
     let tag;
     if (word===source.discovery && sources.length===1) {
       // Its discovery already flew on the keystroke. The lexical decision can arrive later.
@@ -6975,6 +7004,7 @@ figure button{margin:4px 4px 0 0}
         if (f) f.words=history.filter(w=>w.born===hit.born);
       }
       if (roomClock-event.t-FALL>2200) continue;
+      if (hit.reading && !shown.has(id) && !heard.has(id)) { heard.add(id); if (heard.size > 400) heard.clear(); feelSound(hit.reading); }
       const flies = !hit.alreadyFlew && !shown.has(id) && MOTION === 1;
       if (flies) {
         const src=hit.plot!==undefined ? {scene:{slot:hit.plot,born:hit.born}} : null;
@@ -7716,7 +7746,7 @@ figure button{margin:4px 4px 0 0}
         id: recital.piece.id, line: recital.line, typed: recital.typed, total: recital.total,
         resting: recital.resting, lapse: recital.lapse, done: recital.done
       } : null,
-      pointerPhrase:loadedPhrase(), pointerIndex, heavyDrops,
+      pointerPhrase:loadedPhrase(), pointerIndex, heavyDrops, soundMood:moodNow(), feelSounds,
       heavy:weightedTags(),
       run:soloReader.run, card: cardFlower ? cardFlower.mat - 10 : null,
       res:inRoom()?{level:resonanceAt(logic.res,timeNow()),hue:logic.res.hue}:{level:0,hue:48},
