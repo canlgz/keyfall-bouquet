@@ -1328,6 +1328,7 @@ figure button{margin:4px 4px 0 0}
       flushModifier(r, emit);
       if (token?.neg || token?.emphasis) r.modifier = {text, sources, base:token.base, neg:!!token.neg};
       else if (raw) emitChinese(r,text,token.base,sources,raw,emit);
+      else if (emit.plain) emit.plain(text,sources); // unread Han still reaches the table
     }
     if (final && r.hanRun) {
       flushModifier(r,emit);
@@ -1599,6 +1600,82 @@ figure button{margin:4px 4px 0 0}
   }
   const freshPlots = () => ({scenes:Array(6).fill(null),focus:null,focusAt:0});
   let plots = freshPlots(), paletteOpen = false, armedKind = null;
+  // Watering feeds the table. A word that belongs to an object is also written into that object;
+  // without one, a seedling outline grows in a free place. A seedling roots after three words or
+  // when somebody takes the focus to write in it, and is cleared when nothing reaches it in time.
+  // The rule is pure in (plots, word, clock), because rooms run it inside their shared model.
+  const SEED_LIFE = 45000, SEED_ROOT = 3, SEED_MAX = 2;
+  const feedKeys = new Map();
+  {
+    const own = {cloud:'teapot kettle pot 茶壺 茶壶 壺', rain:'bottle flask vase wine 瓶 花瓶 酒', snow:'pear fruit apple 梨 蘋果 水果',
+      wave:'tea cup teacup saucer coffee drink mug 茶杯 茶盞 茶 杯 咖啡 喝', house:'book books novel read reading story page 書 书 書冊 讀 故事 小說'};
+    for (const kind of SCENE_KINDS) for (const word of (own[kind.id] ?? kind.words ?? '').split(/\s+/).filter(Boolean)) {
+      if (!feedKeys.has(word.toLowerCase())) feedKeys.set(word.toLowerCase(),kind.id);
+      if (!feedKeys.has(simplify(word))) feedKeys.set(simplify(word),kind.id);
+    }
+  }
+  function feedKind(word,base) {
+    const w=String(word).toLowerCase();
+    let kind=feedKeys.get(w) || feedKeys.get(base);
+    if (!kind && /\p{Script=Han}/u.test(w)) {
+      const cs=Array.from(w);
+      for (let n=cs.length-1;n>0 && !kind;n--) for (let i=0;i+n<=cs.length && !kind;i++)
+        kind=feedKeys.get(cs.slice(i,i+n).join(''));
+    }
+    return kind || null;
+  }
+  const staleSeed = (s,at) => !!s && s.seed>0 && at-s.fedAt>=SEED_LIFE;
+  function sweepSeeds(p,at) {
+    let swept=false;
+    for (let i=0;i<6;i++) if (staleSeed(p.scenes[i],at)) { p.scenes[i]=null; if (p.focus===i) p.focus=null; swept=true; }
+    return swept;
+  }
+  function rootSeed(scene) { if (scene?.seed) { delete scene.seed; delete scene.fedAt; } }
+  // Returns {slot, grown, done} or null.
+  function feedObject(p,word,base,reading,at,born) {
+    const kind=feedKind(word,base);
+    if (!kind) return null;
+    sweepSeeds(p,at);
+    let scene=p.scenes.find(s=>s && s.kind===kind && !s.done), grown=false;
+    if (!scene) {
+      if (p.scenes.some(s=>s && s.kind===kind)) return null;
+      const seeds=p.scenes.filter(s=>s && s.seed);
+      if (seeds.length>=SEED_MAX) {
+        const oldest=seeds.reduce((a,b)=>a.fedAt<=b.fedAt?a:b);
+        if (p.focus===oldest.slot) return null;
+        p.scenes[oldest.slot]=null;
+      }
+      let slot=0;
+      for (const c of kind) slot=(slot*31+c.charCodeAt(0))%6;
+      for (let n=0;n<6 && p.scenes[slot];n++) slot=(slot+1)%6;
+      if (p.scenes[slot]) return null;
+      scene=p.scenes[slot]=createPlot(kind,slot);
+      scene.seed=1; scene.fedAt=at;
+      if (born!==undefined) scene.born=born;
+      grown=true;
+    } else if (scene.seed) {
+      scene.fedAt=at;
+      if (++scene.seed>SEED_ROOT) rootSeed(scene);
+    }
+    for (const c of Array.from(String(word))) sceneChar(scene,c);
+    sceneChar(scene,' ');
+    if (reading) scene.sem=averageReading(scene.sem,reading);
+    const done=finishSceneStroke(scene);
+    if (done) { rootSeed(scene); if (p.focus===scene.slot) p.focus=null; }
+    return {slot:scene.slot,grown,done,kind};
+  }
+  function feedSolo(word,base,reading) {
+    if (mode!=='solo' || recital) return;
+    const fed=feedObject(plots,word,base,reading,simTime);
+    if (!fed) return;
+    shapeDirty=true;
+    if (fed.grown) retainShape=true;
+    if (fed.done) toast(sceneKinds.get(fed.kind).label+' 寫成了');
+    else if (fed.grown && !seedTold) { seedTold=true; toast('桌上長出了'+sceneKinds.get(fed.kind).label+' · 繼續寫到它，它就長實'); }
+    syncPlots();
+  }
+  let seedTold=false;
+  const roomPlotView={scenes:Array(6).fill(null),focus:null,focusAt:0};
   const sceneRects = Array.from({length:6}, () => ({x:0,y:0,w:0,h:0}));
   const sceneViews = Array(6).fill(null);
   const removeButtons = [], placementButtons = [];
@@ -1678,14 +1755,20 @@ figure button{margin:4px 4px 0 0}
   const idleRoomPlots={scenes:null,focus:null};
   function activePlots() {
     if (!inRoom() || !logic) return plots;
-    if (logic.focus===null || roomClock-logic.focusAt<20000) return logic;
-    idleRoomPlots.scenes=logic.scenes;
-    return idleRoomPlots;
+    const idle=logic.focus!==null && roomClock-logic.focusAt>=20000;
+    if (!logic.scenes.some(s=>staleSeed(s,roomClock))) {
+      if (!idle) return logic;
+      idleRoomPlots.scenes=logic.scenes;
+      return idleRoomPlots;
+    }
+    for (let i=0;i<6;i++) roomPlotView.scenes[i]=staleSeed(logic.scenes[i],roomClock)?null:logic.scenes[i];
+    roomPlotView.focus=idle?null:logic.focus; roomPlotView.focusAt=logic.focusAt;
+    return roomPlotView;
   }
   function sceneState() {
     const p=activePlots();
     return p.scenes.filter(Boolean).map(s => ({slot:s.slot,kind:s.kind,n:s.text.length,
-      cap:sceneKinds.get(s.kind).capacity,done:s.done,focus:p.focus===s.slot,
+      cap:sceneKinds.get(s.kind).capacity,done:s.done,focus:p.focus===s.slot,seed:s.seed||0,
       v:s.sem.v,a:s.sem.a,rect:{...sceneRects[s.slot]}}));
   }
   function layoutPlots() {
@@ -1697,12 +1780,12 @@ figure button{margin:4px 4px 0 0}
     if (scene) focusChip.textContent='正在寫：'+sceneKinds.get(scene.kind).label+
       (W<=620?' · 點這裡回到澆花':' · 按 Esc 或點花束回到澆花');
     plotPalette.hidden=!paletteOpen;
-    const full=p.scenes.every(Boolean);
+    const full=p.scenes.every(s=>s && !s.seed);
     el('plotTitle').textContent=full?'六個位置都滿了，先移除一個':armedKind?'點桌上的光圈放置'+sceneKinds.get(armedKind).label:'選一件桌上的物品';
     el('plotChoices').hidden=full || !!armedKind;
     for (let i=0;i<6;i++) {
       removeButtons[i].hidden=!paletteOpen || !p.scenes[i];
-      placementButtons[i].hidden=!armedKind || !!p.scenes[i];
+      placementButtons[i].hidden=!armedKind || (!!p.scenes[i] && !p.scenes[i].seed);
       if (armedKind) placementButtons[i].setAttribute('aria-label','位置 '+(i+1)+' · '+sceneKinds.get(armedKind).label);
     }
   }
@@ -1720,17 +1803,18 @@ figure button{margin:4px 4px 0 0}
     }
     if (mode !== 'solo' || (slot!==null && (!validSlot(slot) || !plots.scenes[slot] || plots.scenes[slot].done))) return;
     endSoloRun();
+    if (slot!==null) rootSeed(plots.scenes[slot]);
     plots.focus=slot; plots.focusAt=simTime;
     syncPlots();
   }
   function placeScene(kind,slot,replace=false) {
     kind=sceneKinds.has(kind)?kind:sceneKeys.get(String(kind).toLowerCase()) || 'auto';
     if (inRoom()) {
-      if (!validSlot(slot) || logic.scenes[slot]) return -1;
+      if (!validSlot(slot) || (logic.scenes[slot] && !logic.scenes[slot].seed)) return -1;
       if (!sceneControl('scene',slot+(sceneKinds.has(kind)?kind:'auto'))) return -1;
       closePalette(); return slot;
     }
-    if (mode !== 'solo' || !validSlot(slot) || (plots.scenes[slot] && !replace)) return -1;
+    if (mode !== 'solo' || !validSlot(slot) || (plots.scenes[slot] && !plots.scenes[slot].seed && !replace)) return -1;
     endSoloRun(); closeCard();
     plots.scenes[slot]=createPlot(kind,slot);
     plots.focus=slot; plots.focusAt=simTime;
@@ -1756,7 +1840,7 @@ figure button{margin:4px 4px 0 0}
     const index=row*sceneWidth+col, inside=col>=0 && row>=0 && col<sceneWidth && row<sceneHeight;
     if (armedKind) {
       let nearest=-1, distance=Infinity;
-      for (let i=0;i<6;i++) if (!p.scenes[i]) {
+      for (let i=0;i<6;i++) if (!p.scenes[i] || p.scenes[i].seed) {
         const at=places[i].screen, d=(x-at.x)**2+(y-at.y)**2;
         if (d<distance) { distance=d; nearest=i; }
       }
@@ -2134,7 +2218,7 @@ figure button{margin:4px 4px 0 0}
     return {rowY:new Float64Array(kind.rows), rowCount:new Uint16Array(kind.rows),
       kind:s.kind, text:s.text.slice(), done:s.done, restoredCells:s.restoredCells, model,
       letters, height:kind.rows*CELL_V, used:s.done?kind.capacity:used, slot:s.slot, mat:LIP+1+s.slot,
-      planes:new Float32Array(model.materials.length*6), hue:-1};
+      planes:new Float32Array(model.materials.length*6), hue:-1, dim:1};
   }
 
   // Two affine planes locate unfinished material in the packing grid during the depth pass.
@@ -2182,7 +2266,7 @@ figure button{margin:4px 4px 0 0}
       if (cell>=view.used) {
         // A staggered screen-cell lattice stays as fine as the bouquet glyphs at every depth.
         if (((x>>1)+2*(y>>1))%4) continue;
-        const lit=150+(tone*.55|0);
+        const lit=(150+(tone*.55|0))*(.3+.7*view.dim)|0;
         samples[i]=(((ghostInk&0xff00ff)*lit>>>8)&0xff00ff)|((((ghostInk>>>8)&255)*lit)&0xff00)|owner;
         surfaceState[i]=-1;
       } else {
@@ -2243,13 +2327,15 @@ figure button{margin:4px 4px 0 0}
     }
   }
   function drawScenes(p) {
+    if (p===plots && sweepSeeds(plots,simTime)) { shapeDirty=retainShape=true; syncPlots(); }
     setGlazeFamilies(p.scenes);
     pickDepth.fill(0);
+    const seedClock=p===plots?simTime:roomClock;
     for (let i=0;i<6;i++) {
       const place=places[i], s=p.scenes[i], r=sceneRects[i];
       project(place.x,TABLE_Y+.012,place.z,place.screen);
       place.screen.x*=cw; place.screen.y*=cw;
-      if (armedKind && !s) placementButtons[i].style.transform='translate('+Math.round(place.screen.x-14)+'px,'+Math.round(place.screen.y-11)+'px)';
+      if (armedKind && (!s || s.seed)) placementButtons[i].style.transform='translate('+Math.round(place.screen.x-14)+'px,'+Math.round(place.screen.y-11)+'px)';
       if ((!s && armedKind) || (s && p.focus===i)) raster(placeRing,identity,place.x,TABLE_Y,place.z,s ? PROP_SCALE*Math.max(.28,surfaceModel(sceneKinds.get(s.kind)).radius+.035)/.42 : 1.22,0,.035);
       if (!s) { sceneViews[i]=null; continue; }
       let view=sceneViews[i];
@@ -2258,6 +2344,7 @@ figure button{margin:4px 4px 0 0}
         view=sceneViews[i]=buildSceneView(s);
       }
       view.source=s.text;
+      view.dim=s.seed ? clamp01((SEED_LIFE-(seedClock-s.fedAt))/7000) : 1;
       const hue=Math.round(lerpHue(glazeHues[i],feelingHue(s.sem.v),Math.min(.065,Math.abs(s.sem.v)*.06)));
       if (hue!==view.hue) { dye(view.mat,hue,.57,.96); view.hue=hue; }
       const motion=MOTION===1 ? (1-.84*visualDry)*(s.text.length?1:0) : 0;
@@ -2960,7 +3047,8 @@ figure button{margin:4px 4px 0 0}
       shapeDirty=true;
       return;
     }
-    if (provisional) provisional.words.push(word);
+    if (provisional) { provisional.words.push(word); provisional.fed.push([word,base,reading]); }
+    else feedSolo(word,base,reading);
     const special = Object.hasOwn(discoveries, word.toLowerCase());
     if (special && /^[a-z]+$/i.test(word)) {
       // A new bud can consume the discovery on the next boundary stroke.
@@ -2988,6 +3076,11 @@ figure button{margin:4px 4px 0 0}
     attachWord(word, flower, sources, hue, !!reading);
   }
 
+  emitWord.plain = (text,sources) => {
+    if (sources.at(-1).scene || !feedKind(text,text)) return;
+    if (provisional) provisional.fed.push([text,text,null]);
+    else feedSolo(text,text,null);
+  };
   emitWord.keyword = (word,source) => {
     const scene=source?.scene;
     if (scene?.kind==='auto' && sceneKeys.has(word.toLowerCase())) {
@@ -3006,7 +3099,7 @@ figure button{margin:4px 4px 0 0}
   function beginProvisional() {
     const undo = [];
     const previousToast = lastWordToast;
-    const journal = { undo, tags: new Set(), discoveries: [], words: [] };
+    const journal = { undo, tags: new Set(), discoveries: [], words: [], fed: [] };
     undo.push(() => {
       if (journal.words.some(word => el('toast').textContent === '拼出了 ' + word)) {
         clearTimeout(toastTimer);
@@ -3041,6 +3134,7 @@ figure button{margin:4px 4px 0 0}
     }
     if (boundary) {
       if (provisional) for (const word of provisional.discoveries) discover(word);
+      if (provisional) for (const fed of provisional.fed) feedSolo(...fed);
       evaluated = false;
       provisional = null;
     }
@@ -4596,7 +4690,8 @@ figure button{margin:4px 4px 0 0}
   function traceGhostEdges() {
     for (const view of sceneViews) {
       if (!view || view.done) continue;
-      const r=sceneRects[view.slot], face=OBJECT_FACE+view.slot;
+      const r=sceneRects[view.slot], face=OBJECT_FACE+view.slot, edgeLit=(76+180*view.dim)|0;
+      const edgeInk=view.dim<1 ? (((ghostInk&0xff00ff)*edgeLit>>>8)&0xff00ff)|((((ghostInk>>>8)&255)*edgeLit)&0xff00) : ghostInk;
       const l=Math.max(1,Math.floor(r.x*SS/cw)), right=Math.min(sceneWidth-2,Math.ceil((r.x+r.w)*SS/cw));
       const t=Math.max(1,Math.floor(r.y*SS/ch)), bottom=Math.min(sceneHeight-2,Math.ceil((r.y+r.h)*SS/ch));
       // The pick buffer contains the complete ghost. Trace its visible contour across
@@ -4608,7 +4703,7 @@ figure button{margin:4px 4px 0 0}
         if (pickDepth[i-1] && pickSlot[i-1]===view.slot && pickDepth[i+1] && pickSlot[i+1]===view.slot &&
             pickDepth[i-sceneWidth] && pickSlot[i-sceneWidth]===view.slot &&
             pickDepth[i+sceneWidth] && pickSlot[i+sceneWidth]===view.slot) continue;
-        samples[i]=ghostInk|(face<<24);
+        samples[i]=edgeInk|(face<<24);
         surfaceState[i]=-1;
         depth[i]=z;
       }
@@ -5256,7 +5351,7 @@ figure button{margin:4px 4px 0 0}
     if (mode !== 'solo' || !(shapeDirty || (flush && retainShape))) return;
     // Only committed, planted geometry can outlive a visit. All leaf values are numbers.
     const snapshot = {
-      scenes:plots.scenes.filter(Boolean).map(s=>[s.slot,kindIds.indexOf(s.kind),s.text.length,packScene(s).used,
+      scenes:plots.scenes.filter(s=>s && !s.seed).map(s=>[s.slot,kindIds.indexOf(s.kind),s.text.length,packScene(s).used,
         +s.done,s.sem.n,s.sem.v,s.sem.a,...s.sem.cats]),
       v: 1, typed, fed, base: soloWater.base,
       last: Math.round(soloWater.last - soloOffset),
@@ -5542,6 +5637,7 @@ figure button{margin:4px 4px 0 0}
     const result={bouquet:b,deliveries:[],words:[],hits:[],notice:''};
     if (event.k==='reset') return result;
     settleTimers(b,at);
+    sweepSeeds(b,at);
     const person=identityOf(event);
     if (b.people[s]!==person) {
       if (b.people[s] && b.authors.includes(String(s))) { b.authors=''; b.tails[3]=''; }
@@ -5580,8 +5676,18 @@ figure button{margin:4px 4px 0 0}
           if (!b.flowers.some(f=>f.special===key && f.steps<STEPS) && !b.waiting.includes(key)) b.waiting.push(key);
         }
         if (rememberRoomTag(b,h,at)) result.words.push(h);
+        const fed=feedObject(b,word,base,reading,at,event.key);
+        if (fed?.done) result.notice=sceneKinds.get(fed.kind).label+' 寫成了';
+        else if (fed?.grown) result.grown=fed.kind;
       }
     }
+    emit.plain=(text,sources)=>{
+      const last=sources.at(-1);
+      if (last.plot!==undefined || !b.flowers.some(f=>f.slot===last.slot && f.born===last.born)) return;
+      const fed=feedObject(b,text,text,null,at,event.key);
+      if (fed?.done) result.notice=sceneKinds.get(fed.kind).label+' 寫成了';
+      else if (fed?.grown) result.grown=fed.kind;
+    };
     emit.keyword=(word,source)=>{
       const plot=plotFor(source);
       if (plot?.kind==='auto' && sceneKeys.has(word.toLowerCase())) plot.kind=sceneKeys.get(word.toLowerCase());
@@ -5596,7 +5702,7 @@ figure button{margin:4px 4px 0 0}
     }
     if (event.k) {
       const slot=Number(event.c[0]);
-      if (event.k==='scene' && !b.scenes[slot]) {
+      if (event.k==='scene' && (!b.scenes[slot] || b.scenes[slot].seed)) {
         const scene=createPlot(event.c.slice(1),slot);
         scene.born=event.key; b.scenes[slot]=scene;
         b.focus=slot; b.focusAt=at;
@@ -5606,7 +5712,7 @@ figure button{margin:4px 4px 0 0}
         if (b.focus===slot) b.focus=null;
       } else if (event.k==='focus') {
         if (event.c==='-') b.focus=null;
-        else if (b.scenes[slot] && !b.scenes[slot].done) { b.focus=slot; b.focusAt=at; }
+        else if (b.scenes[slot] && !b.scenes[slot].done) { rootSeed(b.scenes[slot]); b.focus=slot; b.focusAt=at; }
       }
       return result;
     }
@@ -5705,7 +5811,8 @@ figure button{margin:4px 4px 0 0}
       (p.slot===i && sceneKinds.has(p.kind) && validKey(p.born) && !p.restored && p.restoredCount===undefined && p.restoredCells===undefined &&
        Array.isArray(p.text) && p.text.length<=sceneKinds.get(p.kind).capacity+sceneKinds.get(p.kind).rows &&
        p.text.every(c=>short(c,32) && c.length>0) && typeof p.done==='boolean' && validSem(p.sem) &&
-       (!p.hanTail || short(p.hanTail,12)))) &&
+       (!p.hanTail || short(p.hanTail,12)) &&
+       (p.seed===undefined ? p.fedAt===undefined : nat(p.seed) && p.seed>=1 && p.seed<=SEED_ROOT && nat(p.fedAt)))) &&
       (b.focus===null || (validSlot(b.focus) && b.scenes[b.focus] && !b.scenes[b.focus].done)) && nat(b.focusAt) &&
       Array.isArray(b.readers) && b.readers.length===3 && b.readers.every(r=>r && short(r.run,47) &&
         sources(r.sources,47) && (!r.quote || source(r.quote)) && sources(r.zh,maxWordLength) &&
@@ -5721,7 +5828,7 @@ figure button{margin:4px 4px 0 0}
       Number.isFinite(b.res.hue) && (!b.res.moment || (nat(b.res.moment.t) && validSeat(b.res.moment.s) &&
         validSeat(b.res.moment.other) && target(b.res.moment.from) && target(b.res.moment.to) && short(b.res.moment.label,32)));
   }
-  const ROOM_VERSION=5;
+  const ROOM_VERSION=6;
   function readCheckpoint(record) {
     if (!record || !validKey(record.k) || typeof record.d !== 'string' || record.d.length > 200000) return;
     try {
@@ -6509,6 +6616,7 @@ figure button{margin:4px 4px 0 0}
         );
       }
       if (result.notice) toast(result.notice);
+      else if (result.grown && !seedTold) { seedTold=true; toast('桌上長出了'+sceneKinds.get(result.grown).label+' · 繼續寫到它，它就長實'); }
       if (result.moment) {
         const m=result.moment;
         const name=i=>cleanName(logic.people[i].split('|').slice(1).join('|')) || cleanName(seats[i]?.name) || '同桌';
