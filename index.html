@@ -3272,6 +3272,7 @@ figure button{margin:4px 4px 0 0}
         plots.focusAt=simTime;
         const kind=scene.kind;
         sceneChar(scene,c);
+        gatherWord(scene.slot,c,null,true);
         const source={c,scene};
         if (letter || hanChar.test(c)) recordInterval();
         else if (soloReader.run && (c === "'" || c === '’')) lastRunStroke=simTime;
@@ -4223,7 +4224,9 @@ figure button{margin:4px 4px 0 0}
   // way round and more quietly: after the splash, the word flies in from the nearer side of the screen
   // and is drawn into the object, which brightens as it takes it. Nothing is drawn across the bouquet.
   const gathers = [], gatherPulse = new Float64Array(6).fill(-1e9), gatherPoint = {x:0,y:0}, gatherFrom = {x:0,y:0};
-  function gatherWord(slot, word, flower) {
+  let gatherTurn = 1;
+  // typed: a character written straight into the focused object. It comes at once and from alternating sides.
+  function gatherWord(slot, word, flower, typed) {
     const now = performance.now();
     if (MOTION < 1) { gatherPulse[slot] = now; return; }
     let fx = NaN, fy = NaN;
@@ -4231,8 +4234,11 @@ figure button{margin:4px 4px 0 0}
       project(flower.wx, flower.tipY ?? flower.wy, flower.wz, gatherFrom);
       fx = gatherFrom.x * cw; fy = gatherFrom.y * cw;
     }
-    if (gathers.length === 6) gathers.shift();
-    gathers.push({slot, chars: Array.from(String(word)).slice(0, 12), born: now + 520, fx, fy, spin: gathers.length % 2 ? 1 : -1, done: false});
+    if (typed && !/\S/.test(word)) return;
+    if (gathers.length === 28) gathers.shift();
+    gatherTurn = -gatherTurn;
+    gathers.push({slot, chars: Array.from(String(word)).slice(0, 12), born: now + (typed ? 0 : 520), fx, fy, spin: gatherTurn,
+      typed: !!typed, done: false});
   }
   function drawGathers() {
     if (!gathers.length) return;
@@ -4251,7 +4257,7 @@ figure button{margin:4px 4px 0 0}
       const hue = sceneKinds.get(scene.kind).hue;
       ctx.strokeStyle = ctx.fillStyle = `hsl(${hue},55%,86%)`;
       if (t < 0) continue;
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < 2 && !g.typed; k++) {
         const u = clamp01((t - .35 - .13 * k) / .7);
         if (u <= 0 || u >= 1) continue;
         const radius = wide * (1 + .22 * k) + (core * .7 - wide * (1 + .22 * k)) * smooth(u);
@@ -4261,27 +4267,27 @@ figure button{margin:4px 4px 0 0}
       }
       ctx.setLineDash([]);
       // The word flies in from the nearer side of the screen, letter after letter, and is drawn into the object.
-      const n = g.chars.length, side = Math.abs(x - W / 2) < W * .05 ? g.spin : Math.sign(x - W / 2);
-      const sx = side < 0 ? -18 : W + 18, sy = y - 34, lag = Math.min(.055, .5 / n);
+      const n = g.chars.length, side = g.typed || Math.abs(x - W / 2) < W * .05 ? g.spin : Math.sign(x - W / 2);
+      const sx = side < 0 ? -18 : W + 18, sy = y - 34 + (g.typed ? 60 : 0), lag = Math.min(.055, .5 / n);
       g.span = .95 + lag * (n - 1);
-      ctx.shadowColor = `hsl(${hue},60%,66%)`; ctx.shadowBlur = 5;
+      ctx.shadowColor = `hsl(${hue},70%,70%)`; ctx.shadowBlur = 9;
       for (let j = 0; j < n; j++) {
         const u = clamp01((t - lag * (side < 0 ? n - 1 - j : j)) / .95); // the word stays readable in flight
         if (u <= 0 || u >= 1) continue;
         const fade = Math.min(1, u * 6) * (1 - Math.max(0, (u - .88) / .12));
-        for (let k = 2; k >= 0; k--) {
-          const v = Math.max(0, u - .035 * k), e = .3 * v + .7 * v * v * v;
+        for (let k = 4; k >= 0; k--) {
+          const v = Math.max(0, u - .03 * k), e = .3 * v + .7 * v * v * v;
           const px = sx + (x - sx) * e, py = sy + (y - sy) * e - 26 * Math.sin(Math.PI * e) * (1 - e);
-          ctx.globalAlpha = fade * (k ? .22 / k : .88);
-          if (k) ctx.fillRect(px - 1, py - 1, 2, 2);
+          ctx.globalAlpha = fade * (k ? .3 / k : .96);
+          if (k) ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4);
           else {
-            ctx.font = `500 ${(15 - 7 * e * e).toFixed(1)}px ${FONT}`;
+            ctx.font = `600 ${(19 - 10 * e * e).toFixed(1)}px ${FONT}`;
             ctx.fillText(g.chars[j], px, py);
           }
         }
       }
       ctx.shadowBlur = 0;
-      if (t >= g.span - .04 && !g.done) { g.done = true; gatherPulse[g.slot] = now; }
+      if (t >= g.span - .04 && !g.done) { g.done = true; gatherPulse[g.slot] = g.typed ? Math.max(gatherPulse[g.slot], now - 330) : now; }
     }
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -5814,6 +5820,7 @@ figure button{margin:4px 4px 0 0}
         roomWater(b,at,s); b.total++; b.counts[s]++; b.focusAt=at;
         b.tails[3]=b.authors='';
         sceneChar(plot,c);
+        (result.wrote ??= []).push({slot:plot.slot,c});
         readerStroke(reader,c,{c,plot:plot.slot,born:plot.born,serial:b.total},emit);
         if (finishSceneStroke(plot)) {
           finishReader(reader,emit);
@@ -6702,6 +6709,7 @@ figure button{margin:4px 4px 0 0}
             (word.special ? ' · 發現' + discoveries[word.word.toLowerCase()][0] : '')
         );
       }
+      for (const g of result.wrote || []) gatherWord(g.slot,g.c,null,true);
       for (const g of result.fed || []) gatherWord(g.slot,g.word,flowers.find(f=>f.slot===g.flower));
       if (result.notice) toast(result.notice);
       else if (result.grown && !seedTold) { seedTold=true; toast('桌上長出了'+sceneKinds.get(result.grown).label+' · 繼續寫到它，它就長實'); }
