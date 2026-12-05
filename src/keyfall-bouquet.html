@@ -881,6 +881,15 @@ figure button{margin:4px 4px 0 0}
     return finish(m);
   }
   const tabletop = makeTable(), vase = makeVase();
+  const REST_INK = WOOD_BEAD + 1, REST_FACE = 231;
+  const fallenBlade = mesh();
+  patch(fallenBlade, REST_INK, 5, 4, (u,v) => {
+    const across = 2*v-1, lip = Math.max(0,Math.sin(Math.PI*u))**.75;
+    return [(.5-u)*.29, .009+.026*lip*across*across+.018*u*u,
+      .096*lip*across+.022*u*u, .53+.27*u+.15*across*across];
+  });
+  finish(fallenBlade);
+  fallenBlade.face = REST_FACE;
 
   const heads = {
     rose: flowerModel('rose'),
@@ -911,7 +920,7 @@ figure button{margin:4px 4px 0 0}
     return channel(0) | (channel(8) << 8) | (channel(4) << 16);
   }
   const PALETTE_SIZE = 128,
-    palette = new Uint32Array((WOOD_BEAD + 1) * PALETTE_SIZE);
+    palette = new Uint32Array((REST_INK + 1) * PALETTE_SIZE);
   function dye(mat, h, sat, light = 1) {
     for (let k = 0; k < PALETTE_SIZE; k++) {
       const t = k / (PALETTE_SIZE - 1);
@@ -930,6 +939,28 @@ figure button{margin:4px 4px 0 0}
   dye(VEIN, 94, 0.58);
   dye(STEM, 104, 0.42);
   dye(PEARL, 53, 0.48);
+  // The reflected colour follows the existing material shading. A turning
+  // phrase leaves its old colour down in the glaze and its new one on the lip of the wood.
+  const reflectingMaterials=[GLAZE,WOOD_BEAD].map(mat=>({
+    mat, original:palette.slice(mat*PALETTE_SIZE,(mat+1)*PALETTE_SIZE)
+  }));
+  let reflectedLight, reflectedShade;
+  function reflectReadings() {
+    const {v,turn}=bouquetMood();
+    const light=clamp(v/2+turn,-1,1), shade=-turn;
+    if (light===reflectedLight && shade===reflectedShade) return;
+    reflectedLight=light; reflectedShade=shade;
+    for (const {mat,original} of reflectingMaterials) {
+      for (let k=0;k<PALETTE_SIZE;k++) {
+        const t=k/(PALETTE_SIZE-1), face=smooth(clamp01((t-.24)/.54));
+        const tint=light*face+shade*(1-face);
+        const weight=Math.abs(tint)*(mat===GLAZE ? .42 : .56);
+        const rgb=original[k], pigment=hsl(tint<0 ? 222 : 38,.58,.10+.74*t);
+        const mix = shift => Math.round((rgb>>>shift&255)*(1-weight)+(pigment>>>shift&255)*weight);
+        palette[mat*PALETTE_SIZE+k]=mix(0)|(mix(8)<<8)|(mix(16)<<16);
+      }
+    }
+  }
   let lipHue = 351, lastLipHue = -100;
   // Local-to-world orthonormal frame, then a common turntable and tilted camera.
   const identity = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -972,6 +1003,22 @@ figure button{margin:4px 4px 0 0}
     const offset = (f.mat - 9) * 64;
     cellFamilies.fill(f.cat, offset + f.turned, offset + end);
     f.turned = end;
+  }
+  // Resting ink dissolves into the wood already under this span. Props,
+  // vase and stems subsequently test against the petal's real depth.
+  function fallenSpan(i,end,z,dz,tone,ds) {
+    const alpha = fallenBlade.opacity;
+    for (; i<end; i++, z+=dz, tone+=ds) {
+      if (z<=depth[i]) continue;
+      const under=samples[i], over=fallenBlade.ink[tone|0];
+      const back=1-alpha;
+      const r=((under&255)*back+(over&255)*alpha+.5)|0;
+      const g=((under>>8&255)*back+(over>>8&255)*alpha+.5)|0;
+      const b=((under>>16&255)*back+(over>>16&255)*alpha+.5)|0;
+      const face=alpha<.08 ? under>>>24 : REST_FACE;
+      samples[i]=r|(g<<8)|(b<<16)|(face<<24);
+      depth[i]=z;
+    }
   }
   function raster(m, basis, tx, ty, tz, scale, petalMat, pulse, viewMap=null) {
     const zBuffer=depth, colorBuffer=samples, scanX=m.scanX, scanY=m.scanY;
@@ -1114,6 +1161,10 @@ figure button{margin:4px 4px 0 0}
           tone = longTone + offset * dsdx;
         if (viewMap) {
           objectSpan(viewMap,t,y,x0,xEnd,z,dzdx,tone,dsdx);
+          continue;
+        }
+        if (m===fallenBlade) {
+          fallenSpan(y*width+x0,y*width+xEnd,z,dzdx,tone,dsdx);
           continue;
         }
         for (let i = y * width + x0, end = i + xEnd - x0; i < end; i++, z += dzdx, tone += dsdx) {
@@ -1295,6 +1346,16 @@ figure button{margin:4px 4px 0 0}
   }
   const enNeg = /^(?:not|no|never|without|cannot)$|n['’]t$/i;
   const enEmphasis = /^(?:very|so|too|really|truly|deeply|utterly)$/i;
+  // Limit cancellation to adjacent, named constructions. A negative word
+  // elsewhere in the three-run window does not establish a double negative.
+  const englishPairs = new Map([["not only","additive"],["can't not","necessity"],["cannot not","necessity"],["not not","qualified"]]);
+  const pairKind = prefix => englishPairs.get(prefix.toLowerCase().replaceAll('’',"'"));
+  function scopedValence(value,prefix) {
+    if (!prefix) return value;
+    const pair=pairKind(prefix);
+    if (pair==='qualified') return Math.sign(value);
+    return pair ? value : -value || 0;
+  }
   function newReader() {
     return {run:'', sources:[], quote:null, overflow:false, zh:[], hanRun:false, modifier:null,
       neg:'', negLeft:0, emphLeft:0, last:null};
@@ -1305,9 +1366,14 @@ figure button{margin:4px 4px 0 0}
     if (!r.overflow && emit.keyword) emit.keyword(text, sources.at(-1));
     const match = !r.overflow && evaluateRun(text);
     const neg = r.negLeft > 0 ? r.neg : '', emphasis = r.emphLeft > 0;
+    const adjacent = r.negLeft===3 && !r.overflow;
     r.negLeft = Math.max(0, r.negLeft - 1);
     r.emphLeft = Math.max(0, r.emphLeft - 1);
-    if (!r.overflow && enNeg.test(text)) { r.neg = text; r.negLeft = 3; }
+    const prefix=neg+' '+text, pair=adjacent && pairKind(prefix);
+    if (pair || (!r.overflow && enNeg.test(text))) {
+      r.neg=pair ? prefix : text;
+      r.negLeft=3;
+    }
     else if (!r.overflow && enEmphasis.test(text)) r.emphLeft = 3;
     else if (match && !functionWords.has(match.base) && !functionWords.has(text.toLowerCase())) {
       const size = text.length / match.repeats;
@@ -1315,7 +1381,7 @@ figure button{margin:4px 4px 0 0}
       for (let i = 0; i < match.repeats; i++) {
         let word = text.slice(i*size, (i+1)*size), reading = raw;
         if (raw && !i && (neg || emphasis)) {
-          reading = {v: neg ? -raw.v || 0 : raw.v, a: Math.min(2, raw.a + Number(emphasis)), c:raw.c};
+          reading = {v: scopedValence(raw.v,neg), a: Math.min(2, raw.a + Number(emphasis)), c:raw.c};
           if (neg) word = neg + ' ' + word;
           r.negLeft = r.emphLeft = 0;
         }
@@ -1328,7 +1394,7 @@ figure button{margin:4px 4px 0 0}
   function emitChinese(r,word,base,sources,reading,emit) {
     if (r.negLeft || r.emphLeft) {
       if (r.negLeft) word=r.neg+' '+word;
-      reading={v:r.negLeft ? -reading.v || 0 : reading.v, a:Math.min(2,reading.a+Number(r.emphLeft>0)), c:reading.c};
+      reading={v:scopedValence(reading.v,r.negLeft ? r.neg : ''), a:Math.min(2,reading.a+Number(r.emphLeft>0)), c:reading.c};
       r.negLeft=r.emphLeft=0; r.neg='';
     }
     emit(word,base,sources,reading);
@@ -1347,14 +1413,31 @@ figure button{margin:4px 4px 0 0}
         prefix = zhPrefixes.has(spelling);
       }
       if (!final && prefix && r.zh.length < maxWordLength) break;
+      // 不難過 is 不 + 難過, not the ordinary word 不難 followed by a stray 過:
+      // when a negator-led word carries no feeling, see whether the characters
+      // after the negator make a longer word that does.
+      if (token && size>1 && /^[不沒没]$/.test(r.zh[0].c) && !token.neg && !wordReadings.get(token.base)) {
+        let rest="", inner=0, open=true;
+        for (let i=1;i<r.zh.length && open;i++) {
+          rest+=r.zh[i].c;
+          if (zhTable.has(rest) && wordReadings.get(zhTable.get(rest).base)) inner=i;
+          open=zhPrefixes.has(rest);
+        }
+        if (!final && open && r.zh.length < maxWordLength) break;
+        if (inner>=size && zhTable.get(r.zh[0].c)?.neg) { token=zhTable.get(r.zh[0].c); size=1; }
+      }
       const sources = r.zh.splice(0, size), text = sources.map(s => s.c).join('');
       const m = r.modifier, raw = wordReadings.get(token?.base);
+      if (m?.neg && /^(不是|沒有|没有|不會|不会)$/.test(m.text) && text==='不') {
+        m.text+=text; m.sources.push(...sources); m.qualified=true;
+        continue;
+      }
       if (m?.neg && !m.degree && token?.degree) {
         m.text += text; m.degree = true; m.sources.push(...sources); continue;
       }
       if (m && raw && !token.neg) {
         emitChinese(r,m.neg ? m.text + text : text, token.base, m.sources.concat(sources),
-          {v:m.neg ? -raw.v || 0 : raw.v, a:Math.min(2, raw.a + Number(!m.neg)), c:raw.c},emit);
+          {v:m.qualified ? Math.sign(raw.v) : m.neg ? (m.degree ? -Math.sign(raw.v) : -raw.v) || 0 : raw.v, a:Math.min(2, raw.a + Number(!m.neg)), c:raw.c},emit);
         r.modifier = null;
         continue;
       }
@@ -1377,7 +1460,7 @@ figure button{margin:4px 4px 0 0}
   function readerBoundary(r, c, emit) {
     if (!hanChar.test(c)) segmentChinese(r, true, emit);
     if (!/^[a-z]$/i.test(c) && !((c === "'" || c === '’') && r.run && !r.quote)) finishLatin(r, emit);
-    if (/[.,;:!?\r\n，。；：！？↵]/.test(c)) { r.negLeft = r.emphLeft = 0; r.neg = ''; }
+    if (/[.,;:!?\r\n，。；：！？…↵]/.test(c)) { r.negLeft = r.emphLeft = 0; r.neg = ''; }
   }
   function readerStroke(r, c, source, emit) {
     if (hanChar.test(c)) {
@@ -1464,14 +1547,24 @@ figure button{margin:4px 4px 0 0}
       if (sem.cats[c] >= .5 && sem.cats[c] > sem.cats[best]) best = c;
     return best;
   }
+  let moodReadings, readingMood;
   function bouquetMood() {
-    let v = 0, a = 0;
-    for (const reading of recentReadings) {
-      v += reading.v;
-      a += reading.a;
+    if (moodReadings===recentReadings) return readingMood;
+    const n=recentReadings.length, split=Math.max(0,n-3);
+    let v=0, a=0, older=0, swing=0;
+    for (let i=0;i<n;i++) {
+      const reading=recentReadings[i];
+      v+=reading.v; a+=reading.a;
+      if (i<split) older+=reading.v;
+      if (i) swing+=Math.abs(reading.v-recentReadings[i-1].v);
     }
-    const count = recentReadings.length || 1;
-    return { v: v / count, a: a / count };
+    const before=older/(split || 1), after=(v-older)/(n-split || 1);
+    // A turn needs some history on both sides of neutral. Alternation on
+    // its own belongs to swing, not a large directional change.
+    const turn=split>=2 && before*after<0 ? (after-before)/4*Math.min(1,Math.abs(before),Math.abs(after)) : 0;
+    moodReadings=recentReadings;
+    readingMood={v:v/(n || 1),a:a/(n || 1),turn,swing:swing/(4*Math.max(1,n-1))};
+    return readingMood;
   }
   function readWord(flower, word, reading) {
     const before = flower.sem, history = flower.words;
@@ -3112,6 +3205,7 @@ figure button{margin:4px 4px 0 0}
     fallers = [];
     beads = [];
     petals = [];
+    lastQuietPetal = null;
     recent = [];
     clearPointerPhrase();
     rateBins.fill(0);
@@ -3410,8 +3504,9 @@ figure button{margin:4px 4px 0 0}
       const words = [...prefixes, token];
       const r = readPhrase(words.join(' '), silentRead);
       // Keep the original words back to the earliest modifier still in range.
-      const left = Math.min(r.negLeft || 4, r.emphLeft || 4);
-      prefixes = left < 4 ? words.slice(-(4 - left)) : [];
+      const negWords = r.negLeft ? r.neg.split(' ').length+3-r.negLeft : 0;
+      const keep = Math.max(negWords,r.emphLeft ? 4-r.emphLeft : 0);
+      prefixes = keep ? words.slice(-keep) : [];
     } else prefixes = [];
     token = tokenScript = '';
     tooLong = false;
@@ -3994,6 +4089,7 @@ figure button{margin:4px 4px 0 0}
       cool = Math.max(0,(logic.moonUntil-roomClock)/1000);
       rain = Math.max(0,(logic.rainUntil-roomClock)/1000);
     } else updateSoloTimers(dt);
+    quietTablePetal();
     animatePetals(dt);
   }
   function updateSoloTimers(dt) {
@@ -4025,7 +4121,7 @@ figure button{margin:4px 4px 0 0}
         const r = p.release;
         if (!p.rank && r.bud && (now>=r.start || (!r.event && r.bud.s>=.5) || r.bud.born!==r.budBorn)) {
           if (r.bud.born===r.budBorn && Number.isFinite(r.bud.headX)) {
-            r.x = r.bud.headX/W; r.y = r.bud.headY/H;
+            r.ox = r.bud.headWorldX; r.oy = r.bud.headWorldY; r.oz = r.bud.headWorldZ;
             inkWordPetal(r,r.bud.hue,r.bud.kind,r.bud.displaySat,r.bud.light);
           }
           if (!r.event && now<r.start) {
@@ -4069,19 +4165,24 @@ figure button{margin:4px 4px 0 0}
   }
 
   function poseStem(f) {
-    if (f.bendAt === visualDry) return;
-    f.bendAt = visualDry;
-    const drop = visualDry * (.30 + .28 * Math.hypot(f.wx, f.wz));
-    f.tipY = f.wy - drop;
-    const src = f.stem.vertices, dst = f.bentStem.vertices;
-    for (let i = 1; i < src.length; i += 7) {
-      const height = clamp01((src[i] - f.neck[1]) / (f.wy - f.neck[1]));
-      dst[i] = src[i] - drop * height * height;
+    const pitch=f.sem.n ? .087*f.sem.v*(.75+.125*f.sem.a)*(1-visualDry) : 0;
+    const drying=f.bendAt!==visualDry;
+    if (!drying && pitch===f.cupPitch) return;
+    f.cupPitch=pitch;
+    if (drying) {
+      f.bendAt = visualDry;
+      const drop = visualDry * (.30 + .28 * Math.hypot(f.wx, f.wz));
+      f.tipY = f.wy - drop;
+      const src = f.stem.vertices, dst = f.bentStem.vertices;
+      for (let i = 1; i < src.length; i += 7) {
+        const height = clamp01((src[i] - f.neck[1]) / (f.wy - f.neck[1]));
+        dst[i] = src[i] - drop * height * height;
+      }
     }
     // Tilt the cup outward about its horizontal tangent.
     const n = f.basis, out = f.posedBasis, r = Math.hypot(n[6], n[8]) || 1;
     const ax = -n[8]/r, az = n[6]/r;
-    const c = Math.cos(-visualDry * 1.02), s = Math.sin(-visualDry * 1.02);
+    const angle=pitch-visualDry*1.02, c=Math.cos(angle), s=Math.sin(angle);
     for (let i = 0; i < 9; i += 3) {
       const x = n[i], y = n[i+1], z = n[i+2], dot = ax*x + az*z;
       out[i] = x*c - az*y*s + ax*dot*(1-c);
@@ -4092,8 +4193,10 @@ figure button{margin:4px 4px 0 0}
   function poseSway(f, dt) {
     f.headBasis = f.posedBasis;
     f.spread = 1 + .05*(f.shared || 0);
-    if (!f.sem.n || MOTION !== 1) return;
+    if (!f.sem.n) return;
     const intensity = f.sem.a / 2;
+    f.spread += .1 * intensity;
+    if (MOTION < 1) return;
     f.swayPhase += dt * 1.4 * (.8 + .7 * intensity);
     const amplitude = .04 * (.75 + .6 * intensity);
     const quiver = Math.sin(simTime / 1000 * TAU * (7 + f.slot % 3) + f.slot);
@@ -4106,7 +4209,6 @@ figure button{margin:4px 4px 0 0}
       out[i+6] = cos * basis[i+6] - sin * basis[i+3];
     }
     f.headBasis = out;
-    f.spread += .1 * intensity;
   }
   const headOrder = new Uint8Array(MAXF);
   const headDepth = new Float32Array(MAXF);
@@ -4162,8 +4264,10 @@ figure button{margin:4px 4px 0 0}
     }
     if (paint) {
       const p=activePlots();
+      reflectReadings();
       tableShadows(p);
       raster(tabletop, identity, 0, 0, 0, 1, 0, 0);
+      drawRestedPetals();
       drawScenes(p);
       raster(vase, identity, 0, TABLE_Y, 0, .72, 0, 0);
       poseFoliage();
@@ -4249,6 +4353,7 @@ figure button{margin:4px 4px 0 0}
         const y = f.tipY * stem + f.waist[1] * inv + f.headBasis[7] * lift;
         const z = f.wz * stem + f.waist[2] * inv + f.headBasis[8] * lift;
         project(x, y, z, point);
+        f.headWorldX = x; f.headWorldY = y; f.headWorldZ = z;
         f.headX = point.x * cw;
         f.headY = point.y * cw;
         f.headZ = CP * (ca * z - sa * x) + SP * y;
@@ -4353,6 +4458,8 @@ figure button{margin:4px 4px 0 0}
     return true;
   }
   const WORD_GROUP_LIMIT = 6, WORD_REPEAT_MS = 1500;
+  const REST_LIMIT = 12, REST_SECONDS = 27, PETAL_HISTORY_MS = 40000;
+  const petalClock = () => inRoom() ? roomClock : simTime;
   const wordPetalInk = new Map();
   // The cupped face is typeset like a LETTER_PETAL. A letter from the
   // reading takes the lit fold, with a darker throat and a rolled rim.
@@ -4384,11 +4491,14 @@ figure button{margin:4px 4px 0 0}
       hue = lerpHue(hue,feelingHue(release.valence),.08*Math.abs(release.valence));
     hue = Math.round(hue/4)*4;
     const letter = Array.from(release.word).find(c=>c.trim()) || 'u';
+    dye(REST_INK,hue,.55,.91);
+    release.restInk=palette.slice(REST_INK*PALETTE_SIZE);
+    release.hue = hue;
     release.image = petalStamp(hue,Math.round(sat/5)*5,Math.round(light*20)/20,kind,letter);
     release.labelColor = 'hsl('+hue+',54%,91%)';
   }
 
-  function flyWord(word, flower, scene, reading, event=null, serial=typed, wave=true) {
+  function flyWord(word, flower, scene, reading, event=null, serial=typed, wave=true, idleAt=null) {
     let hue, kind;
     if (scene) {
       if (activePlots().scenes[scene.slot] !== scene || !objectPoint(scene,point)) return;
@@ -4407,10 +4517,11 @@ figure button{margin:4px 4px 0 0}
       if (wordWaves.length === 3) wordWaves.shift();
       wordWaves.push({x:point.x/cw, y:point.y/ch, born:simTime});
     }
-    const born = event ? event.t+FALL : simTime;
-    const now = event ? roomClock : simTime;
+    const idle = idleAt!==null;
+    const born = idle ? idleAt : event ? event.t+FALL : simTime;
+    const now = petalClock();
     const key = word.toLowerCase(), seat = event?.s;
-    petals = petals.filter(p=>!p.release || now<p.release.until);
+    petals = petals.filter(p=>!p.release || born<p.release.until);
     let count=0, first;
     for (const p of petals) if (p.release && !p.rank && born < p.release.until) {
       if (p.release.key === key && p.release.event?.s === seat && born-p.release.born < WORD_REPEAT_MS) return;
@@ -4424,19 +4535,25 @@ figure button{margin:4px 4px 0 0}
     }
     const feeling = clamp((reading?.v || 0)/2,-1,1);
     const calm = MOTION < 1;
-    const span = 4.3+.46*feeling+.55*vary();
-    const delay = calm || !flower ? 0 : event ? 400 : !flower.planted || flower.s<.5 ? 1450 : 0;
-    const start = born+delay, until = start+1000*(calm ? 2.7 : span+1.5);
+    const span = 7.3+.9*feeling+.5*vary();
+    const delay = idle || calm || !flower ? 0 : event ? 400 : !flower.planted || flower.s<.5 ? 1450 : 0;
+    const start = born+delay;
+    const until = start+1000*(span+1.9+REST_SECONDS)+(event && calm && flower ? 400 : 0);
     if (now >= until) return;
     if (count >= WORD_GROUP_LIMIT) petals = petals.filter(p=>p.release!==first);
-    const side = Math.sign(point.x-W/2) || (vary()<.5 ? -1 : 1);
-    const release = {word,key,born,start,until,event,calm,span,valence:reading?.v || 0,phase:vary()*TAU,slot:flower?.slot,
-      x:point.x/W, y:point.y/H, side, edge:.5+side*(.19+.08*vary()),
-      rise:9+6*feeling+4*vary(), drift:18+7*feeling+5*vary()};
-    inkWordPetal(release,hue,kind,flower?.displaySat ?? flower?.sat,flower?.light);
-    // A new solo stem catches its first stroke before shedding. Room viewers
-    // share one departure time relative to the model hit, including on replay.
-    if (now < start) {
+    const place = scene && places[scene.slot];
+    const model = inRoom() && flower && logic.flowers.find(f=>f.slot===flower.slot);
+    if (model) { hue=model.hue; kind=model.kind; }
+    if (scene && inRoom()) hue=sceneKinds.get(scene.kind).hue;
+    const ox = place ? place.x : model ? flower.wx : flower.headWorldX ?? flower.wx;
+    const oz = place ? place.z : model ? flower.wz : flower.headWorldZ ?? flower.wz;
+    const release = {word,key,born,start,until,event,calm,idle,span,valence:reading?.v || 0,phase:vary()*TAU,slot:flower?.slot,
+      ox, oz,
+      oy:place ? TABLE_Y+PROP_SCALE*surfaceModel(sceneKinds.get(scene.kind)).height*.48 :
+        model ? flower.wy : flower.headWorldY ?? flower.wy,
+      x:point.x/W, y:point.y/H, rise:12+7*feeling+3*vary(), drift:16+6*feeling+4*vary()};
+    inkWordPetal(release,hue,kind,model?.sat ?? flower?.displaySat ?? flower?.sat,model ? 1 : flower?.light);
+    if (!inRoom() && now<start) {
       release.bud = flower;
       release.budBorn = flower.born;
     }
@@ -4444,10 +4561,61 @@ figure button{margin:4px 4px 0 0}
     ctx.font = wordFont();
     release.width = ctx.measureText(word).width;
     ctx.restore();
-    for (let rank=0; rank<6; rank++) {
-      petals.push({release,rank,span:span+.55*vary(),phase:vary()*TAU,rate:1.8+.8*vary(),
-        size:(rank ? rank>2 ? .56 : .72 : .98)+.16*vary(), age:0});
+    const bearing = Math.atan2(release.oz,release.ox);
+    for (let rank=0; rank<(idle ? 1 : 6); rank++) {
+      const angle = bearing+(rank-2.5)*.40+(vary()-.5)*.55;
+      const radius = .49+.60*vary(), twist = TAU*vary();
+      const cs=Math.cos(twist), sn=Math.sin(twist);
+      petals.push({release,rank,span:span+1.9*vary(), phase:vary()*TAU,
+        rate:(1.42+.90*vary())*(1-.18*feeling), size:(rank ? rank>2 ? .56 : .72 : .98)+.16*vary(),
+        landX:radius*Math.cos(angle), landZ:radius*Math.sin(angle), basis:[cs,0,-sn,0,1,0,sn,0,cs]});
     }
+  }
+  function quietTablePetal() {
+    if (fed<60 || grandTime>=0 || (!inRoom() && (recital || quiet<15))) return;
+    const water = inRoom() ? logic.water : soloWater;
+    const elapsed = (inRoom() ? roomClock : soloClock)-water.last;
+    const first = 18000+(fed%11)*650, period = 49000;
+    if (elapsed<first) return;
+    const cycle=Math.floor((elapsed-first)/period), age=(elapsed-first)%period;
+    if (age>=PETAL_HISTORY_MS || dryness(water,water.last+first+cycle*period)>.65) return;
+    const serial=fed+'/'+water.last+'/'+cycle;
+    if (lastQuietPetal===serial) return;
+    const full=flowers.filter(f=>f.full && f.planted);
+    if (full.length<5) return;
+    const f=full[parseInt(digest(serial),16)%full.length];
+    flyWord('',f,null,f.sem,null,serial,false,petalClock()-age);
+    lastQuietPetal=serial;
+  }
+  let lastQuietPetal=null;
+  const touchTime = p => p.release.start+p.span*1000+(p.release.event && p.release.calm && p.release.slot!==undefined ? 400 : 0);
+  const showingWord = (p,now) => p.release?.word && (p.release.calm ? now<p.release.start+2700 : now<touchTime(p));
+  function restingAt(now, lead=0) {
+    const landed=petals.filter(p=>p.release && now+lead>=touchTime(p) && now<touchTime(p)+REST_SECONDS*1000);
+    return landed.sort((a,b)=>touchTime(b)-touchTime(a)).slice(0,REST_LIMIT);
+  }
+  function restOpacity(age) {
+    return .91*smooth(clamp01((REST_SECONDS-age)/13));
+  }
+  function drawRestedPetals() {
+    const now=petalClock();
+    for (const p of restingAt(now,650)) {
+      const age=(now-touchTime(p))/1000;
+      fallenBlade.ink=p.release.restInk;
+      fallenBlade.opacity=restOpacity(age)*smooth(clamp01(1+age/.65));
+      raster(fallenBlade,p.basis,p.landX,TABLE_Y,p.landZ,.72+.46*p.size,0,0);
+    }
+  }
+  // Sample the scene luminance that supplies the two bloom canvases. The sparse
+  // neighbourhood avoids a GPU readback and leaves even an unlit rim a little ink.
+  function petalLight(x,y) {
+    let sum=0;
+    const cx=Math.floor(x/cw), cy=Math.floor(y/ch);
+    for (let j=-2;j<=2;j+=2) for (let i=-2;i<=2;i+=2) {
+      const xx=cx+i, yy=cy+j;
+      if (xx>=0 && xx<cols && yy>=0 && yy<rows) sum+=lum[yy*cols+xx];
+    }
+    return clamp01(sum/9*(2.1+glowAlpha));
   }
   const wordFont = () => '500 '+(W<620 ? 13 : 14)+'px '+FONT;
 
@@ -4479,26 +4647,27 @@ figure button{margin:4px 4px 0 0}
       if (!r) continue;
       const age = (now-r.start)/1000;
       if (age<0 || now>=r.until) continue;
-      const time = r.calm ? 0 : Math.min(age,p.span);
-      const loose = smooth(clamp01((time-1.85)/1.05));
-      const u = time/(r.span+(p.span-r.span)*loose), air = Math.sin(Math.PI*u);
-      const roll = time*p.rate+p.phase;
-      const open = r.calm ? 1 : smooth(clamp01(age/.5));
+      if (r.calm ? (r.idle || age>=2.7) : age>=p.span) continue;
+      const time = r.calm ? 0 : age, u = time/p.span;
+      const open = r.calm ? 1 : smooth(clamp01(time/.65));
+      const loose = smooth(clamp01((time-1.65)/1.7));
       const width = Math.min(r.width,W*.68);
       const spread = Math.max(width/2+9*compact, 30*compact);
       const side = p.rank===0 ? 0 : (p.rank%2 ? -1 : 1)*(p.rank>2 ? 1.75 : 1);
-      const startX = r.x*W;
-      const startY = clamp(r.y*H+15,35,floorY-18);
-      const sharedSwing = Math.sin(time*2+r.phase);
-      const drift = r.drift*(r.side+.48*(sharedSwing+(Math.sin(roll)-sharedSwing)*loose));
-      const floor = floorY-4-(settledEnd>moundStart ? 6 : 0);
-      const landX = W*r.edge + side*(22+8*Math.sin(p.phase))*loose;
+      const roll = p.phase+time*p.rate;
+      // The integrated oscillation briefly checks the fall, while the last
+      // rocking stroke folds down into exactly the tabletop position.
+      const descent = u+(.082*(Math.sin(TAU*u+p.phase)-Math.sin(p.phase)));
+      const travel = smooth(clamp01(descent));
+      project(r.ox+(p.landX-r.ox)*travel,r.oy+(TABLE_Y+.02-r.oy)*travel,r.oz+(p.landZ-r.oz)*travel,point);
+      const air = Math.sin(Math.PI*u), flutter = Math.sin(3*roll)*smooth(clamp01((u-.65)/.20));
+      const wind = .86*Math.sin((now%120000)/120000*TAU*8)+.14*Math.sin(.72*time+r.phase);
       const fan = spread*open*(1-loose);
-      const centre = clamp(startX+(landX-startX)*smooth(u)+air*drift,fan+12,W-fan-12);
-      const x = centre+side*fan;
-      let y = startY+(floor-startY)*u*u*(2-u)-r.rise*Math.sin(Math.PI*clamp01(time/1.9))+
-        air*4*Math.cos(roll)+open*(1-u)*(p.rank ? -4 : 10);
-      if (!p.rank && age<2.55) {
+      const px = r.calm ? r.x*W : point.x*cw, py = r.calm ? r.y*H : point.y*cw;
+      const x = clamp(px+air*r.drift*(wind+.70*Math.sin(roll)+.23*flutter),fan+8,W-fan-8)+side*fan;
+      let y = py+(1-travel)*(r.idle ? 0 : 12)+open*(1-loose)*(p.rank ? -4 : 10)
+        -r.rise*Math.sin(Math.PI*clamp01(time/2.6))+air*(6*Math.cos(roll)+4*flutter);
+      if (r.word && !p.rank && age<2.75) {
         const line = y-12*compact;
         if (!r.calm || r.offset===undefined) {
           r.lane = roomForReading(x,line,width/2+12,obstacles,r.lane ?? 0);
@@ -4509,24 +4678,29 @@ figure button{margin:4px 4px 0 0}
         obstacles.push({left:x-width/2-12,right:x+width/2+12,top:line+r.lane-10,bottom:line+r.lane+10});
       }
       y += (r.offset || 0)*open*(1-loose);
-      const rest = r.calm ? 0 : smooth(clamp01((age-p.span)/.32));
-      const fade = clamp01((r.until-now)/650);
+      const settle = smooth(clamp01((u-.79)/.21));
       const face = r.calm ? .86 : Math.cos(roll);
       const size = 56*compact*p.size;
+      const light = r.calm ? .85 : petalLight(x,y);
+      const key = Math.max(0,.62*face-.48*Math.sin(roll));
+      const angle = r.calm ? side*.23 : (1-settle)*(.38*Math.sin(roll)+side*.22)+.13*flutter;
+      const fade = r.calm ? clamp01((2.7-age)/.65) : smooth(clamp01((p.span-age)/.65));
       ctx.save();
-      ctx.globalAlpha = ((face<0 ? .62 : .76)+.20*Math.abs(face))*fade*(.4+.6*open);
+      ctx.globalAlpha = (.09+.47*light+.29*key+.12*Math.max(0,face))*fade*(.36+.64*open);
       ctx.translate(x,y);
-      ctx.rotate((1-rest)*(.50*Math.sin(roll)+side*.38)+rest*side*.33);
-      ctx.scale((face<0 ? -1 : 1)*(.16+.84*Math.abs(face)),1-.72*rest);
+      ctx.rotate(angle);
+      ctx.scale((face<0 ? -1 : 1)*(.16+.84*Math.abs(face))*(1-.38*settle),1-.76*settle);
       ctx.drawImage(r.image,-size/2,-size/2,size,size);
       ctx.restore();
-      if (p.rank || age>=2.55) continue;
+      if (!r.word || p.rank || age>=2.75) continue;
       ctx.save();
-      ctx.globalAlpha = .96*open*clamp01((2.55-age)/.65);
+      ctx.globalAlpha = .96*open*clamp01((2.75-age)/.7);
       ctx.fillStyle = r.labelColor;
       ctx.shadowColor = '#100a17'; ctx.shadowBlur = 3;
       const labelX = clamp(x,width/2+4,W-width/2-4);
-      ctx.fillText(r.word,labelX,y-12*compact,width || W*.68);
+      ctx.translate(labelX,y-12*compact);
+      ctx.rotate(r.calm ? 0 : .055*Math.sin(roll)*open);
+      ctx.fillText(r.word,0,0,width || W*.68);
       ctx.restore();
     }
     ctx.restore();
@@ -6354,7 +6528,7 @@ figure button{margin:4px 4px 0 0}
       (b.focus===null || (validSlot(b.focus) && b.scenes[b.focus] && !b.scenes[b.focus].done)) && nat(b.focusAt) &&
       Array.isArray(b.readers) && b.readers.length===3 && b.readers.every(r=>r && short(r.run,47) &&
         sources(r.sources,47) && (!r.quote || source(r.quote)) && sources(r.zh,maxWordLength) &&
-        (!r.modifier || (short(r.modifier.text,24) && sources(r.modifier.sources,12))) &&
+        (!r.modifier || (short(r.modifier.text,24) && sources(r.modifier.sources,12) && (r.modifier.qualified===undefined || r.modifier.qualified===true))) &&
         short(r.neg,47) && nat(r.negLeft) && r.negLeft<=3 && nat(r.emphLeft) && r.emphLeft<=3 &&
         (r.last===null || nat(r.last))) &&
       Array.isArray(b.readings) && b.readings.length<=12 && b.readings.every(w=>
@@ -6366,7 +6540,7 @@ figure button{margin:4px 4px 0 0}
       Number.isFinite(b.res.hue) && (!b.res.moment || (nat(b.res.moment.t) && validSeat(b.res.moment.s) &&
         validSeat(b.res.moment.other) && target(b.res.moment.from) && target(b.res.moment.to) && short(b.res.moment.label,32)));
   }
-  const ROOM_VERSION=6;
+  const ROOM_VERSION=7;
   function readCheckpoint(record) {
     if (!record || !validKey(record.k) || typeof record.d !== 'string' || record.d.length > 200000) return;
     try {
@@ -7097,7 +7271,7 @@ figure button{margin:4px 4px 0 0}
       }
       const age = roomClock-event.t-FALL;
       const fresh = age <= 2200 && !shown.has(id);
-      if (!hit.alreadyFlew && age < 7500 && (!shown.has(id) || replay)) {
+      if (!hit.alreadyFlew && age < PETAL_HISTORY_MS && (!shown.has(id) || replay)) {
         const scene = logic.scenes[hit.plot];
         const model = !f && logic.flowers.find(m=>m.slot===hit.slot && m.born===hit.born);
         const flower = f || (model && {...slots[model.slot], ...model});
@@ -7253,6 +7427,7 @@ figure button{margin:4px 4px 0 0}
     for (const e of history.values()) pendingOrder.push(e);
     pendingOrder.sort(compare);
     beads.length = 0;
+    lastQuietPetal=null;
     petals = petals.filter(p=>p.release?.event && cursor && compare(p.release.event,cursor)<=0);
   }
   function readRoom(r) {
@@ -7855,7 +8030,7 @@ figure button{margin:4px 4px 0 0}
       res:inRoom()?{level:resonanceAt(logic.res,timeNow()),hue:logic.res.hue}:{level:0,hue:48},
       moods:inRoom()?logic.moods.map(list=>seatMood(list,timeNow())):[null,null,null],
       scenes:sceneState(), focus:activePlots().focus, gathers:gathers.length, objectSounds, audio:audio?.state ?? null,
-      mood: bouquetMood(),
+      mood: {...bouquetMood()},
       dry, calm, mound: Math.max(0, settledEnd - moundStart), plea: pleaText,
       typed,
       fed,
@@ -7866,8 +8041,13 @@ figure button{margin:4px 4px 0 0}
       falling: fallers.length,
       pulses: beads.length,
       petals: petals.length,
-      wordPetals: petals.filter(p=>p.release && !p.release.calm).length,
-      petalWords: petals.filter(p=>p.release && !p.rank).map(p=>p.release.word),
+      wordPetals: petals.filter(p=>p.release?.word && !p.release.calm && petalClock()<touchTime(p)).length,
+      petalWords: [...new Set(petals.filter(p=>showingWord(p,petalClock())).map(p=>p.release))].map(r=>r.word),
+      idlePetals: petals.filter(p=>p.release?.idle && !p.release.calm && petalClock()<touchTime(p)).length,
+      rested: restingAt(petalClock()).map(p=>{
+        const age=(petalClock()-touchTime(p))/1000;
+        return {word:p.release.word, hue:p.release.hue, rank:p.rank, x:p.landX, y:TABLE_Y, z:p.landZ, age, opacity:restOpacity(age)};
+      }),
       glow: glowAlpha,
       tags: tags.filter(t => t.word && !t.breakPose && (t.fade < 0 || t.released)).map(t => ({
         word: t.word, flower: t.flower.mat - 10, alpha: t.alpha, ...(t.seats ? {seats:t.seats.slice()} : {})
@@ -7876,7 +8056,7 @@ figure button{margin:4px 4px 0 0}
       memoryOnly,
       overlay: panel.open,
       flowers: flowers.map((f) => ({
-        id: f.mat - 10, shared:f.shared || 0,
+        id: f.mat - 10, shared:f.shared || 0, cupPitch:f.cupPitch ?? 0,
         sem: { n: f.sem.n, v: f.sem.v, a: f.sem.a, cat: f.cat },
         kind: f.kind,
         special: f.special,
