@@ -513,8 +513,8 @@ figure button{margin:4px 4px 0 0}
     const r = stage.getBoundingClientRect();
     W = Math.max(1, r.width);
     H = Math.max(1, r.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1350000 / (W * H)));
-    px = Math.max(3, Math.round(Math.max(3.5, W / 265) * dpr));
+    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1800000 / (W * H)));
+    px = Math.max(3, Math.round(Math.max(3.2, W / 365) * dpr));
     py = Math.round(px * 1.56);
     cw = px / dpr;
     ch = py / dpr;
