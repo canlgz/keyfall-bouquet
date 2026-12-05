@@ -1,0 +1,10 @@
+require('fs').mkdirSync(__dirname + '/shots', { recursive: true });
+const { chromium, devices } = require('playwright'); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => { const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+  await p.goto(process.argv[2]); await sleep(1500); await p.evaluate(() => window.__kf.solo()); await sleep(300);
+  for (const c of 'the quiet garden keeps a warm light for every tired heart that wanders home at dusk and tea and a book '.repeat(3)) await p.evaluate((ch) => window.__kf.feed(ch), c);
+  await sleep(8000); await p.screenshot({ path: __dirname + '/shots/phone24.png' });
+  const s = await p.evaluate(() => { const s = window.__kf.state(); return [s.bouquetCells, s.scenes.map((x) => [x.kind, Math.round(x.rect.x), Math.round(x.rect.y), Math.round(x.rect.w), Math.round(x.rect.h)])]; });
+  const fps = await p.evaluate(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 > 2000) res(n / 2); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+  console.log(JSON.stringify(s), 'fps', fps, 'errors', JSON.stringify(errs)); await b.close(); })();

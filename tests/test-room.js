@@ -1,0 +1,1897 @@
+// Run node src/build.js && node tests/test-room.js. Each VM runs the entire installed page.
+// Only platform services (canvas, DOM, Web Locks, localStorage and delivery) are simulated.
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const { webcrypto } = require('node:crypto');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const script = html.split('<script>')[1].split('</script>')[0];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const disk = new Map(),
+  channels = new Set(),
+  locks = new Map();
+const roomKey = 'keyfall.room.r-test~7';
+const intervals = [];
+let clock = 1770000000000;
+
+class NodeElement {
+  constructor() {
+    const classes = new Set();
+    this.classList = { add: c => classes.add(c), remove: (...list) => list.forEach(c => classes.delete(c)), contains: c => classes.has(c),
+      toggle: (c, on = !classes.has(c)) => (on ? classes.add(c) : classes.delete(c), on) };
+    this.style = { setProperty() {} };
+    this.handlers = {};
+    this.attributes = {};
+  }
+  addEventListener(name, fn) {
+    this.handlers[name] = fn;
+  }
+  setAttribute(k, v) {
+    this.attributes[k] = v;
+  }
+  getAttribute(k) {
+    return this.attributes[k];
+  }
+  getBoundingClientRect() {
+    return { width: 270, height: 260, left: 0 };
+  }
+  getContext() {
+    const pixels = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+    return new Proxy(
+      {
+        canvas: this,
+        createImageData: pixels,
+        getImageData: (_x, _y, w, h) => pixels(w, h),
+        measureText: () => ({ width: 5, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }),
+        createRadialGradient: () => ({ addColorStop() {} }),
+        createLinearGradient: () => ({ addColorStop() {} })
+      },
+      { get: (target, k) => target[k] ?? (() => {}) }
+    );
+  }
+  showModal() {
+    this.open = true;
+  }
+  close() {
+    this.open = false;
+  }
+  replaceChildren(...children) {
+    this.children = children;
+  }
+  contains(node) {
+    return this === node || !!this.children?.some(child => child.contains(node));
+  }
+  setPointerCapture() {}
+  focus() {}
+  blur() {}
+}
+function client(local = true, fast = true, options = {}) {
+  const listeners = new Map(), drawn = [];
+  let raf;
+
+  const nodes = new Map();
+  const element = (name) => {
+    if (!nodes.has(name)) nodes.set(name, new NodeElement());
+    const node = nodes.get(name);
+    if (options.width && name === 'stage') {
+      node.getBoundingClientRect = () => ({width: options.width, height: options.height, top: 0, left: 0});
+    }
+    return node;
+  };
+  const clientView = { filter: (r) => r };
+  let inLock = false;
+  const platform = {
+    location: { search: '?' + (local ? 'transport=local&lag=15&' : '') + (fast ? 'dry=fast' : '') + (options.glow === false ? '&glow=0' : ''), hash: '#r-test', protocol: 'https:' },
+    Date: class extends Date {
+      static now() {
+        return clock;
+      }
+    },
+    KEYFALL_DRY: options.globalDry,
+    devicePixelRatio: options.dpr || 1,
+    crypto: webcrypto,
+    console,
+    performance,
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    setInterval(fn, ms) {
+      intervals.push({ fn, ms, next: clock + ms });
+    },
+    navigator: {
+      locks: {
+        request(name, fn) {
+          const next = (locks.get(name) || Promise.resolve()).then(() => {
+            inLock = true;
+            try {
+              return fn();
+            } finally {
+              inLock = false;
+            }
+          });
+          locks.set(
+            name,
+            next.catch(() => {})
+          );
+          return next;
+        }
+      }
+    },
+    BroadcastChannel: class {
+      constructor(name) {
+        this.name = name;
+        channels.add(this);
+      }
+      postMessage() {
+        for (const ch of channels) if (ch !== this && ch.name === this.name) ch.onmessage?.();
+      }
+      close() {
+        channels.delete(this);
+      }
+    },
+    localStorage: {
+      getItem(k) {
+        if (options.deny) throw Error('Storage unavailable');
+        const value = disk.get(k);
+        return value && k === roomKey && !inLock
+          ? JSON.stringify(clientView.filter(JSON.parse(value)))
+          : value || null;
+      },
+      setItem(k, v) { if (options.deny) throw Error('Storage unavailable'); disk.set(k, v); },
+      removeItem: (k) => disk.delete(k)
+    },
+    HTMLButtonElement: NodeElement,
+    innerHeight: 260,
+    document: {
+      getElementById: element,
+      documentElement: {},
+      createElement: () => new NodeElement(),
+      querySelector: () => null
+    },
+    matchMedia: query => ({ matches: !!options.reduced && query.includes('reduced-motion'), addEventListener() {} }),
+    getComputedStyle: () => ({ getPropertyValue: () => 'monospace' }),
+    addEventListener(name, fn) {
+      if (!listeners.has(name)) listeners.set(name, []);
+      listeners.get(name).push(fn);
+    },
+    removeEventListener() {},
+    requestAnimationFrame(fn) { raf = fn; }
+  };
+  platform.window = platform;
+  if (options.trace || options.benchmark) {
+    // Stand-in ink for both the atlas and the material tiles. Exercise the pixel loop.
+    const context = element('view').getContext();
+    context.canvas = element('view');
+    context.fillText = options.trace ? (ch, x, y) => drawn.push({ch, x, y, alpha: context.globalAlpha}) : () => {};
+    element('view').getContext = () => context;
+    platform.document.createElement = () => {
+      const n = new NodeElement(), ctx = n.getContext();
+      ctx.canvas = n;
+      if (options.benchmark) ctx.measureText = ch => {
+        const size=parseFloat(String(ctx.font).match(/([\d.]+)px/)?.[1] || 10);
+        const w=size*([...ch].some(c=>c.codePointAt(0)>255)? .94 : .56);
+        return {width:w,actualBoundingBoxLeft:0,actualBoundingBoxRight:w,
+          actualBoundingBoxAscent:size*.75,actualBoundingBoxDescent:size*.17};
+      };
+      ctx.getImageData = (_x, _y, w, h) => {
+        const data = new Uint8ClampedArray(w*h*4);
+        for (let i = 3; i < data.length; i += 8) data[i] = 220;
+        return {data};
+      };
+      if (options.trace) ctx.fillText = (ch, x, y) => drawn.push({ch, x, y, mound: ctx.fillStyle === '#c7b6a5'});
+      n.getContext = () => ctx;
+      return n;
+    };
+  }
+  if (options.benchmark) {
+    // Native-realm globals avoid measuring VM proxy overhead on every Math access.
+    if (options.inspect) {
+      platform.stamped=Array.from({length:6},()=>new Set());
+      platform.letterCells=[];
+    }
+    const source=options.inspect ? script.replace('  window.__kf =', `
+      window.inspectTable = {
+        flushInput: flush,
+        water() { return {glyphs:recent.join(''), readings:recentReadings.map(r=>({...r}))}; },
+        readersOf(word) { return flowers.filter(f => f.words.some(w => w.word === word)).map(f => f.slot); },
+        tagInk(word) {
+          const tag = tags.find(t => t.word === word && t.fade < 0);
+          if (!tag) return null;
+          const paths = [], ink = [];
+          let path;
+          const move = ctx.moveTo, quad = ctx.quadraticCurveTo, image = ctx.drawImage;
+          try {
+            ctx.moveTo = (...p) => { path = p; };
+            ctx.quadraticCurveTo = (...p) => paths.push([...path,...p]);
+            ctx.drawImage = (canvas,x,y,w,h) => { if (canvas === tag.canvas) ink.push({x:x+w/2,y:y+h/2,w,h}); };
+            drawTags();
+          } finally { ctx.moveTo = move; ctx.quadraticCurveTo = quad; ctx.drawImage = image; }
+          return {paths,ink,anchor:tag.flower.slot};
+        },
+        clippedInk(word) {
+          const tag = tags.find(t => t.word === word && t.fade < 0);
+          const saved = {}, stack = [], observed = [];
+          const wordImages = new Set(petals.filter(p=>p.release).map(p=>p.release.image));
+          let clips = [], rectangles = [];
+          const hooks = {
+            save() { stack.push(clips.slice()); }, restore() { clips = stack.pop(); },
+            beginPath() { rectangles = []; }, rect(...r) { rectangles.push(r); },
+            clip(rule) { if (rule === 'evenodd') clips.push(rectangles[1]); },
+            drawImage(image) {
+              if (image === tag.canvas || wordImages.has(image))
+                observed.push({tag:image===tag.canvas,holes:clips.slice()});
+            }
+          };
+          try {
+            for (const name of Object.keys(hooks)) { saved[name] = ctx[name]; ctx[name] = hooks[name]; }
+            render();
+          } finally { Object.assign(ctx,saved); }
+          return observed;
+        },
+        petalInk() {
+          const shapes=[],labels=[],saved={};
+          let x,y,tilt,width,height;
+          const hooks={
+            translate(a,b) { x=a; y=b; }, rotate(a) { tilt=a; }, scale(a,b) { width=a; height=b; },
+            drawImage(img,a,b,size) { shapes.push({x,y,tilt,width,height,size,alpha:ctx.globalAlpha}); },
+            fillText(word,dx,dy) { labels.push({word,x:x+dx,y:y+dy,tilt,alpha:ctx.globalAlpha}); }
+          };
+          try {
+            for (const k of Object.keys(hooks)) { saved[k]=ctx[k]; ctx[k]=hooks[k]; }
+            drawWordPetals();
+          } finally { Object.assign(ctx,saved); }
+          return {shapes,labels,floorY};
+        },
+        restPixels() {
+          const winners=[];
+          for (let i=0;i<samples.length;i++) if (samples[i]>>>24===REST_FACE) winners.push(i);
+          return winners;
+        },
+        hiddenRestSamples() {
+          const full=samples.slice(), front=depth.slice();
+          try {
+            samples.fill(0); depth.fill(0); drawRestedPetals();
+            let hidden=0;
+            for (let i=0;i<samples.length;i++) if (samples[i]>>>24===REST_FACE &&
+              front[i]>depth[i]+.00001 && full[i]>>>24!==REST_FACE) hidden++;
+            return hidden;
+          } finally { samples.set(full); depth.set(front); }
+        },
+        lightAt(x,y) { return petalLight(x,y); },
+        reflection() {
+          const colours=mat=>[22,98].map(k=>palette[mat*PALETTE_SIZE+k]);
+          return {glaze:colours(GLAZE), bead:colours(WOOD_BEAD), wood:colours(WOOD)};
+        },
+        posture(slot) {
+          const f=flowers.find(f=>f.slot===slot);
+          return {normalY:f.posedBasis[7], naturalY:f.basis[7], spread:f.spread, pitch:f.cupPitch};
+        },
+        releases() {
+          return petals.filter(p=>p.release && !p.rank).map(p=>{
+            const {word,slot,span,rise,drift,start,until}=p.release;
+            return {word,slot,span,rise,drift,start,until};
+          });
+        },
+        moment() {
+          const m=logic.res.moment;
+          if (!m) return [];
+          return [m.from,m.to].map(target=>{
+            const at={};
+            return momentPoint(target,at) ? {...at,...target} : null;
+          });
+        },
+        pack(kind,text) {
+          const scene=createPlot(kind,0), cells=[];
+          for (const c of text) sceneChar(scene,c);
+          const {used}=packScene(scene,(index,c,width,order)=>{if(order>=0) cells.push([index,c,width]);});
+          return {used,cells};
+        },
+        turn(angle) {
+          yaw=angle; drawScene(0,true);
+          return {x:left*cw/SS,y:topRow*ch/SS,right:right*cw/SS,bottom:bottom*ch/SS};
+        },
+        bouquetInFrame() {
+          const isPlant = i => (samples[i]>>>24)>=4 && (samples[i]>>>24)<=FOLIAGE_FACE;
+          for (let x=0; x<sceneWidth; x++)
+            if (isPlant(x) || isPlant(samples.length-sceneWidth+x)) return false;
+          for (let i=0; i<samples.length; i+=sceneWidth)
+            if (isPlant(i) || isPlant(i+sceneWidth-1)) return false;
+          return true;
+        },
+        pickPoints() {
+          const points = [];
+          for (let i=0; i<pickDepth.length; i++) {
+            if (pickDepth[i] && pickDepth[i]+.000001>=depth[i])
+              points[pickSlot[i]] = {clientX:(i%sceneWidth+.5)*cw/SS, clientY:(Math.floor(i/sceneWidth)+.5)*ch/SS};
+          }
+          return points;
+        },
+        visible() {
+          for (const set of stamped) set.clear();
+          render();
+          return stamped.map(set=>Array.from(set));
+        },
+        inscriptions() {
+          return letterCells.map(({cell,slot,row})=>{
+            const mask=surfaceLetters[cell], x=cell%cols, y=Math.floor(cell/cols);
+            let clean=mask.length===px*py;
+            for (let dy=0;clean && dy<py;dy++) for (let dx=0;dx<px;dx++) {
+              if (!mask[dy*px+dx] && output[(y*py+dy)*stride+x*px+dx]!==0xff000000) clean=false;
+            }
+            return {slot,row,x,y,clean};
+          });
+        },
+        glazes() { return sceneViews.filter(Boolean).map(v=>v.hue); },
+        heads() { return Uint8Array.from(samples,c=>faceFlower[c>>>24]); },
+        hiddenHeads(before) {
+          return samples.some((c,i)=>before[i] && (c>>>24)>=OBJECT_FACE && (c>>>24)<OBJECT_FACE+6);
+        },
+        ring() { return samples.some(c=>(c>>>24)===TABLE_FACE+2); },
+        coverage(slot) {
+          let ghost=0,solid=0;
+          const state=typeof surfaceState==='undefined' ? surfaceTriangle : surfaceState;
+          for (let j=0;j<samples.length;j++) if ((samples[j]>>>24)===OBJECT_FACE+slot) {
+            if (state[j]<0) ghost++; else solid++;
+          }
+          return {ghost,solid};
+        }
+      };
+      window.__kf =`).replace('surfaceLetters.fill(null);','surfaceLetters.fill(null); letterCells.length=0;')
+        .replace('surfaceLetters[cell]=letter.mask;',
+          'letterCells.push({cell,slot:view.slot,row:Math.floor(letter.index/TEXTURE_COLS)}); stamped[view.slot].add(letter.index); surfaceLetters[cell]=letter.mask;') : script;
+    vm.compileFunction(source, Object.keys(platform))(...Object.values(platform));
+  } else vm.runInNewContext(script, platform, { filename: 'app/index.html' });
+  return Object.assign(clientView, { k: platform.__kf, inspect:platform.inspectTable, element, drawn, frame: now => raf(now),
+    dispatch: (name, event) => (listeners.get(name) || []).forEach(fn => fn(event)) });
+}
+const read = () => JSON.parse(disk.get(roomKey) || '{}');
+const state = (c) => c.k.state();
+const hash = (c) => state(c).mp.hash;
+function agree(clients) {
+  assert.equal(new Set(clients.map(hash)).size, 1, 'logic hashes');
+  assert.equal(new Set(clients.map(c => state(c).dry)).size, 1, 'projected dryness');
+  assert.equal(new Set(clients.map(c => state(c).plea)).size, 1, 'bouquet voice');
+  assert.equal(new Set(clients.map((c) => state(c).mp.cursor)).size, 1, 'cursors');
+  assert.equal(
+    new Set(clients.map((c) => JSON.stringify(state(c).flowers.map(({ open, ...logic }) => logic)))).size,
+    1,
+    'visible flowers'
+  );
+}
+async function advance(clients, ms) {
+  await sleep(65);
+  clock += ms;
+  for (const timer of intervals)
+    if (timer.next <= clock) {
+      timer.next = clock + timer.ms;
+      await timer.fn();
+    }
+  for (const c of clients) c.k.advance(0.02);
+  await sleep(40);
+}
+async function type(c, text) {
+  c.k.feed(text);
+  await sleep(105);
+  clock++;
+}
+
+function testPointerPour() {
+  const c = client(false,false,{benchmark:true,inspect:true,deny:true});
+  const ref = client(false,false,{benchmark:true,inspect:true,deny:true});
+  const {k} = c;
+  for (const phrase of ['恨透了','不快樂','非常開心','not happy','very happy','Not very happy','not the happy',
+    'not only happy', "can't not love", 'not not sad', '我不是不開心']) {
+    k.reset(42); ref.k.reset(42);
+    k.feed(phrase);
+    assert.equal(k.state().pointerPhrase, phrase, 'ready at keyboard release');
+    for (let round=0; round<2; round++) {
+      for (let i=0; i<phrase.length; i++) {
+        k.tap(.04);
+        assert.equal(k.state().pointerIndex, (i+1)%phrase.length);
+        assert(c.inspect.water().glyphs.endsWith(phrase.slice(0,i+1)), 'one glyph per beat, in order');
+      }
+    }
+    ref.k.feed((phrase+'\n').repeat(3));
+    assert.deepEqual(c.inspect.water(),ref.inspect.water(),phrase+' has the same ink and readings as three typed copies');
+    assert.equal(k.state().typed,phrase.length*3);
+  }
+  k.reset(42); ref.k.reset(42); k.feed('愛'); ref.k.feed('愛');
+  const down={button:0,isPrimary:true,pointerId:7,pointerType:'mouse',clientX:270*.04,clientY:260*.12,preventDefault(){}};
+  c.element('view').handlers.pointerdown(down); c.element('view').handlers.pointerup(down);
+  ref.k.tap(.04);
+  assert.deepEqual(c.inspect.water(),ref.inspect.water(),'a real canvas tap and the hook take the same path');
+  k.reset(2); k.feed('qzxv!'); k.tap(.04);
+  assert(c.inspect.water().glyphs.endsWith('雨') && k.state().pointerPhrase==='雨');
+  k.feed('happy! qzxv'); k.tap(.02);
+  k.advance(1);
+  assert.equal(k.state().pointerIndex,0);
+  assert(c.inspect.water().glyphs.endsWith('qzxvhappy'),'one slow click completes the word');
+  k.feed(' not '); k.tap(.02); k.advance(1);
+  assert.deepEqual(c.inspect.water().readings.at(-1),c.inspect.water().readings.at(-2),'a hanging negation cannot reach the next pour');
+  k.tap(.02); k.feed('moon!'); k.advance(1);
+  assert(c.inspect.water().glyphs.endsWith('hmoon!'),'keyboard cancels the remaining glyphs');
+  k.scene('wave',0);
+  const count=k.state().typed;
+  k.tap(.02); assert.equal(k.state().focus,null); assert.equal(k.state().typed,count);
+  k.demo('daffodils'); k.advance(6);
+  assert.equal(k.state().pointerPhrase,'雨');
+  k.demo(null); k.feed('happy'); k.reset(42);
+  assert.equal(k.state().pointerPhrase,'雨');
+  k.feed('happy '); k.tap(.04); k.tap(.04);
+  const ime=c.element('kb').handlers;
+  ime.compositionstart(); k.advance(.5); ime.compositionend({data:'tea '});
+  assert.equal(k.state().pointerPhrase,'tea');
+  assert.deepEqual(c.inspect.water().readings.at(-1),{v:k.sem('tea').v,a:k.sem('tea').a,c:k.sem('tea').c},
+    'IME takeover reads its own word after a partial pour');
+}
+
+function testWeightedTags() {
+  for (const reduced of [false,true]) {
+    const c = client(false,false,{benchmark:true,inspect:true,deny:true,reduced});
+    const k = c.k, word = '恨';
+    k.reset(42); k.feed('恨透了'); k.advance(.35);
+    const anchor = c.inspect.tagInk(word).anchor;
+    let sag = 0, drop = 0;
+    for (let repeat = 1; repeat <= 7; repeat++) {
+      k.tap(.04); k.advance(.45);
+      assert.equal(k.state().heavy.length,1);
+      const h = k.state().heavy[0], ink = c.inspect.tagInk(word);
+      assert.equal(h.word,word); assert.equal(h.weight,repeat/8);
+      assert(!h.falling && !h.fallen && h.sag > sag && h.drop > drop);
+      assert.equal(ink.anchor,anchor);
+      assert.equal(ink.paths.length,1);
+      const [,ay,,cy,,ey] = ink.paths[0];
+      assert(Math.abs((2*cy-ay-ey)/4-h.sag)<1e-6, 'hook reports the painted midpoint sag in CSS pixels');
+      sag = h.sag; drop = h.drop;
+    }
+    assert(c.inspect.readersOf(word).length > 1, 'neighbouring flowers received these readings');
+    assert.equal(k.state().tags.filter(t=>t.word===word).length,1);
+    if (!reduced) {
+      const {shapes} = c.inspect.petalInk();
+      assert(shapes.length>=6 && shapes.length<=18,'a steady pointer pour thins repeated showers');
+    }
+    k.tap(.04); k.advance(.46);
+    const h = k.state().heavy[0], released = c.inspect.tagInk(word);
+    assert.equal(h.weight,1); assert.equal(h.falling,!reduced); assert.equal(h.fallen,reduced);
+    assert.equal(released.paths.length,reduced ? 0 : 2,'the intact thread has parted');
+    // Both DOM overlays protect the same pixels through the break and landing.
+    const ime = c.element('ime'), chip = c.element('focusChip'), view = c.element('view');
+    const oldBounds = [view,ime,chip].map(node=>node.getBoundingClientRect);
+    view.getBoundingClientRect = () => ({left:10,top:20,width:270,height:260});
+    ime.getBoundingClientRect = () => ({left:30,top:40,width:80,height:20});
+    chip.getBoundingClientRect = () => ({left:110,top:200,width:45,height:24});
+    ime.classList.add('on'); chip.hidden = false;
+    const clipped = c.inspect.clippedInk(word);
+    const firstTag = clipped.findIndex(ink=>ink.tag);
+    assert(firstTag>=3 && clipped.slice(firstTag).every(ink=>ink.tag),
+      'the light petals are painted underneath the breaking keyword');
+    for (const {holes} of clipped) assert.deepEqual(holes,[[97,177,51,30],[17,17,86,26]]);
+    ime.classList.remove('on'); chip.hidden = true;
+    [view,ime,chip].forEach((node,i)=>node.getBoundingClientRect=oldBounds[i]);
+    if (reduced) {
+      const still = released.ink[0], mark = released.ink.at(-1);
+      k.advance(.04);
+      assert.deepEqual(c.inspect.tagInk(word).ink[0],still);
+      assert(mark.y > still.y && k.state().heavyDrops === 1);
+    } else {
+      const y0 = released.ink[0].y;
+      k.advance(.12); const y1 = c.inspect.tagInk(word).ink[0].y;
+      k.advance(.12); const y2 = c.inspect.tagInk(word).ink[0].y;
+      assert(y1>y0 && y2-y1>y1-y0,'the detached bitmap accelerates');
+    }
+    k.feed('恨透了。'.repeat(4)); k.advance(.8);
+    assert(k.state().heavy[0].fallen && k.state().heavyDrops === 1);
+    assert(!k.state().tags.some(t=>t.word===word));
+    k.advance(1.4);
+    assert.deepEqual(k.state().heavy,[]);
+    k.feed('恨透了。'); k.advance(.3);
+    assert(k.state().tags.some(t=>t.word===word) && !k.state().heavy.length, 'relinks light');
+    k.feed('恨透了。'); k.advance(.3);
+    assert.equal(k.state().heavy[0].weight,1/8); assert.equal(k.state().heavyDrops,1);
+
+    k.reset(9); k.feed('book book '); k.advance(.05);
+    const early = k.state().heavy[0];
+    if (reduced) assert.equal(early.weight,1/8);
+    else assert(early.weight>0 && early.weight<1/8);
+    k.advance(.2); const held = k.state().heavy[0];
+    k.advance(3.7); assert.deepEqual(k.state().heavy[0],held);
+    k.advance(2); const easing = k.state().heavy[0];
+    assert(easing.weight>0 && easing.weight<held.weight && easing.sag<held.sag);
+    k.advance(1); assert(k.state().heavy[0].weight<easing.weight);
+    k.advance(6); assert.deepEqual(k.state().heavy,[]);
+    assert.equal(k.state().scenes[0].n,10,'each reading fed its object once');
+
+    k.reset(9); k.feed('hate '.repeat(8)+'hate'); k.advance(1.5);
+    assert.equal(k.state().heavy[0].weight,7/8,'an idle Latin preview cannot break the thread');
+    k.feed('xyz '); k.advance(1); assert.equal(k.state().heavyDrops,0);
+    k.feed('hate '); k.advance(1); assert.equal(k.state().heavyDrops,1);
+    k.reset(9); k.feed('joy joy love love hate hate rain rain '); k.advance(.3);
+    assert.equal(k.state().heavy.length,3);
+    k.feed(('joy love hate rain ').repeat(7)); k.advance(1);
+    assert.equal(k.state().heavyDrops,3);
+    k.reset(9); k.feed('雨。'.repeat(8)); k.advance(.3);
+    assert.equal(k.state().heavy[0].weight,7/8,'Han discovery and lexical reading count once');
+    k.demo('congcong'); k.advance(3); assert.deepEqual(k.state().heavy,[]);
+  }
+  console.log('Passed linked tag sag, cross-flower repeats, continuous easing, split thread, accelerating fall, single landing, relink and reduced motion.');
+}
+
+function testFlyingWords() {
+  const options={benchmark:true,inspect:true,deny:true,width:390,height:844,dpr:3};
+  const animated=client(false,false,options);
+  const reduced=client(false,false,{...options,reduced:true,glow:false});
+  for (const c of [animated,reduced]) {
+    c.k.reset(42); c.k.feed('love love love ');
+    assert.deepEqual(state(c).petalWords,['love']);
+    assert(c.inspect.readersOf('love').includes(c.inspect.releases()[0].slot));
+  }
+  assert.equal(state(animated).wordPetals,6);
+  assert.equal(state(reduced).wordPetals,0);
+  assert.equal(hash(animated),hash(reduced));
+  assert.equal(state(animated).fed,0);
+  const still=reduced.inspect.petalInk();
+  reduced.k.advance(1);
+  assert.deepEqual(reduced.inspect.petalInk(),still,'the reduced-motion petals and whole reading hold still');
+  assert.equal(still.shapes.length,6); assert.equal(still.labels[0].word,'love');
+  reduced.k.advance(2);
+  assert.deepEqual(state(reduced).petalWords,[]);
+  assert.equal(state(reduced).glow,0);
+  animated.k.advance(1.95);
+  const first=animated.inspect.petalInk();
+  assert.equal(first.shapes.length,6);
+  assert.equal(first.labels[0].word,'love');
+  assert(first.labels[0].alpha>.85);
+  assert.equal(state(animated).glow,.30);
+  animated.k.advance(1.05);
+  const next=animated.inspect.petalInk();
+  assert(next.labels[0].alpha>.85,'the complete word stays legible between the petals');
+  assert(first.shapes.every((p,i)=>p.tilt!==next.shapes[i].tilt));
+  assert(first.shapes.some((p,i)=>p.y>next.shapes[i].y),'some petals lift after departure');
+  assert(first.shapes.some((p,i)=>Math.sign(p.width)!==Math.sign(next.shapes[i].width)),'faces turn over');
+  assert(Math.max(...next.shapes.map(p=>p.alpha))-Math.min(...next.shapes.map(p=>p.alpha))>.2);
+  assert(first.labels[0].tilt!==0 && Math.abs(first.labels[0].tilt)<.06);
+  assert(first.shapes.some(p=>p.size>=56*.83*.98));
+  assert(Math.max(...next.shapes.map(p=>p.x))-Math.min(...next.shapes.map(p=>p.x))>=60*.83);
+  assert.equal(animated.inspect.lightAt(-100,-100),0);
+  assert(next.shapes.some(p=>animated.inspect.lightAt(p.x,p.y)>0),'ink samples the lit scene');
+  animated.k.advance(7);
+  assert(state(animated).rested.length>0 && state(animated).wordPetals>0,'staggered touchdown');
+  animated.k.advance(3);
+  const rest=state(animated).rested;
+  assert.equal(rest.length,6); assert.deepEqual(state(animated).petalWords,[]);
+  assert(rest.every(p=>p.y===-1.04 && Math.hypot(p.x,p.z)>.48 && Math.hypot(p.x,p.z)<1.1));
+  assert.equal(animated.inspect.petalInk().shapes.length,0);
+  const pixels=animated.inspect.restPixels();
+  assert(pixels.length>0,'petals win real raster samples');
+  animated.inspect.turn(2.3);
+  assert.notDeepEqual(animated.inspect.restPixels(),pixels,'table rotation moves the mesh');
+  assert.deepEqual(state(animated).rested,rest,'turning leaves the world coordinates fixed');
+  assert([0,.8,1.6,2.4,3.2,4,4.8,5.6].some(angle=>{
+    animated.inspect.turn(angle);
+    return animated.inspect.hiddenRestSamples()>0;
+  }),'nearer scene geometry hides part of a resting petal');
+  reduced.k.advance(10);
+  assert.equal(state(reduced).rested.length,6,'the quiet reading also leaves six still impressions');
+  animated.k.advance(17);
+  assert(state(animated).rested.every((p,i)=>p.age>rest[i].age+16 && p.opacity<rest[i].opacity));
+  animated.k.advance(10);
+  assert.deepEqual(state(animated).rested,[]);
+  animated.k.feed('joy hate ');
+  const [bright,dark]=animated.inspect.releases();
+  assert(bright.rise>dark.rise && bright.drift>dark.drift && bright.span>dark.span);
+  animated.k.feed('love sorrow book snow tea moon happy summer river light ');
+  assert.equal(state(animated).petalWords.length,6);
+  assert.equal(state(animated).wordPetals,36);
+  animated.k.energy(1); animated.k.advance(3);
+  assert(state(animated).glow>.49);
+  animated.k.advance(10);
+  assert.equal(state(animated).wordPetals,0);
+  assert.equal(state(animated).rested.length,12,'the wood holds at most twelve');
+  animated.k.reset(42); animated.k.feed('x'.repeat(72)); animated.k.advance(13);
+  assert.equal(state(animated).idlePetals,0);
+  animated.k.advance(12);
+  assert.equal(state(animated).idlePetals,1);
+  assert.deepEqual(state(animated).petalWords,[]);
+  animated.k.advance(10);
+  assert.equal(state(animated).rested.filter(p=>!p.word).length,1);
+  assert.equal(state(animated).typed,72);
+  assert.equal(state(animated).fed,72);
+  animated.k.reset(42); animated.k.feed('rain'); animated.k.advance(1.6);
+  assert.deepEqual(state(animated).petalWords,['rain']);
+  animated.k.advance(12); assert.equal(state(animated).rested.length,6);
+  animated.k.feed('xyz ');
+  assert.deepEqual(state(animated).rested,[]);
+  assert.equal(state(animated).wordPetals,0,'extending a provisional word withdraws every petal');
+  animated.k.scene('wave',0);
+  animated.k.feed('joy hate love snow ');
+  animated.k.advance(.9);
+  const labels=animated.inspect.petalInk().labels;
+  assert.equal(labels.length,4);
+  for (const [i,line] of labels.entries()) for (const next of labels.slice(i+1))
+    assert(Math.abs(line.y-next.y)>14,'simultaneous readings on one object have separate baselines');
+  console.log('Passed word-petal origin, readable flight, repeat thinning, caps, valence, landing, provisional withdrawal and still reading.');
+}
+
+function testReadingTurns() {
+  const clients=[false,true].map(reduced=>client(false,false,{benchmark:true,inspect:true,deny:true,reduced}));
+  const k=clients[0].k;
+  for (const [phrase,v,a,c] of [
+    ['I am not only happy',2,1,0],['not only not happy',-2,1,0],['I can’t not love you',2,1,5],
+    ['CANNOT NOT smile',2,1,5],['not not happy',1,1,0],['not not sad',-1,0,0],
+    ["can't not 愛你",2,1,5],['我不是不開心',1,1,0],['我沒有不愛你',1,1,5],
+    ['我没有不爱你',1,1,5],['不是不安',2,1,0],['不會不開心',1,1,0],
+    ['not. not happy',-2,1,0],['not…happy',2,1,0],['不開心',-2,1,0]
+  ]) {
+    const reading=k.sem(phrase);
+    assert.deepEqual([reading.v,reading.a,reading.c],[v,a,c],phrase);
+  }
+  assert.equal(k.read('not only happy')[0].text,'not only happy');
+  k.reset(42); k.feed('not only'); k.advance(1.5); k.feed(' happy'); k.advance(1.5);
+  assert.equal(k.state().mood.v,2);
+  k.feed('xyz '); assert.equal(k.state().mood.v,0,'withdrawing the corrected preview restores mood');
+  k.reset(42); k.feed('not on'); k.advance(1.5); k.feed('ly sad ');
+  assert.equal(k.state().mood.v,-2,'a resumed prefix uses the same additive construction');
+
+  for (const c of clients) {
+    const read=(words)=>{
+      c.k.reset(42); c.k.feed(words); c.k.advance(.2);
+      return {mood:state(c).mood, reflection:c.inspect.reflection()};
+    };
+    const neutral=read('');
+    const warm=read('hate '.repeat(3)+'joy '.repeat(3));
+    const cool=read('joy '.repeat(3)+'hate '.repeat(3));
+    assert.equal(warm.mood.v,cool.mood.v); assert.equal(warm.mood.a,cool.mood.a);
+    assert.equal(warm.mood.turn,1); assert.equal(cool.mood.turn,-1);
+    assert.equal(warm.mood.swing,1/5);
+    assert.deepEqual(warm.reflection.wood,neutral.reflection.wood);
+    for (const material of ['glaze','bead']) {
+      const [shadow,lit]=warm.reflection[material], [oldShadow,newLit]=cool.reflection[material];
+      assert((lit&255)>(newLit&255) && (lit>>>16)<(newLit>>>16),'the arrival changes the existing highlight');
+      assert((shadow&255)<(oldShadow&255) && (shadow>>>16)>(oldShadow>>>16),'the older colour survives in shadow');
+    }
+    assert.equal(read('joy hate '.repeat(6)).mood.swing,1);
+    assert.equal(read('joy '.repeat(12)).mood.turn,0);
+    for (const [word,sign] of [['joy',1],['hate',-1]]) {
+      read(word+' ');
+      const slot=c.inspect.readersOf(word)[0], pose=c.inspect.posture(slot);
+      assert(pose.pitch*sign>0 && sign*(pose.normalY-pose.naturalY)>0);
+      assert.equal(pose.spread,1.1,'arousal remains visible in a still cup');
+      c.k.advance(.5);
+      assert.deepEqual(c.inspect.posture(slot),pose,'the inclination holds between readings');
+    }
+    assert.deepEqual(read('').reflection,neutral.reflection,'reset restores the original glazes');
+  }
+}
+
+function testSoloWords() {
+  const c = client(false, false, {benchmark:true});
+  const {k, element} = c;
+  const reset = () => k.reset(42);
+  const tags = () => k.state().tags.map(t => t.word);
+  const history = index => {
+    k.card(index);
+    return element('cardWords').children.map(node => node.textContent);
+  };
+  reset();
+  const canvas = element('view'), touch = {isPrimary:true, button:0, pointerId:7, pointerType:'touch',
+    clientX:108, clientY:90, preventDefault() {}};
+  // The first two seed crowns overlap here in the 270 × 260 test viewport.
+  canvas.handlers.pointerdown(touch);
+  canvas.handlers.pointerup(touch);
+  assert.equal(k.state().card, 0);
+  assert.equal(k.state().typed, 0);
+  assert.equal(element('cardWords').children[0].textContent, '還沒有讀到帶意思的字');
+  c.dispatch('click', {target: element('sound')});
+  assert.equal(k.state().card, null);
+  canvas.handlers.pointerdown({...touch, clientX:4, clientY:252});
+  assert.equal(k.state().typed, 1);
+  for (const [word, base] of [
+    ['understand', 'understand'], ['hate', 'hate'], ['dancing', 'dance'],
+    ["heart's", 'heart'], ['Heart’s', 'heart'], ['everything', 'everything'],
+    ['stopped', 'stop'], ['running', 'run']
+  ]) {
+    reset();
+    k.feed(word);
+    assert.deepEqual(tags(), []);
+    k.feed(' ');
+    assert.deepEqual(tags(), [word]);
+    // With the full table an inflected form may carry its own reading.
+    const read = k.sem(word);
+    if (read) {
+      assert(read.base === base || read.base === word.toLowerCase());
+      assert.deepEqual(read, k.sem(read.base));
+    } else assert.equal(k.state().flowers[k.state().tags[0].flower].sem.n, 0);
+  }
+  assert.deepEqual(k.sem('不開心'), k.sem('不开心'));
+  assert.equal(k.sem('很快樂').a, Math.min(2,k.sem('快樂').a+1));
+  reset(); k.feed('月');
+  assert.equal(k.state().tags[0].word,'月');
+  assert.equal(k.state().petalWords.length,1);
+  k.feed('亮 ');
+  assert.equal(k.state().mood.v,k.sem('月亮').v);
+  assert.equal(k.sem('不太快樂').v, -Math.sign(k.sem('快樂').v));
+  assert.equal(k.read('我不難過')[0].text,'不難過');
+  assert.ok(k.read('我不難過')[0].v>0);
+  assert.equal(k.read('這不難').length,0);
+  assert.equal(k.sem('不安').v,-2);
+  assert.deepEqual(k.read('時間雲彩不過無聊').map(x => x.text), ['時間', '雲彩', '無聊']);
+  assert.equal(k.sem('好溫暖').a, Math.min(2, k.sem('溫暖').a+1));
+  assert.equal(k.read("don't very happy")[0].text, "don't happy");
+  assert.deepEqual(k.sem('not, happy'), k.sem('happy'));
+  assert.deepEqual(k.sem('not the the the happy'), k.sem('happy'));
+  reset();
+  k.feed('not'); k.advance(1.5); k.feed(' happy ');
+  assert(tags().includes('not happy'));
+  reset();
+  k.feed('not'); k.advance(1.5); k.feed('hing happy ');
+  assert(tags().includes('happy'));
+  reset();
+  k.feed('没有不過 不太快乐'); k.advance(1.5);
+  assert(tags().includes('不太快乐'));
+  console.log('Passed Chinese segmentation, aliases, degree words, negation windows and provisional modifiers.');
+  reset();
+  k.feed('sunday ');
+  assert(!tags().includes('sun'));
+  assert(k.state().flowers.every(f => f.special !== 'sun'));
+  for (const word of ['asdfrainjkl', "don't", "o'er", 'rain'.repeat(7)]) {
+    reset();
+    k.feed(word + ' ');
+    assert.deepEqual(tags(), []);
+    assert.equal(k.sem(word), null);
+    assert.equal(k.state().petalWords.length, 0);
+    assert(k.state().flowers.every(f => !f.special && f.sem.n === 0));
+  }
+  reset();
+  k.feed('雨'.repeat(10));
+  const rain = k.state().tags[0];
+  assert.equal(rain.word, '雨');
+  assert.equal(history(rain.flower).length, 8);
+  reset();
+  k.feed('joy '.repeat(12) + 'hate hat ');
+  assert.deepEqual(k.state().mood, {v:20/12, a:2, turn:0, swing:1/11});
+  k.feed('sorrow');
+  k.advance(1.6);
+  assert.deepEqual(k.state().mood, {v:16/12, a:23/12, turn:(-2/3-2)/4*(2/3), swing:1/11});
+  k.feed('jkl ');
+  assert.deepEqual(k.state().mood, {v:20/12, a:2, turn:0, swing:1/11});
+  reset();
+  k.feed('hat');
+  k.advance(1.6);
+  assert.deepEqual(tags(), ['hat']);
+  k.feed(' ');
+  assert.equal(k.state().petalWords.length, 1, 'a boundary confirms an unchanged pause once');
+
+  reset();
+  for (const letter of 'hat') {
+    k.feed(letter);
+    k.advance(.5);
+  }
+  k.feed('e');
+  k.advance(.9);
+  assert.deepEqual(tags(), [], 'three 500 ms intervals give a 1200 ms pause threshold');
+  k.advance(.32);
+  assert.deepEqual(tags(), ['hate']);
+
+  reset();
+  k.feed('under');
+  k.advance(1.6);
+  assert.deepEqual(tags(), [], 'a function word gives a flower nothing');
+  assert.equal(k.state().petalWords.length, 0);
+  k.feed('stand ');
+  assert.deepEqual(tags(), ['understand']);
+  assert.deepEqual(history(k.state().tags[0].flower), ['understand']);
+  assert.equal(k.state().petalWords.length, 1);
+
+  reset();
+  k.feed('that which then with their ');
+  assert.deepEqual(tags(), []);
+  assert.equal(k.state().petalWords.length, 0);
+  assert(k.state().flowers.every(f => f.sem.n === 0));
+  k.feed("that's there's thatthat ");
+  assert.deepEqual(tags(), []);
+
+  reset();
+  k.feed('rain');
+  k.advance(1.6);
+  assert.deepEqual(tags(), ['rain']);
+  const first = k.state().tags[0].flower;
+  assert.deepEqual(history(first), ['rain']);
+  k.feed('bow ');
+  assert.equal(k.state().card, null);
+  assert.deepEqual(tags(), ['rainbow']);
+  assert.deepEqual(history(k.state().tags[0].flower), ['rainbow']);
+  assert.equal(k.state().petalWords.length, 1);
+
+  reset();
+  k.feed('sorrow table ');
+  assert.deepEqual(tags(), ['sorrow'], 'a plain word leaves a read tag in place');
+  assert.equal(k.state().petalWords.length, 2);
+  assert.deepEqual(history(k.state().tags[0].flower), ['table', 'sorrow']);
+  k.feed('ache ');
+  const ache = k.state().tags.find(t => t.word === 'ache');
+  assert(ache, 'a read word takes the tag');
+  assert.equal(k.state().tags.filter(t => t.flower === ache.flower).length, 1);
+
+  reset();
+  k.feed('rain');
+  k.advance(1.6);
+  assert.equal(k.state().flowers[k.state().tags[0].flower].sem.cat, 1);
+  k.feed('jkl ');
+  assert.deepEqual(tags(), []);
+  assert(k.state().flowers.every(f => f.sem.n === 0 && f.sem.cat === 0));
+  assert.deepEqual(k.state().mood, {v:0, a:0, turn:0, swing:0});
+
+  reset();
+  k.feed('sun');
+  k.advance(1.6);
+  k.feed('day ');
+  assert(k.state().flowers.every(f => f.special !== 'sun'));
+  reset();
+  k.feed('lovelove ');
+  assert.equal(k.state().petalWords.length, 1,'both readings share a single fall during a burst');
+  const love = k.state().tags[0].flower;
+  assert.deepEqual(history(love), ['love', 'love']);
+  assert.equal(k.state().flowers[love].sem.n, 2);
+  assert(k.state().flowers.some(f => f.special === 'love'));
+
+  for (const [phrase, sign] of [['sorrow grief ', -1], ['joy bliss ', 1]]) {
+    reset();
+    for (const word of phrase.trim().split(' ')) {
+      k.feed(word + ' ');
+      const target = k.state().tags.find(t => t.word === word).flower;
+      assert(k.state().flowers[target].sem.v * sign > 0);
+      assert.equal(history(target)[0], word);
+    }
+    assert(k.state().mood.v * sign > 0);
+  }
+
+  reset();
+  element('kb').handlers.compositionstart();
+  element('kb').handlers.compositionend({data:"River hat "});
+  element('kb').handlers.input({data:"River hat "});
+  k.advance(2.7);
+  const index = k.state().tags.find(t => t.word === 'River').flower;
+  assert.deepEqual(history(index), ['hat', 'River']);
+  assert.equal(element('cardWords').children[0].className, 'dim');
+  assert.equal(element('cardChips').children.length, 1);
+  assert.equal(k.state().flowers[index].sem.n, 1);
+  c.dispatch('keydown', {key:'Escape', preventDefault() {}});
+  assert.equal(k.state().card, null);
+  c.dispatch('pagehide');
+  const value = disk.get('keyfall.shape.v1');
+  assert(value && [...disk.values()].every(record => !/river|hat/i.test(record)));
+  const shape = k.saved();
+  assert(shape.flowers.every(row => row.every(Number.isFinite)));
+  const reload = client(false, false, {benchmark:true});
+  assert.deepEqual(state(reload).flowers[index].sem, k.state().flowers[index].sem);
+  reload.k.card(index);
+  assert.equal(reload.element('cardWords').children[0].textContent, '字不會被保存，只留下讀數');
+  shape.flowers = shape.flowers.map(row => row.slice(0, 9));
+  disk.set('keyfall.shape.v1', JSON.stringify(shape));
+  const legacy = client(false, false, {benchmark:true});
+  assert.equal(state(legacy).typed, shape.typed);
+  assert(state(legacy).flowers.every(f => f.sem.n === 0));
+  reset();
+  k.feed('x'.repeat(395) + ' ');
+  k.advance(9);
+  k.card(0);
+  k.feed('hate ');
+  k.card(0);
+  assert.equal(k.state().card, null, 'a retiring head cannot keep an open card');
+  c.dispatch('pagehide');
+  const rebudded = client(false, false, {benchmark:true});
+  assert.deepEqual(state(rebudded).flowers[0].sem, {n:1, v:-2, a:2, cat:0});
+  assert.equal(state(rebudded).flowers[0].steps, 0);
+  k.advance(3);
+  assert.equal(state(rebudded).flowers[0].kind, k.state().flowers[0].kind);
+  reset();
+  console.log('Passed solo whole words, rhythm, provisional withdrawal, repeats, inflections, IME, flower readings and numeric-only reload.');
+}
+
+function testSoloScenes() {
+  const c=client(false,true,{benchmark:true}), {k,element}=c;
+  k.reset(17); k.advance(21);
+  assert.equal(k.scene('auto',3),3);
+  k.feed('moon ');
+  let scene=k.state().scenes[0];
+  assert.equal(scene.kind,'moon');
+  assert.equal(scene.n,5); // four letters and the blank after the word
+  assert.equal(k.state().focus,3);
+  assert.equal(k.state().typed,5);
+  assert.equal(k.state().fed,0);
+  assert.equal(k.state().flowers.length,5);
+  k.advance(.02);
+  assert(Math.abs(k.state().dry-.44)<.001);
+  assert.equal(k.state().tags.length,0);
+  assert.equal(k.state().petalWords.length,1);
+  assert.equal(k.state().mood.v,k.sem('moon').v);
+  k.feed('愛好，。\n');
+  assert.equal(k.state().scenes[0].n,7);
+  assert.equal(k.state().flowers.length,5);
+  assert(k.state().scenes[0].rect.w>0);
+  c.dispatch('pagehide');
+  const saved=k.saved();
+  assert(!JSON.stringify(saved).includes('愛'));
+  const other=client(false,true,{benchmark:true,width:1000,height:650});
+  const restored=other.k.state().scenes[0];
+  assert.equal(restored.n,7);
+  assert.equal(restored.cap,scene.cap);
+  assert.equal(other.k.state().focus,null);
+  k.advance(20.1);
+  assert.equal(k.state().focus,null);
+  k.scene('wave',0);
+  const cap=k.state().scenes[0].cap;
+  k.feed('x'.repeat(cap));
+  assert(k.state().scenes[0].done);
+  assert.equal(element('toast').textContent,'茶盞 寫成了');
+  assert.equal(k.state().focus,null);
+  k.focus(0); assert.equal(k.state().focus,null);
+  k.scene('auto',1); k.feed('x'.repeat(24));
+  assert.equal(k.state().scenes[1].kind,'ribbon');
+  k.unscene(0); k.unscene(1);
+  element('scenery').onclick();
+  element('plotChoices').children[1].onclick();
+  const marker=element('plotSlots').children[6];
+  function markerCentre() {
+    const coords=marker.style.transform.match(/-?\d+/g).map(Number);
+    return {clientX:coords[0]+14,clientY:coords[1]+11};
+  }
+  k.advance(.02);
+  const first=markerCentre();
+  k.advance(3);
+  const moved=markerCentre();
+  assert(Math.hypot(moved.clientX-first.clientX,moved.clientY-first.clientY)>3);
+  const before=k.state().typed;
+  element('view').handlers.pointerdown({clientX:0,clientY:0,isPrimary:true,button:0,preventDefault(){}});
+  assert.equal(k.state().typed,before);
+  assert.equal(k.state().focus,null);
+  element('view').handlers.pointerdown({...moved,isPrimary:true,button:0,preventDefault(){}});
+  assert.equal(k.state().focus,0);
+  c.dispatch('keydown',{key:'Escape',preventDefault(){}});
+  assert.equal(k.state().focus,null);
+  k.reset(); assert.equal(k.state().scenes.length,0);
+  console.log('Passed scene placement, watering, reading, focus, capacity, auto resolution and private solo restore.');
+}
+
+function testObjectSurface() {
+  const c=client(false,false,{width:390,height:844,dpr:3,benchmark:true,inspect:true,trace:true});
+  const other=client(false,false,{width:1280,height:760,benchmark:true,inspect:true});
+  const phrase='abcdefghijkl  moon!愛?';
+  const packed=c.inspect.pack('wave',phrase);
+  assert.deepEqual(packed,other.inspect.pack('wave',phrase));
+  assert.deepEqual(packed.cells.slice(12),[[12,' ',1],[16,'m',1],[17,'o',1],[18,'o',1],[19,'n',1],[20,'愛',2]]);
+  assert.equal(packed.used,22);
+  c.k.reset(42);
+  c.k.scene('wave',0); c.k.advance(.02);
+  const empty=c.inspect.coverage(0);
+  assert(empty.ghost>0 && empty.solid===0);
+  assert(c.inspect.ring(),'an unfinished focused object has a visible foot ring');
+  c.k.focus(null); c.k.advance(.02);
+  assert(!c.inspect.ring(),'the ring leaves with the focus');
+  const r=state(c).scenes[0].rect;
+  c.element('view').handlers.pointerdown({isPrimary:true,button:0,clientX:r.x+r.w/2,clientY:r.y+r.h/2,preventDefault(){}});
+  assert.equal(state(c).focus,0,'tap inside the ghost refocuses the cup');
+  const keyboard=c.element('kb').handlers, ime=c.element('ime');
+  keyboard.compositionstart(); keyboard.compositionupdate({data:'ㄔ'});
+  const x=parseFloat(ime.style.left);
+  c.k.advance(.6);
+  assert(ime.classList.contains('atScene') && Math.abs(parseFloat(ime.style.left)-x)>1);
+  keyboard.compositionend({data:''});
+  c.k.feed('abcdefghijkl  moon!愛?');
+  c.drawn.length=0; c.k.advance(.02);
+  const visible=new Set();
+  for (let i=0;i<36;i++) {
+    c.inspect.turn(i*Math.PI/18);
+    for (const index of c.inspect.visible()[0]) visible.add(index);
+  }
+  assert(visible.has(20),'the whole wide glyph on row two reaches a visible surface');
+  assert(c.drawn.some(g=>g.ch==='愛'),'the ink mask contains the original grapheme');
+  const partial=c.inspect.coverage(0);
+  assert(partial.ghost>0 && partial.solid>0);
+  c.dispatch('pagehide');
+  assert(c.k.saved().scenes[0].every(Number.isFinite));
+  const reload=client(false,false,{width:390,height:844,dpr:3,benchmark:true,trace:true,inspect:true});
+  for (let i=0;i<12;i++) { reload.inspect.turn(i*Math.PI/6); reload.inspect.visible(); }
+  assert(reload.drawn.some(g=>g.ch==='茶') && reload.drawn.some(g=>g.ch==='盞'));
+  assert(!reload.drawn.some(g=>g.ch==='愛'));
+  reload.k.focus(0); reload.k.feed('x'.repeat(42));
+  assert(reload.k.state().scenes[0].done,'restored packing resumes at the same surface cell');
+  c.k.feed('x'.repeat(42)); c.k.advance(.02);
+  const full=c.inspect.coverage(0);
+  assert.equal(full.ghost,0);
+  assert(full.solid>empty.ghost && c.k.state().scenes[0].done);
+  assert.equal(c.element('toast').textContent,'茶盞 寫成了');
+  const legacy=c.k.saved();
+  const [, , , , ,n,v,a,...cats]=legacy.scenes[0];
+  legacy.scenes=[{slot:0,kind:'cloud',n:9,done:false,sem:{n,v,a,cats}}];
+  disk.set('keyfall.shape.v1',JSON.stringify(legacy));
+  const migrated=client(false,false,{benchmark:true});
+  assert.equal(state(migrated).scenes[0].kind,'cloud');
+  assert.equal(state(migrated).scenes[0].n,9);
+  assert(!state(migrated).scenes[0].done);
+  c.k.reset();
+}
+
+function testInscriptionGrid() {
+  for (const [width,height,dpr] of [[390,844,3],[1280,760,2]]) {
+    const c=client(false,false,{width,height,dpr,benchmark:true,inspect:true});
+    c.k.reset(42);
+    for (let slot=0;slot<6;slot++) {
+      c.k.scene('wave',slot);
+      c.k.feed('afternoon steam quiet 茶盞 '.repeat(3));
+    }
+    c.k.advance(2);
+    for (let quarter=0;quarter<4;quarter++) {
+      const bounds=c.inspect.turn(quarter*Math.PI/2);
+      if (width<height) assert(Math.abs((bounds.y+bounds.bottom)/2-height/2)<height*.08,'phone group centred');
+      const hues=c.inspect.glazes();
+      for (let i=0;i<hues.length;i++) for (let j=0;j<i;j++)
+        assert(Math.abs((hues[i]-hues[j]+540)%360-180)>=36,'duplicate cups have distinguishable glazes');
+      c.inspect.visible();
+      const letters=c.inspect.inscriptions(), cells=new Set(), baselines=new Map(), rows=new Map();
+      assert(letters.length>=12);
+      for (const {slot,row,x,y,clean} of letters) {
+        const cell=x+'/'+y, line=slot+'/'+row, scanline=slot+'/'+y;
+        assert(clean,'a whole cell-sized mask replaces the shading glyph');
+        assert(!cells.has(cell),'only one inscription glyph per screen cell');
+        assert(!baselines.has(line) || baselines.get(line)===y,'one horizontal baseline per packed row');
+        assert(!rows.has(scanline) || rows.get(scanline)===row,'two rows cannot interleave');
+        cells.add(cell); baselines.set(line,y); rows.set(scanline,row);
+      }
+    }
+    c.k.reset();
+  }
+}
+
+function testBouquetPresence(width,height,dpr,r10Cells) {
+  const c=client(false,false,{width,height,dpr,benchmark:true,inspect:true,deny:true});
+  c.k.reset(42); c.k.feed('af7!'.repeat(99)); c.k.advance(9);
+  const {stage,flowers,fed}=state(c);
+  assert.equal(flowers.filter(f=>f.open===1).length,38);
+  const scale=Math.min(dpr,2,Math.sqrt(1800000/(width*height)));
+  const px=Math.max(3,Math.round(Math.max(3.2,width/365)*scale));
+  assert.equal(stage.cw,px/scale);
+  assert.equal(stage.ch,Math.round(px*1.56)/scale);
+  assert.equal(stage.cols,Math.ceil(Math.round(width*scale)/px));
+  assert.equal(stage.rows,Math.ceil(Math.round(height*scale)/Math.round(px*1.56)));
+  const g=1-Math.exp(-fed/90);
+  const r10Unit=2*Math.min(stage.cols*(.252+.025*g),height/stage.cw*(.225+.029*g));
+  assert(stage.unit>=r10Unit*.97 && stage.unit<r10Unit*1.05);
+  let cells=0;
+  for (let i=0;i<36;i++) {
+    c.inspect.turn(i*Math.PI/18);
+    assert(c.inspect.bouquetInFrame(),'flower and foliage silhouettes clear all four edges');
+    cells+=state(c).bouquetCells;
+  }
+  const mean=Math.round(cells/36);
+  assert(mean>=r10Cells*.97 && mean<r10Cells*1.06,'visible plant samples compared with the archived Round 10 turn');
+  console.log(width+'×'+height+', mean bouquet samples over 36 angles, Round 10 / now:',r10Cells,'/',mean);
+  for (const [slot,kind] of ['wave','house','sun','lamp','cloud','moon'].entries()) c.k.scene(kind,slot);
+  c.k.focus(null);
+  const picked=new Set();
+  for (let i=0;i<12;i++) {
+    c.inspect.turn(i*Math.PI/6);
+    c.inspect.pickPoints().forEach((point,slot)=>{
+      c.element('view').handlers.pointerdown({isPrimary:true,button:0,...point,preventDefault(){}});
+      assert.equal(state(c).focus,slot);
+      picked.add(slot);
+      c.k.focus(null);
+    });
+  }
+  assert.equal(picked.size,6,'each place can receive a tap during the turn');
+  c.k.reset();
+}
+
+function testTurningTable(width,height,dpr) {
+  const c=client(false,false,{width,height,dpr,benchmark:true,inspect:true});
+  c.k.reset(42); c.k.feed('x'.repeat(396)); c.k.advance(9);
+  const views=Array.from({length:36},(_,i)=>i*Math.PI/18);
+  const heads=views.map(angle=>{ c.inspect.turn(angle); return c.inspect.heads(); });
+  for (const kinds of [
+    ['wave','house','sun','lamp','cloud','moon'], ['tree','cat','rain','hourglass','fish','snow'],
+    ['mountain','heart','boat','star','butterfly','bird'], ['leaf','ribbon']
+  ]) {
+    const seen=kinds.map(()=>new Set());
+    for (const [slot,kind] of kinds.entries()) {
+      c.k.scene(kind,slot);
+      c.k.feed('海te'.repeat(state(c).scenes[slot].cap/4));
+    }
+    for (const [i,angle] of views.entries()) {
+      c.inspect.turn(angle);
+      assert(c.inspect.bouquetInFrame(),'only the tabletop rim may run out of frame');
+      for (const {rect:r} of state(c).scenes) {
+        assert(r.x>0 && r.y>0 && r.w>0 && r.h>0 && r.x+r.w<width && r.y+r.h<height);
+      }
+      assert(!c.inspect.hiddenHeads(heads[i]),'table objects never cover a visible flower head');
+      for (const [slot,indices] of c.inspect.visible().entries()) {
+        for (const index of indices) seen[slot].add(index);
+      }
+    }
+    for (const scene of state(c).scenes) {
+      assert(seen[scene.slot].size>=scene.n*.60,
+        scene.kind+' exposed '+seen[scene.slot].size+' of '+scene.n+' packed graphemes during a turn');
+    }
+    if (kinds[0]==='wave') {
+      const shown=seen.reduce((sum,v)=>sum+v.size,0), total=state(c).scenes.reduce((sum,v)=>sum+v.n,0);
+      console.log(width+'×'+height+', six written objects, complete glyphs seen over a turn:',shown+'/'+total);
+    }
+    for (const slot of kinds.keys()) c.k.unscene(slot);
+  }
+  c.k.reset();
+}
+
+function testSoloDrying() {
+  const c = client(false, false, {globalDry: 'fast', trace: true});
+  const k = c.k;
+  k.pause(true);
+  k.reset(123);
+  assert.equal(k.saved(), null);
+  k.advance(.5);
+  assert.equal(state(c).calm, false);
+  k.advance(.5);
+  assert.equal(state(c).calm, true);
+  assert.equal(state(c).dry, 0);
+  k.advance(1.5);
+  assert(state(c).dry < 1e-7);
+  k.advance(8.75);
+  assert(Math.abs(state(c).dry - .5) < .001);
+  assert(state(c).plea && !state(c).tags.length);
+  k.advance(10);
+  assert.equal(state(c).dry, 1);
+  assert(state(c).mound > 0);
+  assert.equal(state(c).glow, .06);
+  k.feed('祕');
+  k.advance(2);
+  assert.equal(state(c).dry, .888);
+  assert.equal(state(c).plea, '');
+  k.feed('密密密密密密密密');
+  k.advance(1);
+  assert.equal(state(c).mound, 0);
+  k.advance(1.6);
+  assert.equal(state(c).dry, 0);
+  assert.equal(state(c).mound, 0);
+  assert.equal(state(c).fed, 9);
+  assert.equal(state(c).glow, .30);
+  k.feed('rainbow');
+  k.advance(2);
+  c.dispatch('pagehide');
+  const wet = state(c), snapshot = k.saved();
+  const numericLeaves = x => typeof x === 'number' || (x && typeof x === 'object' && Object.values(x).every(numericLeaves));
+  assert(numericLeaves(snapshot));
+  assert(wet.tags.some(t => t.word === 'rainbow'));
+  const shape = st => JSON.stringify(st.flowers.map(f => [f.kind,f.steps,f.planted]));
+  k.advance(24);
+  assert.equal(state(c).dry, 1);
+  assert.equal(shape(state(c)), shape(wet));
+  assert(state(c).tags.some(t => t.word === 'rainbow'));
+  const originals = c.drawn.length;
+  k.advance(.1);
+  assert(c.drawn.slice(originals).every(g => Number.isFinite(g.x) && Number.isFinite(g.y)));
+  clock += 9 * 60000;
+  const reload = client(false, false, {trace:true});
+  assert.equal(state(reload).dry, 1);
+  assert.equal(shape(state(reload)), shape(wet));
+  assert.equal(state(reload).typed, wet.typed);
+  assert(state(reload).flowers.every(f => f.materialCount === 0));
+  assert.equal(state(reload).tags.length, 0);
+  assert.equal(state(reload).mound, state(c).mound);
+  const dust = reload.drawn.filter(g => g.mound);
+  assert.equal(dust.length, state(reload).mound);
+  const position = g => [g.x, g.y];
+  assert.deepEqual(dust.map(position), c.drawn.filter(g => g.mound).slice(-dust.length).map(position));
+  assert(dust.every(g => ['·', '.', ','].includes(g.ch)));
+  assert(c.drawn.some(g => g.mound && g.ch === '密'));
+  assert(!reload.drawn.some(g => g.ch === '祕' || g.ch === '密'));
+  reload.k.reset();
+  reload.dispatch('pagehide');
+  assert.equal(reload.k.saved(), null);
+  c.dispatch('pagehide');
+  assert.equal(c.k.saved(), null, 'an unchanged tab cannot resurrect a reseed');
+  // Wall time, including a suspended frame loop, controls the ordinary eight-minute curve.
+  const normal = client(false, false, {trace:true, reduced:true});
+  const start = clock;
+  function sample(age) {
+    clock = start + age;
+    normal.frame(age);
+    return state(normal);
+  }
+  assert.equal(sample(19999).calm, false);
+  assert.equal(sample(20000).calm, true);
+  assert.equal(sample(60000).dry, 0);
+  assert.equal(sample(270000).dry, .5);
+  const cursorInk = normal.drawn.filter(g => g.ch === '_').at(-1).alpha;
+  const firstPlea = state(normal).plea;
+  assert.notEqual(sample(310000).plea, firstPlea);
+  assert.equal(normal.drawn.filter(g => g.ch === '_').at(-1).alpha, cursorInk);
+  assert.equal(sample(480000).dry, 1);
+  assert.equal(sample(86400000).dry, 1);
+
+  const denied = client(false, true, {deny:true});
+  denied.k.feed('x');
+  denied.k.advance(2);
+  denied.dispatch('pagehide');
+  assert.equal(state(denied).fed, 1);
+  assert.equal(denied.k.saved(), null);
+}
+
+function testRecitals() {
+  const source = fs.readFileSync(__dirname + '/recitals.js', 'utf8');
+  assert(html.includes(source), 'the installed page embeds the exact supplied recital source');
+  const pieces = vm.runInNewContext(source + '\nRECITALS');
+  for (const piece of pieces) {
+    const fast = piece.id === 'daffodils';
+    const c = client(false, fast, {benchmark:true}), {k, element} = c;
+    const finished = [], strokes = [], objects=new Set();
+    let bouquetStrokes=0;
+    for (const [id, log] of [['recitalPrevious', finished], ['recitalGlyph', strokes]]) {
+      let value = '';
+      Object.defineProperty(element(id), 'textContent', {
+        get: () => value, set: s => {
+          value=s;
+          if (!s) return;
+          log.push(s);
+          if (log===strokes && element('focusChip').hidden) bouquetStrokes++;
+        }
+      });
+    }
+    k.pause(true);
+    k.demo(piece.id);
+    const lines = Array.from(piece.lines).filter(l => typeof l === 'string' && l.length);
+    const text = lines.join('');
+    const total = Array.from(new Intl.Segmenter().segment(text)).length;
+    assert.equal(state(c).demo.total, total);
+    assert.equal(element('hint').hidden, true);
+    k.advance(1.5);
+    assert.equal(state(c).typed, 0);
+    let complete = false, rescued = false, highestDry = 0, previous = null;
+    const holds = new Set();
+    for (let n = 0; n < 450; n++) {
+      k.advance(1);
+      const {demo, dry, typed, scenes} = state(c);
+      for (const scene of scenes) if (scene.n && scene.rect.w>0) objects.add(scene.slot+'/'+scene.kind);
+      if (!demo) break;
+      assert.equal(demo.typed, typed);
+      if (demo.resting) {
+        const limit = piece.lines[demo.line].rest;
+        assert(demo.lapse >= 0 && demo.lapse <= limit);
+        assert(element('recitalInk').textContent.startsWith('停筆 · 過了 '));
+        assert.equal(element('recitalPrevious').textContent, piece.lines[demo.line-1]);
+        if (previous?.resting) {
+          assert.equal(typed, previous.typed);
+          assert(Math.abs(demo.lapse - Math.min(limit, previous.lapse + 36)) < 1e-7);
+        }
+        if (demo.lapse === limit) {
+          holds.add(limit);
+          assert(dry > (limit === 560 ? .99 : .5));
+          c.dispatch('pagehide');
+          const reload = client(false, fast, {benchmark:true});
+          assert.equal(state(reload).demo, null);
+          assert(Math.abs(state(reload).dry - dry) < .0001, 'wall-time save preserves the lapse');
+        }
+        highestDry = Math.max(highestDry, dry);
+      } else {
+        assert.equal(demo.lapse, 0);
+        if (highestDry === 1 && dry < .1) rescued = true;
+      }
+      if (demo.done) {
+        assert(state(c).grand, 'the closing caption has a grand bloom');
+        assert.equal(demo.typed, total);
+        assert.equal(element('recitalInk').textContent, '寫完了 · 換你');
+        k.advance(3.9);
+        assert(state(c).demo.done);
+        k.advance(1.2);
+        complete = true;
+        break;
+      }
+      previous = demo;
+    }
+    assert(complete && rescued, piece.id + ' completes both rests and recovers');
+    assert.deepEqual([...holds], [300, 560]);
+    assert.deepEqual(finished, lines);
+    assert.equal(strokes.join(''), text);
+    assert.equal(state(c).demo, null);
+    assert(state(c).fed>=bouquetStrokes,'strokes directed to the bouquet land');
+    for (const item of piece.lines) if (item.scene) assert(objects.has(item.slot+'/'+item.scene));
+    assert(!element('recital').classList.contains('active'));
+  }
+
+  const c = client(false, false, {benchmark:true, trace:true}), {k, element} = c;
+  const input = element('kb').handlers;
+  k.pause(true);
+  element('demo').onclick();
+  const choices = element('recitalChoices').children;
+  assert.deepEqual(Array.from(choices, b => b.textContent), [
+    '〈匆匆〉 朱自清 · 散文', '〈再別康橋〉 徐志摩 · 新詩', 'I Wandered Lonely as a Cloud · William Wordsworth · 英詩'
+  ]);
+  choices[0].onclick();
+  assert(!element('panel').open);
+  element('view').getBoundingClientRect = () => ({left:10, top:20});
+  element('recitalGlyph').getBoundingClientRect = () => ({left:140, width:16});
+  element('recitalCaret').getBoundingClientRect = () => ({top:91});
+  c.frame(1000);
+  assert.equal(state(c).typed, 0);
+  k.advance(1.6);
+  assert.equal(state(c).focus,3);
+  assert(state(c).scenes.some(s=>s.kind==='bird' && s.n===1));
+  assert(c.drawn.some(g=>g.ch==='燕'),'the first subtitle stroke is on the bird');
+  const tap = {isPrimary:true, button:0, pointerId:3, preventDefault() {}};
+  element('view').handlers.pointerdown(tap);
+  element('view').handlers.pointermove(tap);
+  assert.equal(element('toast').textContent, '示範中 · 打字就能接手');
+  assert.equal(state(c).typed, 1);
+  c.dispatch('keydown', {key:'Escape', preventDefault() {}});
+  assert.equal(state(c).demo, null);
+  assert.equal(state(c).typed, 1);
+  for (const takeover of [
+    () => c.dispatch('keydown', {key:'z', preventDefault() {}}),
+    () => c.dispatch('paste', {clipboardData:{getData:() => '貼'}, preventDefault() {}}),
+    () => input.input({data:'字'}),
+    () => { input.compositionstart(); input.compositionend({data:'花'}); input.input({data:'花'}); }
+  ]) {
+    k.demo('kangqiao');
+    k.advance(2);
+    const before = state(c).typed;
+    takeover();
+    assert.equal(state(c).demo, null);
+    assert.equal(state(c).typed, before + 1);
+    k.advance(2);
+    assert.equal(state(c).fed, before + 1);
+  }
+  for (const stop of [() => k.demo(null), () => element('demo').onclick(), () => element('reset').onclick()]) {
+    k.demo('daffodils');
+    stop();
+    assert.equal(state(c).demo, null);
+    assert.equal(element('demo').textContent, '示範');
+  }
+  console.log('Passed exact recital texts, all subtitles and deliveries, both rest lengths, persisted drying, rescue, tabletop directives and input takeover.');
+}
+
+function sampleFrameTimes(c, beforeFrame) {
+  const times = [];
+  for (let n = 0; n < 300; n++) {
+    clock += 17;
+    const start = performance.now();
+    if (beforeFrame) beforeFrame(n);
+    c.frame(clock);
+    if (n >= 60) times.push(performance.now() - start);
+  }
+  return times.sort((a,b) => a-b);
+}
+
+function timeFlowerReadings(width, height, dpr) {
+  const c = client(false, false, {benchmark:true, width, height, dpr});
+  c.k.reset(42);
+  c.k.feed('sorrow light river cloud heart memory seed '.repeat(10));
+  c.k.advance(9);
+  const flowers = state(c).flowers;
+  c.k.card(flowers.find(f => f.sem.n).id);
+  const times = sampleFrameTimes(c);
+  assert.equal(flowers.length, 38);
+  const marked = flowers.filter(f => f.sem.n).length;
+  console.log(width + '×' + height, 'DPR', dpr, marked, 'marked heads / open card, JS frame median/p95',
+    times[120].toFixed(2), '/', times[228].toFixed(2), 'ms');
+  assert(times[228] < 1000/60, 'semantic rendering exceeds the 60 Hz budget');
+  c.k.reset();
+}
+
+function timeFullMound(width, height, dpr) {
+  const c = client(false, true, {benchmark:true, width, height, dpr});
+  c.k.reset(42);
+  c.k.feed('x'.repeat(396));
+  c.k.advance(9);
+  for (const stage of ['falling', 'settled']) {
+    clock += stage === 'falling' ? 5500 : 30000;
+    const times = sampleFrameTimes(c);
+    const mound = state(c).mound;
+    if (stage === 'settled') assert.equal(mound, 220);
+    else assert(mound >= 200 && mound <= 220);
+    assert.equal(state(c).dry === 1, stage === 'settled');
+    assert.equal(state(c).flowers.length, 38);
+    console.log(width + '×' + height, 'DPR', dpr, stage, '38 heads / 220 glyphs, JS frame median/p95',
+      times[120].toFixed(2), '/', times[228].toFixed(2), 'ms');
+    assert(times[228] < 1000/60, 'p95 JavaScript frame exceeds the 60 Hz budget');
+  }
+  c.k.reset();
+}
+function timeTabletop(width,height,dpr,count,weighted=false) {
+  const c=client(false,false,{benchmark:true,width,height,dpr});
+  c.k.reset(42);
+  c.k.feed('x'.repeat(count===38 ? 396 : 210));
+  c.k.advance(9);
+  for (const [slot,kind] of ['wave','cloud','moon','hourglass','tree','cat'].entries()) {
+    c.k.scene(kind,slot);
+    const cap=state(c).scenes[slot].cap;
+    c.k.feed('青te'.repeat(cap/4));
+  }
+  c.k.advance(2);
+  assert.equal(state(c).flowers.length,count);
+  assert(state(c).scenes.length===6 && state(c).scenes.every(s=>s.done));
+  const words = ['joy ', 'love ', 'hate '];
+  const times=sampleFrameTimes(c, weighted ? n => {
+    if (n%8 === 0) c.k.feed(words[(n/8)%3]);
+  } : null);
+  if (weighted) assert(state(c).heavyDrops>=3,'the timed bouquet carried and landed all three words');
+  console.log(width+'×'+height,'DPR',dpr,count,'heads / six solid objects'+(weighted?' / repeated linked words':'')+', JS frame median/p95',
+    times[120].toFixed(2),'/',times[228].toFixed(2),'ms');
+  assert(times[120]<9 && times[228]<1000/60,'tabletop JavaScript frame budget');
+  c.k.reset();
+}
+
+async function testSharedMeaning() {
+  const a=client(), b=client(true,true,{reduced:true});
+  const watcher=client(true,true,{width:1280,height:760,dpr:2,benchmark:true,inspect:true}), group=[a,b,watcher];
+  assert(await a.k.join(0,'阿明')); assert(await b.k.join(1,'小芸')); assert(await watcher.k.watch());
+  await type(a,'not happy '); await type(b,'難過 ');
+  await advance(group,1300);
+  agree(group);
+  for (const x of group) {
+    const st=state(x), tag=st.tags.find(t=>t.word==='not happy');
+    assert(tag && st.flowers[tag.flower].sem.v<0);
+    assert(st.petalWords.includes('not happy'));
+    assert.deepEqual(Array.from(st.petalWords),Array.from(state(a).petalWords),'writers and watcher see the same readings shed');
+    assert.equal(st.wordPetals,x===b ? 0 : 6*st.petalWords.length);
+    assert(st.flowers.some(f=>f.shared>0));
+    assert.equal(st.moods[0].v,-a.k.sem('happy').v);
+    assert.equal(st.moods[1].n,1);
+    assert(st.res.level>=.23);
+    assert(x.element('toast').textContent.includes('阿明 和 小芸 同感 · 清冷'));
+    x.k.card(tag.flower);
+    assert.equal(state(x).card,tag.flower);
+    assert(x.element('cardWords').children.some(n=>n.textContent==='not happy'));
+    x.k.card(null);
+  }
+  const before=state(a).typed;
+  await type(a,'sorrow'); await advance(group,800);
+  assert.equal(Object.values(read().events || {}).filter(e=>e.k==='settle').length,1);
+  await advance(group,1300);
+  assert.equal(state(a).typed,before+6);
+  assert.equal(state(a).moods[0].n,2);
+  assert.equal(a.k.scene('auto',3),3);
+  await advance(group,1300);
+  assert.equal(state(watcher).focus,3);
+  const fed=state(a).fed;
+  await type(b,'海'); await type(a,'wave ');
+  await advance(group,1300); agree(group);
+  assert.equal(state(a).fed,fed);
+  assert.equal(state(a).scenes[0].kind,'wave');
+  assert.equal(state(a).scenes[0].n,6);
+  await advance(group,6100);
+  assert(state(a).rested.length>0);
+  for (const c of [b,watcher]) assert.equal(JSON.stringify(state(c).rested),JSON.stringify(state(a).rested),
+    'both seats and the watcher see the same touchdown ages and table coordinates');
+  const checkpoint=JSON.parse(read().state.d);
+  assert.equal(checkpoint.v,7); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
+  const old=client();
+  old.filter=r=>{
+    if (r.state) {
+      const payload=JSON.parse(r.state.d);
+      r.state.d=JSON.stringify({...payload,v:6});
+    }
+    return r;
+  };
+  assert(await old.k.watch());
+  await advance([old],0);
+  assert.equal(state(old).mp.cursor,null,'v6 checkpoint rejected even with a valid current bouquet hash');
+  assert.equal(state(old).scenes.length,0);
+  await old.k.solo();
+  const late=client(true,true,{width:390,height:844,dpr:3,benchmark:true,inspect:true});
+  assert(await late.k.watch()); group.push(late);
+  await advance(group,0); agree(group);
+  assert.equal(state(late).scenes[0].n,6);
+  for (const c of group) {
+    const {rect,...scene}=state(c).scenes[0], {rect:localRect,...writer}=state(a).scenes[0];
+    assert.deepEqual({...scene}, {...writer});
+    assert(rect.w>0 && rect.h>0);
+  }
+  late.k.focus(null); late.k.unscene(3); assert.equal(late.k.scene('heart',0),-1);
+  await advance(group,1300); assert.equal(state(late).focus,3);
+  const level=state(a).res.level;
+  await advance(group,20000); await advance(group,20000);
+  assert(Math.abs(state(a).res.level-level/2)<1e-8);
+  assert(group.every(c=>state(c).focus===null && c.element('focusChip').hidden),'idle room returns before the next stroke');
+  await type(b,'x'); await advance(group,1300); agree(group);
+  assert.equal(state(a).focus,null); assert.equal(state(a).fed,fed+1);
+  a.k.unscene(3); await advance(group,1300);
+  assert.equal(state(late).scenes.length,0);
+  await advance(group,22000);
+  assert(state(a).moods.every(m=>m===null));
+  a.k.scene('lamp',1); await advance(group,1300);
+  await type(a,'love '); await advance(group,1300);
+  b.k.scene('wave',4); await advance(group,1300);
+  await type(b,'love '); await advance(group,1300);
+  agree(group);
+  function checkLink(c) {
+    const ends=c.inspect.moment();
+    assert.deepEqual(ends.map(p=>p?.plot),[1,4]);
+    for (const p of ends) {
+      const {rect:r}=state(c).scenes.find(s=>s.slot===p.plot);
+      assert(p.x>=r.x && p.x<=r.x+r.w && p.y>=r.y && p.y<=r.y+r.h);
+    }
+    return ends;
+  }
+  const previous=checkLink(watcher);
+  checkLink(late);
+  await advance(group,1100);
+  assert(Math.abs(checkLink(watcher)[0].x-previous[0].x)>1,'link tracks the turn');
+  b.k.unscene(4); await advance(group,1300);
+  b.k.scene('moon',4); await advance(group,1300);
+  assert.equal(watcher.inspect.moment()[1],null,'a reused place cannot inherit an old link');
+  await b.k.leave(); await a.k.leave();
+  assert(!disk.has(roomKey));
+  console.log('Passed per-seat meanings, idle settle, resonance, room cards, shared scenes, checkpoint restore and watcher controls.');
+}
+
+async function testRoomPour() {
+  const a=client(true,true,{benchmark:true,inspect:true}), b=client(), watcher=client();
+  const group=[a,b,watcher];
+  assert(await a.k.join(0,'甲')); assert(await b.k.join(1,'乙')); assert(await watcher.k.watch());
+  await type(a,'not happy');
+  a.k.tap(.05); await type(b,'快樂。');
+  for (let i=1;i<'not happy'.length;i++) a.k.tap(.05);
+  await a.inspect.flushInput();
+  await advance(group,1580); agree(group);
+  assert.equal(state(a).typed,21);
+  for (const c of group) {
+    assert.equal(state(c).moods[0].n,2);
+    assert.equal(state(c).heavy.find(h=>h.word==='not happy').weight,1/8);
+    assert.equal(state(c).moods[0].v,-a.k.sem('happy').v);
+    assert.equal(state(c).moods[1].n,1);
+  }
+  assert.deepEqual(group.map(c=>state(c).pointerPhrase),['not happy','快樂','雨']);
+  // A second seat reads exactly the same spelling while the first pours.
+  watcher.filter = room => {
+    for (const [key,event] of Object.entries(room.events || {}))
+      if (event.s === 1 && event.c === 'not happy ') delete room.events[key];
+    return room;
+  };
+  await type(b,'not happy ');
+  for (let i=0;i<5*'not happy'.length;i++) a.k.tap(.05);
+  await a.inspect.flushInput(); await advance(group,1500);
+  assert.equal(state(watcher).heavy.find(h=>h.word==='not happy').weight,6/8);
+  watcher.filter = room => room;
+  await type(b,'!'); await advance(group,1450); agree(group);
+  for (const c of group) {
+    assert.deepEqual(Array.from(state(c).petalWords),Array.from(state(a).petalWords),'a withheld hit refolds into the same active petal readings');
+    const linked = state(c).heavy.filter(h=>h.word==='not happy');
+    assert.equal(linked.length,1); assert.equal(linked[0].weight,7/8);
+    assert.equal(state(c).tags.filter(t=>t.word==='not happy').length,1);
+  }
+  for (let i=0;i<'not happy'.length;i++) a.k.tap(.05);
+  await a.inspect.flushInput(); await advance(group,1450); agree(group);
+  for (const c of group) assert(state(c).heavy.some(h=>h.word==='not happy' && h.falling));
+  await advance(group,700);
+  for (const c of group) assert.equal(state(c).heavyDrops,1);
+  await advance(group,1400); await type(b,'not happy '); await advance(group,1500);
+  for (const c of group) {
+    assert(!state(c).heavy.some(h=>h.word==='not happy'));
+    assert(state(c).tags.some(t=>t.word==='not happy'));
+    assert.equal(state(c).heavyDrops,1);
+  }
+  a.k.reset(); a.element('reseedRoom').onclick();
+  await advance(group,1350); agree(group);
+  assert(group.every(c=>state(c).pointerPhrase==='雨' && !state(c).heavy.length && !state(c).petalWords.length));
+  // Split a construction between ordered packets. The watcher first folds
+  // the qualifier without its leading denial, then rewinds on a later event.
+  watcher.filter=room=>{
+    for (const [key,e] of Object.entries(room.events || {})) if (e.c==='not ') delete room.events[key];
+    return room;
+  };
+  await type(a,'not '); await type(a,'only happy '); await type(b,'不是不愛你。');
+  await advance(group,1300);
+  watcher.filter=room=>room;
+  await type(b,'。'); await advance(group,1300); agree(group);
+  assert.equal(state(a).moods[0].v,2);
+  assert.equal(state(a).moods[1].v,1);
+  await type(a,'hate hate hate '); await type(a,'joy joy joy '); await advance(group,1300);
+  agree(group);
+  assert(state(a).mood.turn>0);
+  await advance(group,6500);
+  const joined=client(); assert(await joined.k.watch()); await advance([...group,joined],0);
+  assert.equal(JSON.stringify(state(joined).mood),JSON.stringify(state(a).mood),'the turn survives a trimmed v7 checkpoint');
+  await joined.k.solo();
+  await type(b,'river '); await b.k.leave();
+  assert.equal(state(b).pointerPhrase,'雨');
+  await a.k.leave(); await watcher.k.solo();
+}
+
+async function testQuietRoomPetal() {
+  const writer=client(true,false);
+  assert(await writer.k.join(0,'風'));
+  await type(writer,'x'.repeat(72));
+  await advance([writer],1350);
+  assert.equal(state(writer).fed,72);
+  await advance([writer],22400);
+  assert.equal(state(writer).idlePetals,1);
+  const watcher=client(true,false,{reduced:true});
+  assert(await watcher.k.watch());
+  await advance([writer,watcher],0); agree([writer,watcher]);
+  assert.equal(state(watcher).idlePetals,0);
+  await advance([writer,watcher],11000);
+  const rest=state(writer).rested;
+  assert.equal(rest.length,1); assert.equal(rest[0].word,'');
+  assert.equal(JSON.stringify(state(watcher).rested),JSON.stringify(rest),
+    'a checkpoint supplies the same wordless table petal in reduced motion');
+  assert.equal(state(writer).typed,72);
+  await writer.k.leave(); await watcher.k.solo();
+}
+
+async function main() {
+  assert(!fs.readFileSync(__dirname + '/../src/keyfall-bouquet.html', 'utf8').includes('src="./firebase-config.js"'));
+  testPointerPour();
+  testWeightedTags();
+  testSoloWords();
+  testReadingTurns();
+  testSoloScenes();
+  testObjectSurface();
+  testInscriptionGrid();
+  // Golden means from keyfall-bouquet.r10live.bak on this same seeded turn,
+  // counting z-winning plant samples and excluding PAPER, FOLD and SILK.
+  testBouquetPresence(1280,760,2,26206);
+  testBouquetPresence(390,844,3,13148);
+  testTurningTable(390,844,3);
+  testTurningTable(1280,760,2);
+  testFlyingWords();
+  testSoloDrying();
+  testRecitals();
+  const visitor = client();
+  function checkDemoUnavailable() {
+    assert(visitor.element('demo').hidden);
+    visitor.k.demo('daffodils');
+    assert.equal(state(visitor).demo, null);
+  }
+  checkDemoUnavailable(); // Lobby.
+  await visitor.k.solo();
+  visitor.k.demo('kangqiao');
+  assert(await visitor.k.watch());
+  checkDemoUnavailable();
+  await visitor.k.solo();
+  visitor.k.demo('congcong');
+  assert(await visitor.k.join(0, '客'));
+  checkDemoUnavailable();
+  await type(visitor, 'love love love ');
+  await advance([visitor], 1250);
+  assert.deepEqual(Array.from(state(visitor).petalWords),['love']);
+  assert.equal(state(visitor).tags.filter(t => t.word === 'love').length, 1);
+  visitor.element('toast').textContent = '';
+  await type(visitor, ' love ');
+  await advance([visitor], 1250);
+  assert.equal(state(visitor).petalWords.length, 1);
+  assert.equal(visitor.element('toast').textContent, '');
+  await visitor.k.solo();
+  assert(!visitor.element('demo').hidden);
+  assert(!disk.has(roomKey));
+  const offline = client(false);
+  assert.equal(state(offline).mp.mode, 'solo');
+  offline.k.pause(true);
+  offline.k.reset(42);
+  offline.k.feed('愛');
+  offline.k.advance(1.2);
+  assert.equal(state(offline).pulses, 1);
+  offline.k.advance(0.85);
+  assert.equal(state(offline).fed, 1);
+  offline.k.feed('rainbow');
+  offline.k.advance(2);
+  assert(state(offline).tags.some((t) => t.word === 'rainbow'));
+  offline.k.reset(5);
+  offline.k.feed('x'.repeat(396));
+  offline.k.advance(9);
+  assert.equal(state(offline).flowers.length, 38);
+  assert(state(offline).flowers.every((f) => f.goal === 1));
+  offline.k.feed('a');
+  offline.k.advance(2.7);
+  assert.equal(state(offline).flowers[0].steps, 0);
+  assert.equal(state(offline).flowers[0].materialCount, 1);
+  // Start from an abandoned session with a stale seat and leftover text.
+  disk.set(
+    roomKey,
+    JSON.stringify({
+      seats: { 2: { id: 'old-owner', name: 'old', t: clock - 45001 } },
+      events: { old: { s: 2, c: 'old', t: clock - 46000 } },
+      state: { d: 'bad' }
+    })
+  );
+  const [a, b, c] = [client(), client(), client()],
+    table = [a, b, c];
+  const race = await Promise.all([a.k.join(0, '阿明'), b.k.join(0, '小芸')]);
+  assert.deepEqual(race, [true, false]);
+  assert(!read().state && !read().events);
+  assert(await b.k.join(1, '小芸'));
+  assert(await c.k.join(2, '天'));
+  const ordinaryViewer = client(true, false);
+  assert(await ordinaryViewer.k.watch());
+  assert.notEqual(hash(ordinaryViewer), hash(a), 'test speed participates in the hash before any watering');
+  await ordinaryViewer.k.solo();
+  await type(a, 'ra');
+  assert.equal(state(a).typed, 0);
+  assert(state(a).falling > 0);
+  await type(b, 'in');
+  await advance(table, 1250);
+  for (const x of table) {
+    assert(state(x).tags.some((t) => t.word === 'rain' && t.seats.join() === '0,1'));
+    assert(x.element('toast').textContent.includes('阿明 和 小芸 一起拼出了 rain'));
+  }
+  await type(a, ' rainbow ');
+  await advance(table, 1300);
+  assert(state(a).tags.some((t) => t.word === 'rainbow' && t.seats.join() === '0'));
+  await type(a, '!mo');
+  await type(c, 'on');
+  await advance(table, 1300);
+  assert(state(a).flowers.some((f) => f.special === 'moon'));
+  table.forEach((x, i) => x.k.feed(['花'.repeat(64), 'iris tree ', '<img>🌷'.repeat(9)][i]));
+  await advance(table, 0);
+  await advance(table, 1300);
+  agree(table);
+  assert(Object.values(read().events).every((e) => e.c.length <= 32));
+  await advance(table, 6100);
+  const count = state(a).typed;
+  // Withhold an earlier event only from C. First release it after a later event
+  // has landed. Next withhold a different one until the writer trims the log.
+  for (const untilSnapshot of [false, true]) {
+    const omit = untilSnapshot ? 'late2' : 'late1';
+    c.filter = (r) => {
+      for (const [key, e] of Object.entries(r.events || {})) if (e.c === omit) delete r.events[key];
+      return r;
+    };
+    await type(a, omit);
+    await type(b, 'after');
+    await advance(table, 1250);
+    assert.notEqual(hash(c), hash(a));
+    assert.equal(state(c).mp.cursor, state(a).mp.cursor);
+    if (untilSnapshot) {
+      await advance([a, b], 6100);
+      assert.equal(read().state.k, state(c).mp.cursor);
+      assert.equal(Object.keys(read().events || {}).length, 0);
+      assert.equal(hash(c), hash(a), 'repair while the missing event is still withheld');
+    }
+    c.filter = (r) => r;
+    if (!untilSnapshot) await type(b, '!');
+    await advance(table, 1300);
+    agree(table);
+  }
+  await advance(table, 6100);
+  const checkpoint = read().state;
+  assert(checkpoint);
+  assert(Buffer.byteLength(checkpoint.d) < 12288);
+  assert.equal(Object.keys(read().events || {}).length, 0);
+  await type(b, 'tail ');
+  const spectator = client();
+  assert(await spectator.k.watch());
+  await advance([...table, spectator], 0);
+  assert.equal(hash(spectator), hash(a));
+  assert.equal(state(spectator).typed, state(a).typed);
+  assert(state(a).typed > count);
+  await advance([...table, spectator], 1300);
+  agree([...table, spectator]);
+  assert(state(spectator).typed > JSON.parse(checkpoint.d).bouquet.total);
+  spectator.k.feed('must never arrive');
+  spectator.k.reset();
+  await advance([spectator], 2000);
+  assert.equal(Object.keys(read().events || {}).length, 0);
+  assert.equal(hash(spectator), hash(a));
+  a.element('reset').onclick();
+  assert(a.element('confirmReset').open);
+  a.element('reseedRoom').onclick();
+  await advance([...table, spectator], 1300);
+  assert.equal(state(spectator).typed, 0);
+  agree(table);
+  // Fill the room to the cap. Every participant sees the same renewal and peak.
+  let sawPeak = false;
+  for (let i = 0; i < 8; i++) {
+    for (const x of table) x.k.feed('x'.repeat(30));
+    await sleep(110);
+    await advance(table, 5000);
+    if (state(a).grand) {
+      sawPeak = true;
+      assert(table.every((x) => state(x).grandTime === state(a).grandTime));
+    }
+  }
+  assert.equal(state(a).flowers.length, 38);
+  assert(sawPeak);
+  assert(
+    state(a)
+      .flowers.slice(0, 5)
+      .some((f) => f.materialCount > 0)
+  );
+  agree(table);
+  const peakBytes = Buffer.byteLength(read().state.d);
+  // Inspect a durable checkpoint and compare independently projected droughts.
+  const priorSolo = JSON.stringify(offline.k.saved());
+  await advance(table, 21000);
+  agree(table);
+  assert(table.every(x => state(x).dry === 1 && state(x).mound === 220 && state(x).plea === state(a).plea));
+  await advance(table, 6100);
+  // C misses the first rescuing event and learns it from the writer's checkpoint.
+  c.filter = r => {
+    for (const [key,e] of Object.entries(r.events || {})) if (e.c === '水') delete r.events[key];
+    return r;
+  };
+  await type(a, '水');
+  await advance(table, 1250);
+  await advance(table, 0);
+  agree(table);
+  for (const x of table) {
+    assert.equal(state(x).dry, .888);
+    assert.equal(state(x).plea, '');
+    assert.equal(x.element('toast').textContent, '阿明 澆了水');
+  }
+  c.filter = r => r;
+  await advance(table, 6100);
+  const waterSnap = JSON.parse(read().state.d);
+  assert.equal(waterSnap.bouquet.water.base, 888);
+  assert.equal(waterSnap.bouquet.dryRate, 24);
+  assert.equal(waterSnap.hash, hash(a));
+  assert.equal(JSON.stringify(a.k.saved()), priorSolo);
+  const late = client();
+  assert(await late.k.watch());
+  await advance([...table,late], 0);
+  agree([...table,late]);
+  assert.equal(state(late).dry, state(a).dry);
+  await type(b, '!!!!!!!!!!');
+  await advance([...table,late], 1280);
+  await advance([...table,late], 1500);
+  assert(table.every(x => state(x).dry === 0 && state(x).mound === 0));
+  agree([...table,late]);
+  const before = state(a).typed,
+    cluster = '👩‍🌾';
+  b.element('kb').handlers.compositionend({ data: cluster.repeat(18) });
+  await advance(table, 0);
+  await advance(table, 1400);
+  assert.equal(state(a).typed, before + 18);
+  agree(table);
+  const bad = read();
+  bad.events ||= {};
+  for (const [j, e] of [
+    { s: 3, c: 'x', t: clock },
+    { s: 1, c: 'x'.repeat(33), t: clock },
+    { s: 1, c: 'x', t: { '.sv': 'timestamp' } },
+    { s: 0, c: 'x', t: clock, k: 'unknown' }
+  ].entries())
+    bad.events['bad' + j] = e;
+  disk.set(roomKey, JSON.stringify(bad));
+  for (const channel of channels) channel.onmessage?.();
+  await advance(table, 1400);
+  assert.equal(state(a).typed, before + 18);
+  agree(table);
+  assert(peakBytes < 12288, `snapshot ${peakBytes} bytes`);
+  await b.k.leave();
+  await c.k.leave();
+  await a.k.leave();
+  assert.equal(disk.has(roomKey), false);
+  assert.equal(state(a).mp.mode, 'lobby');
+  await a.k.solo();
+  a.k.feed('x');
+  assert.equal(state(a).typed, offline.k.saved().typed + 1, 'own solo shape resumes after leaving the room');
+  await testSharedMeaning();
+  await testRoomPour();
+  await testQuietRoomPetal();
+  console.log(
+    'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
+  );
+  console.log('Full bouquet snapshot:', peakBytes, 'bytes');
+  console.log('Passed fast curve, nine-character rescue, three-seat drought and rescue toast, dry late join, numeric solo shape, dust-only return and denied storage.');
+  if (process.argv.includes('--bench')) {
+    // Each timing case gets one page and its own V8 heap. The logic suite
+    // creates dozens of clients, some still retained by simulated timers.
+    const {execFileSync} = require('node:child_process');
+    for (const name of Object.keys(benchmarks)) {
+      execFileSync(process.execPath,[__filename,'--bench-case',name],{stdio:'inherit'});
+    }
+  }
+}
+const benchmarks = {
+  desktopObjects: () => timeTabletop(1280,760,2,23),
+  phoneObjects: () => timeTabletop(390,844,3,38),
+  desktopRepeats: () => timeTabletop(1280,760,2,38,true),
+  phoneRepeats: () => timeTabletop(390,844,3,38,true),
+  desktopMound: () => timeFullMound(1400,800,1),
+  phoneMound: () => timeFullMound(390,844,2),
+  desktopReadings: () => timeFlowerReadings(1400,800,1),
+  phoneReadings: () => timeFlowerReadings(390,844,2)
+};
+if (process.argv[2] === '--bench-case') {
+  assert(Object.hasOwn(benchmarks,process.argv[3]), 'unknown frame workload');
+  benchmarks[process.argv[3]]();
+} else main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
