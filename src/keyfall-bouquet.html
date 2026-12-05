@@ -223,7 +223,7 @@ figure button{margin:4px 4px 0 0}
       <p>花讀完整的字：英文以空格、標點或停頓收尾，中文照詞表從左到右斷詞，正體與簡體都讀。</p>
       <p>否定會把冷暖反過來：not happy、不開心都算偏冷；很、非常、very 這類加強語氣的字會把張力往上推一級。</p>
       <p>that、with、their 這類只用來串起句子的字不算在內，不會留下標籤，也不會改變花。</p>
-      <p>帶有冷暖的字，飄出的棉絮與標籤會先染上它的顏色；一朵花上已經有帶意思的標籤時，不帶意思的字不會把它換掉。</p>
+      <p>讀到的詞會隨三片花瓣落下。溫暖的詞稍稍揚起，清冷的詞落得直一些。選擇減少動態效果時，詞與花瓣會在原處停留。一朵花上已有帶意思的標籤時，不帶意思的字不會把它換掉。</p>
       <p>隨手打的字也會澆花，花朵會保留原來的花語。</p>
       <p>這些讀數來自網頁內附的詞表，只是粗略的對照，無法理解上下文。</p>
       <h3>共感</h3><p>一起澆花時，花會分別讀每個人的字。兩個人在十幾秒內寫下同一個字、同一種意象，或同樣冷暖的字，就算一次共感：花束多得到一些水，兩朵花開得更滿，四周浮起同色的微光。席次旁的小點是那個人最近的字的冷暖。</p>
@@ -513,6 +513,7 @@ figure button{margin:4px 4px 0 0}
     const r = stage.getBoundingClientRect();
     W = Math.max(1, r.width);
     H = Math.max(1, r.height);
+    // Flower detail depends on this grid. Keep its pitch, backing-store cap and SS fixed.
     dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1800000 / (W * H)));
     px = Math.max(3, Math.round(Math.max(3.2, W / 365) * dpr));
     py = Math.round(px * 1.56);
@@ -676,7 +677,7 @@ figure button{margin:4px 4px 0 0}
         const angle = offset + (k * TAU) / count,
           length = reach * (0.97 + 0.04 * Math.sin(k * 17 + offset));
         const face = m.layers.length % 2 ? LETTER_PETAL + k % 4 : PETAL;
-        patch(m, face, compact ? 3 : 5, compact ? 2 : 4, (u, v) => {
+        patch(m, face, compact ? 3 : 5, compact ? 3 : 4, (u, v) => {
           const side = v * 2 - 1,
             mid = 1 - side * side;
           const scallop = Math.cos(side * Math.PI * 2) * serration;
@@ -845,7 +846,7 @@ figure button{margin:4px 4px 0 0}
     return finish(m);
   }
 
-  const TABLE_Y = -1.47, TABLE_RADIUS = 2.04, PLACE_RADIUS = 1.41, PROP_SCALE = 1;
+  const TABLE_Y = -1.04, TABLE_RADIUS = 2.04, PLACE_RADIUS = 1.18, PROP_SCALE = .82;
   const WOOD = 10 + MAXF, EDGE_WOOD = WOOD + 1, GLAZE = WOOD + 2, LIP = WOOD + 3, WOOD_BEAD = LIP + 7;
   // A profile runs from foot to lip and can turn back into the hollow interior.
   function lathe(m, material, profile, sides = 24) {
@@ -940,6 +941,17 @@ figure button{margin:4px 4px 0 0}
   const clamp01 = (v) => clamp(v, 0, 1);
   // Keep the four lettering face IDs per flower. Plain head surfaces use the next range.
   const PLAIN_HEAD = (MAXF + 1) * 4;
+  const FOLIAGE_FACE = PLAIN_HEAD + MAXF;
+  foliage.face = FOLIAGE_FACE;
+  // The high byte is written by the depth winner. Count supersamples on inspection.
+  function countBouquetCells() {
+    let count = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const face = samples[i] >>> 24;
+      if (face >= 4 && face <= FOLIAGE_FACE) count++;
+    }
+    return count;
+  }
   let headCell, turnover;
   const faceFlower = new Uint8Array(256);
   for (let i = 0; i < MAXF; i++) {
@@ -964,7 +976,7 @@ figure button{margin:4px 4px 0 0}
   function raster(m, basis, tx, ty, tz, scale, petalMat, pulse, viewMap=null) {
     const zBuffer=depth, colorBuffer=samples, scanX=m.scanX, scanY=m.scanY;
     const width=sceneWidth, height=sceneHeight;
-    const plainOwner = m===tabletop ? TABLE_FACE << 24 : m===placeRing ? (TABLE_FACE+2)<<24 : petalMat ? (PLAIN_HEAD + petalMat - 10) << 24 : 0;
+    const plainOwner = m===tabletop ? TABLE_FACE << 24 : m===placeRing ? (TABLE_FACE+2)<<24 : petalMat ? (PLAIN_HEAD + petalMat - 10) << 24 : (m.face || 0) << 24;
     const v = m.vertices,
       p = m.screen,
       idx = m.indices,
@@ -1152,6 +1164,7 @@ figure button{margin:4px 4px 0 0}
       neck = [x * 0.45, -0.16, z * 0.47];
     const waist = [0.095 * Math.sin(a), -0.92, 0.095 * Math.cos(a)];
     const cut = [-0.17 * Math.sin(a), -1.49 + 0.13 * Math.sin(i * 13), -0.17 * Math.cos(a)];
+    stem.face = FOLIAGE_FACE;
     stalk(stem, waist, neck, 0.022, STEM);
     stalk(stem, neck, tip, 0.021, STEM, 4);
     stalk(stem, cut, waist, 0.024, STEM);
@@ -3128,9 +3141,8 @@ figure button{margin:4px 4px 0 0}
     committed = null;
     composing = false;
     resetTags();
-    wordWaves.length = tufts.length = 0;
+    wordWaves.length = 0;
     clearHeavy();
-    fluffSeed = randomSeed ?? 0x8d31f29;
     charge = 0;
     grandTime = -1;
     cooldown = 0;
@@ -3185,7 +3197,7 @@ figure button{margin:4px 4px 0 0}
       resolveScene(scene,word,base);
       feelSound(reading);
       if (oldKind!==scene.kind) syncPlots();
-      flyWord(word,null,reading?.v?feelingHue(reading.v):sceneKinds.get(scene.kind).hue,source,0,false,reading);
+      flyWord(word,null,scene,reading);
       shapeDirty=true;
       return;
     }
@@ -3208,8 +3220,8 @@ figure button{margin:4px 4px 0 0}
       if (tag) tag.read=!!reading;
       else tag=attachWord(word,flower,sources,hue,!!reading);
     } else {
+      flyWord(word, flower, null, reading, null, source.serial);
       if (MOTION === 1) {
-        flyWord(word, flower, hue, source, 0, special, reading);
         for (const letter of sources.slice(-4)) {
           const until = letter.flashUntil;
           if (provisional) provisional.undo.push(() => { letter.flashUntil = until; });
@@ -3237,7 +3249,7 @@ figure button{margin:4px 4px 0 0}
     const word=source.c, f=source.target, hue=f.replacement?.hue ?? f.hue;
     source.discovery=word;
     if (!wordReadings.has(word)) readWord(f,word,null);
-    flyWord(word,f,hue,source,0,true,null);
+    flyWord(word,f,null,wordReadings.get(word),null,source.serial);
     source.flashUntil=simTime+350;
     const tag = attachWord(word,f,[source],hue,false);
     if (!zhTable.get(word)?.base) weighTag(tag, word);
@@ -3253,18 +3265,14 @@ figure button{margin:4px 4px 0 0}
         lastWordToast = previousToast;
       }
     });
-    if (MOTION === 1) {
-      // flyWord can upgrade an existing tuft or displace the oldest at the cap.
-      const before = tufts.map(t => ({ t, word: t.word, image: t.image, half: t.half }));
-      const waves = wordWaves.slice();
-      undo.push(() => {
-        tufts.length = wordWaves.length = 0;
-        for (const { t, word, image, half } of before) {
-          if (simTime - t.born < t.life * 1000) tufts.push(Object.assign(t, { word, image, half }));
-        }
-        for (const wave of waves) if (simTime - wave.born < 900) wordWaves.push(wave);
-      });
-    }
+    // Restore displaced releases at their original age if a paused word changes.
+    // The ordinary shed petals and the bloom's returning beads keep advancing.
+    const before = petals.filter(p=>p.release), waves = wordWaves.slice();
+    undo.push(() => {
+      petals = petals.filter(p=>!p.release).concat(before.filter(p=>p.release.until>simTime));
+      wordWaves.length = 0;
+      for (const wave of waves) if (simTime-wave.born<900) wordWaves.push(wave);
+    });
     return journal;
   }
   function commitRun(boundary) {
@@ -4011,7 +4019,24 @@ figure button{margin:4px 4px 0 0}
   }
   function animatePetals(dt) {
     let keep = 0;
+    const now = inRoom() ? roomClock : simTime;
     for (const p of petals) {
+      if (p.release) {
+        const r = p.release;
+        if (!p.rank && r.bud && (now>=r.start || (!r.event && r.bud.s>=.5) || r.bud.born!==r.budBorn)) {
+          if (r.bud.born===r.budBorn && Number.isFinite(r.bud.headX)) {
+            r.x = r.bud.headX/W; r.y = r.bud.headY/H;
+            inkWordPetal(r,r.bud.hue,r.bud.kind,r.bud.displaySat,r.bud.light);
+          }
+          if (!r.event && now<r.start) {
+            r.until -= r.start-now;
+            r.start = now;
+          }
+          r.bud = null;
+        }
+        if (now < r.until) petals[keep++] = p;
+        continue;
+      }
       p.age += dt;
       const t = Math.min(1, p.age / p.span),
         f = p.f;
@@ -4115,10 +4140,11 @@ figure button{margin:4px 4px 0 0}
     // A recital reserves a band under the top bar for its subtitles; the bouquet sits lower and a little smaller.
     stageShift = MOTION < 1 ? +!!recital : stageShift + (+!!recital - stageShift) * Math.min(1, dt * 3.2);
     const band = stageShift * Math.min(96, H * .13);
-    unit = SS * Math.min(cols * (.222 + .020 * growth), ((H - band) / cw) * (.194 + .022 * growth) * (1 - .05 * stageShift));
+    // A little over the pre-table scale makes up for the stems inside the vase.
+    unit = SS * Math.min(cols * (.260 + .026 * growth), ((H - band) / cw) * (.232 + .030 * growth) * (1 - .05 * stageShift));
     unit *= 1 - .18 * visualDry;
     centreX = sceneWidth * 0.5;
-    centreY = sceneHeight * (W < H ? .435 : .429) + ((band * .56 - keyboardLift) / ch) * SS;
+    centreY = sceneHeight * (W < H ? .456 : .474) + ((band * .56 - keyboardLift) / ch) * SS;
     left = sceneWidth;
     right = -1;
     topRow = sceneHeight;
@@ -4139,7 +4165,7 @@ figure button{margin:4px 4px 0 0}
       tableShadows(p);
       raster(tabletop, identity, 0, 0, 0, 1, 0, 0);
       drawScenes(p);
-      raster(vase, identity, 0, TABLE_Y, 0, 1, 0, 0);
+      raster(vase, identity, 0, TABLE_Y, 0, .72, 0, 0);
       poseFoliage();
       raster(foliage, identity, 0, 0, 0, 1, 0, 0);
     }
@@ -4291,7 +4317,7 @@ figure button{margin:4px 4px 0 0}
     t.dirty = false;
   }
 
-  const tufts = [], wordWaves = [];
+  const wordWaves = [];
   let waveLight;
   // Paint concentric scanline spans once per frame. The cell shader only
   // looks up a gain and multiplies its existing lighting coefficient.
@@ -4326,130 +4352,184 @@ figure button{margin:4px 4px 0 0}
     }
     return true;
   }
-  let fluffSeed = 0x8d31f29;
-  function fluffRandom() {
-    fluffSeed = (Math.imul(fluffSeed, 1664525) + 1013904223) >>> 0;
-    return fluffSeed / 4294967296;
-  }
-
-  // A tuft is a wisp, not a lantern: the word in the tag's own weight, a faint haze, a few loose fibres.
-  function tuftBitmap(word, hue, special) {
+  const WORD_GROUP_LIMIT = 6, WORD_REPEAT_MS = 1500;
+  const wordPetalInk = new Map();
+  // The cupped face is typeset like a LETTER_PETAL. A letter from the
+  // reading takes the lit fold, with a darker throat and a rolled rim.
+  function petalStamp(hue, sat, light, kind, letter) {
+    const pointed = kind === 'star' || kind === 'spray';
+    const key = [hue,sat,light,pointed,letter].join('/');
+    if (wordPetalInk.has(key)) return wordPetalInk.get(key);
+    const rows = pointed ? ['     5 ', '   455 ', '  4354 ', ' 3234  ', ' 223   ', ' 12    '] :
+      ['  4554 ', ' 432455', '3233454', ' 22344 ', '  223  ', '   1   '];
     const canvas = document.createElement('canvas');
-    const rx = 15 + word.length * 4.2, ry = 15;
-    canvas.width = Math.ceil(rx * 2.6) * 2;
-    canvas.height = 96;
+    canvas.width = 60; canvas.height = 64;
     const a = canvas.getContext('2d');
-    a.setTransform(2, 0, 0, 2, canvas.width / 2, canvas.height / 2);
-    a.save();
-    a.scale(rx, ry);
-    const haze = a.createRadialGradient(0, 0, 0, 0, 0, 1.3);
-    haze.addColorStop(0, special ? 'rgba(255,226,194,.19)' : `hsla(${hue},46%,82%,.16)`);
-    haze.addColorStop(.6, `hsla(${hue},46%,82%,.06)`);
-    haze.addColorStop(1, `hsla(${hue},46%,82%,0)`);
-    a.fillStyle = haze;
-    a.fillRect(-1.3, -1.3, 2.6, 2.6);
-    a.restore();
-    a.textAlign = 'center';
-    a.textBaseline = 'middle';
-    const fibres = "·˙°',~";
-    for (let i = 0; i < 30 + (special ? 12 : 0); i++) {
-      const angle = i * 2.4 + fluffRandom() * .3;
-      const r = .56 + fluffRandom() * .6;
-      a.fillStyle = special && i % 3 === 0 ? '#f3dcb4' : `hsl(${hue},38%,88%)`;
-      a.globalAlpha = .14 + fluffRandom() * .30;
-      a.font = `${6 + Math.floor(fluffRandom() * 4)}px ${FONT}`;
-      a.fillText(fibres[i % fibres.length], Math.cos(angle) * rx * r, Math.sin(angle) * ry * r);
+    a.textAlign = 'center'; a.textBaseline = 'middle';
+    a.font = '700 15px '+FONT;
+    const strokes = ['','·',':','c','u',')'];
+    for (let y=0; y<rows.length; y++) for (let x=0; x<rows[y].length; x++) {
+      const tone = Number(rows[y][x]);
+      if (!tone) continue;
+      a.fillStyle = 'hsl('+hue+','+sat+'%,'+((24+tone*12)*light)+'%)';
+      a.fillText(y===2 && x===3 ? letter : strokes[tone], 6+x*8, 7+y*10, 10);
     }
-    a.globalAlpha = .94;
-    a.font = `400 13.5px ${FONT}`;
-    a.shadowColor = `hsla(${hue},70%,72%,.5)`;
-    a.shadowBlur = 5;
-    a.fillStyle = special ? '#fff3dc' : `hsl(${hue},60%,92%)`;
-    a.fillText(word, 0, 0);
+    if (wordPetalInk.size >= 48) wordPetalInk.delete(wordPetalInk.keys().next().value);
+    wordPetalInk.set(key,canvas);
     return canvas;
   }
 
-  // Released at the flower the word belongs to. It lifts a little, then falls like down:
-  // slow, side to side, leaning into each swing, and gone before it reaches the ground.
-  function flyWord(word, flower, hue, source, entryX, special, reading) {
-    if (MOTION < 1) return;
-    for (let i = tufts.length - 1; i >= 0 && simTime - tufts[i].born < 1300; i--) {
-      const o = tufts[i];
-      if (o.word.length < word.length && word.startsWith(o.word)) {
-        o.word = word;
-        o.image = tuftBitmap(word, hue, special);
-        o.half = Math.min(W / 2 - 8, o.image.width * o.size / 4);
-        return;
-      }
-    }
-    if (source?.scene) {
-      const scene=activePlots().scenes[source.scene.slot];
-      if (!scene || scene.born!==source.scene.born || !objectPoint(scene,point)) return;
-      point.x/=cw; point.y/=cw;
-    } else project(flower.wx, flower.tipY ?? flower.wy, flower.wz, point);
-    if (wordWaves.length === 3) wordWaves.shift();
-    wordWaves.push({x: point.x, y: point.y * ar, born: simTime});
-    const compact = clamp(W / 820, .7, 1);
-    const size = (.9 + Math.min(.28, Math.max(0, word.length - 3) * .045) + (special ? .1 : 0)) * compact;
-    const image = tuftBitmap(word, hue, special);
-    const half = Math.min(W / 2 - 8, image.width * size / 4);
-    const x = clamp(point.x * cw, half + 6, W - half - 6);
-    const lean = x - W / 2;
-    const side = Math.abs(lean) < W * .04 ? (fluffRandom() < .5 ? -1 : 1) : Math.sign(lean);
-    // A light air carries it to the nearer side, so it comes down beside the flowers rather than across them.
-    const edge = right < left ? x : side < 0 ? left * cw / SS : (right + 1) * cw / SS;
-    let crowd = 0;
-    for (const o of tufts) if (simTime - o.born < 2400 && Math.abs(o.x - x) < 46) crowd++;
-    const reach = Math.min(Math.max(0, side * (edge - x)) + 30 + 58 * fluffRandom() + 26 * crowd,
-      Math.max(0, side < 0 ? x - half - 6 : W - half - 6 - x));
-    const y = clamp(point.y * cw - 12 * crowd, 66, H - 120);
-    const floor = H - 84 - stageShift * Math.min(96, H * .13) - Math.max(0, keyboardLift || 0);
-    if (tufts.length === 28) tufts.shift();
-    tufts.push({
-      word, image, x, y, size, half, born: simTime, life: 6.3 + Math.min(.9, Math.max(0, word.length - 3) * .12),
-      rise: 9 + fluffRandom() * 9, fall: Math.max(46, Math.min(H * (.25 + .09 * fluffRandom()), floor - y)),
-      out: side * reach, swing: 13 + 12 * fluffRandom(), rate: 1.45 + .55 * fluffRandom(),
-      phase: fluffRandom() * TAU, color: `hsl(${hue},45%,86%)`, specks: [], nextSpeck: .5 + fluffRandom() * .3
-    });
+  function inkWordPetal(release,hue,kind,sat=68,light=1) {
+    if (release.valence)
+      hue = lerpHue(hue,feelingHue(release.valence),.08*Math.abs(release.valence));
+    hue = Math.round(hue/4)*4;
+    const letter = Array.from(release.word).find(c=>c.trim()) || 'u';
+    release.image = petalStamp(hue,Math.round(sat/5)*5,Math.round(light*20)/20,kind,letter);
+    release.labelColor = 'hsl('+hue+',54%,91%)';
   }
 
-  function drawTufts() {
-    for (let i = tufts.length - 1; i >= 0; i--) {
-      if ((simTime - tufts[i].born) / 1000 >= tufts[i].life) tufts.splice(i, 1);
+  function flyWord(word, flower, scene, reading, event=null, serial=typed, wave=true) {
+    let hue, kind;
+    if (scene) {
+      if (activePlots().scenes[scene.slot] !== scene || !objectPoint(scene,point)) return;
+      hue = sceneViews[scene.slot]?.hue ?? sceneKinds.get(scene.kind).hue;
+      kind = scene.kind;
+    } else {
+      hue = flower.hue; kind = flower.kind;
+      if (Number.isFinite(flower.headX) && flower.s > .1) {
+        point.x = flower.headX; point.y = flower.headY;
+      } else {
+        project(flower.wx, flower.tipY ?? flower.wy, flower.wz, point);
+        point.x *= cw; point.y *= cw;
+      }
     }
-    for (const t of tufts) {
-      const age = (simTime - t.born) / 1000;
-      const open = smooth(clamp01(age / .6));
-      const p = clamp01((age - .4) / (t.life - .4));
-      const fallen = 1.18 * p * p / (p + .18);
-      const loose = smooth(clamp01((age - .3) / 1.4));
-      const swing = Math.sin(age * t.rate + t.phase);
-      const x = clamp(t.x + t.out * smooth(clamp01(age / t.life)) + swing * t.swing * loose, t.half * .7, W - t.half * .7);
-      const y = t.y - t.rise * (1 - Math.exp(-age * 2.6)) + t.fall * fallen - 4 * Math.cos(2 * (age * t.rate + t.phase)) * loose;
-      const fadeOut = smooth(clamp01((t.life - age) / 2));
-      const alpha = .86 * open * fadeOut * fadeOut;
-      const scale = t.size * (.6 + .4 * open) * (1.1 - .1 * fadeOut);
-      if (age >= t.nextSpeck) {
-        t.specks.push({x: x + (fluffRandom() - .5) * t.half * 1.3, y: y + (fluffRandom() - .5) * 8, born: age});
-        t.nextSpeck = age + .3 + fluffRandom() * .3;
+    if (wave && MOTION === 1) {
+      if (wordWaves.length === 3) wordWaves.shift();
+      wordWaves.push({x:point.x/cw, y:point.y/ch, born:simTime});
+    }
+    const born = event ? event.t+FALL : simTime;
+    const now = event ? roomClock : simTime;
+    const key = word.toLowerCase(), seat = event?.s;
+    petals = petals.filter(p=>!p.release || now<p.release.until);
+    let count=0, first;
+    for (const p of petals) if (p.release && !p.rank && born < p.release.until) {
+      if (p.release.key === key && p.release.event?.s === seat && born-p.release.born < WORD_REPEAT_MS) return;
+      first ??= p.release;
+      count++;
+    }
+    let seed = parseInt(digest((event?.key || 'solo')+'/'+serial+'/'+key),16);
+    function vary() {
+      seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+      return seed/4294967296;
+    }
+    const feeling = clamp((reading?.v || 0)/2,-1,1);
+    const calm = MOTION < 1;
+    const span = 4.3+.46*feeling+.55*vary();
+    const delay = calm || !flower ? 0 : event ? 400 : !flower.planted || flower.s<.5 ? 1450 : 0;
+    const start = born+delay, until = start+1000*(calm ? 2.7 : span+1.5);
+    if (now >= until) return;
+    if (count >= WORD_GROUP_LIMIT) petals = petals.filter(p=>p.release!==first);
+    const side = Math.sign(point.x-W/2) || (vary()<.5 ? -1 : 1);
+    const release = {word,key,born,start,until,event,calm,span,valence:reading?.v || 0,phase:vary()*TAU,slot:flower?.slot,
+      x:point.x/W, y:point.y/H, side, edge:.5+side*(.19+.08*vary()),
+      rise:9+6*feeling+4*vary(), drift:18+7*feeling+5*vary()};
+    inkWordPetal(release,hue,kind,flower?.displaySat ?? flower?.sat,flower?.light);
+    // A new solo stem catches its first stroke before shedding. Room viewers
+    // share one departure time relative to the model hit, including on replay.
+    if (now < start) {
+      release.bud = flower;
+      release.budBorn = flower.born;
+    }
+    ctx.save();
+    ctx.font = wordFont();
+    release.width = ctx.measureText(word).width;
+    ctx.restore();
+    for (let rank=0; rank<6; rank++) {
+      petals.push({release,rank,span:span+.55*vary(),phase:vary()*TAU,rate:1.8+.8*vary(),
+        size:(rank ? rank>2 ? .56 : .72 : .98)+.16*vary(), age:0});
+    }
+  }
+  const wordFont = () => '500 '+(W<620 ? 13 : 14)+'px '+FONT;
+
+  function roomForReading(x,y,half,obstacles,previous) {
+    const fits = offset => {
+      const cy = y+offset;
+      return cy>=24 && cy<=floorY-14 && !obstacles.some(b=>
+        x+half>b.left && x-half<b.right && cy+12>b.top && cy-12<b.bottom);
+    };
+    if (fits(previous)) return previous;
+    for (let gap=0; gap<H; gap+=24) {
+      if (fits(gap)) return gap;
+      if (gap && fits(-gap)) return -gap;
+    }
+    return 0;
+  }
+  function drawWordPetals(obstacles=[]) {
+    if (!petals.some(p=>p.release)) return;
+    for (const t of visibleTags) if (!t.breakPose && t.alpha>.05) {
+      obstacles.push({left:t.x-t.half-4,right:t.x+t.half+4,top:t.labelY-9,bottom:t.labelY+9});
+    }
+    ctx.save();
+    ctx.font = wordFont();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const compact = W<620 ? .83 : 1;
+    const now = inRoom() ? roomClock : simTime;
+    for (const p of petals) {
+      const r = p.release;
+      if (!r) continue;
+      const age = (now-r.start)/1000;
+      if (age<0 || now>=r.until) continue;
+      const time = r.calm ? 0 : Math.min(age,p.span);
+      const loose = smooth(clamp01((time-1.85)/1.05));
+      const u = time/(r.span+(p.span-r.span)*loose), air = Math.sin(Math.PI*u);
+      const roll = time*p.rate+p.phase;
+      const open = r.calm ? 1 : smooth(clamp01(age/.5));
+      const width = Math.min(r.width,W*.68);
+      const spread = Math.max(width/2+9*compact, 30*compact);
+      const side = p.rank===0 ? 0 : (p.rank%2 ? -1 : 1)*(p.rank>2 ? 1.75 : 1);
+      const startX = r.x*W;
+      const startY = clamp(r.y*H+15,35,floorY-18);
+      const sharedSwing = Math.sin(time*2+r.phase);
+      const drift = r.drift*(r.side+.48*(sharedSwing+(Math.sin(roll)-sharedSwing)*loose));
+      const floor = floorY-4-(settledEnd>moundStart ? 6 : 0);
+      const landX = W*r.edge + side*(22+8*Math.sin(p.phase))*loose;
+      const fan = spread*open*(1-loose);
+      const centre = clamp(startX+(landX-startX)*smooth(u)+air*drift,fan+12,W-fan-12);
+      const x = centre+side*fan;
+      let y = startY+(floor-startY)*u*u*(2-u)-r.rise*Math.sin(Math.PI*clamp01(time/1.9))+
+        air*4*Math.cos(roll)+open*(1-u)*(p.rank ? -4 : 10);
+      if (!p.rank && age<2.55) {
+        const line = y-12*compact;
+        if (!r.calm || r.offset===undefined) {
+          r.lane = roomForReading(x,line,width/2+12,obstacles,r.lane ?? 0);
+          const ease = 1-Math.exp(-Math.max(0,now-(r.layoutAt ?? now))/100);
+          r.offset = r.offset===undefined ? r.lane : r.offset+(r.lane-r.offset)*ease;
+          r.layoutAt = now;
+        }
+        obstacles.push({left:x-width/2-12,right:x+width/2+12,top:line+r.lane-10,bottom:line+r.lane+10});
       }
-      ctx.fillStyle = t.color;
-      while (t.specks.length && age - t.specks[0].born >= 1.4) t.specks.shift();
-      for (const s of t.specks) {
-        const elapsed = age - s.born;
-        ctx.globalAlpha = alpha * (1 - elapsed / 1.4) * .5;
-        ctx.fillRect(s.x + Math.sin(elapsed * 3 + s.x) * 2, s.y + elapsed * 9, 1.4, 1.4);
-      }
+      y += (r.offset || 0)*open*(1-loose);
+      const rest = r.calm ? 0 : smooth(clamp01((age-p.span)/.32));
+      const fade = clamp01((r.until-now)/650);
+      const face = r.calm ? .86 : Math.cos(roll);
+      const size = 56*compact*p.size;
       ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(x, y);
-      ctx.rotate(Math.cos(age * t.rate + t.phase) * .15 * loose);
-      const w = t.image.width * scale / 2, h = t.image.height * scale / 2;
-      ctx.drawImage(t.image, -w / 2, -h / 2, w, h);
+      ctx.globalAlpha = ((face<0 ? .62 : .76)+.20*Math.abs(face))*fade*(.4+.6*open);
+      ctx.translate(x,y);
+      ctx.rotate((1-rest)*(.50*Math.sin(roll)+side*.38)+rest*side*.33);
+      ctx.scale((face<0 ? -1 : 1)*(.16+.84*Math.abs(face)),1-.72*rest);
+      ctx.drawImage(r.image,-size/2,-size/2,size,size);
+      ctx.restore();
+      if (p.rank || age>=2.55) continue;
+      ctx.save();
+      ctx.globalAlpha = .96*open*clamp01((2.55-age)/.65);
+      ctx.fillStyle = r.labelColor;
+      ctx.shadowColor = '#100a17'; ctx.shadowBlur = 3;
+      const labelX = clamp(x,width/2+4,W-width/2-4);
+      ctx.fillText(r.word,labelX,y-12*compact,width || W*.68);
       ctx.restore();
     }
-    ctx.globalAlpha = 1;
-    drawGathers();
+    ctx.restore();
   }
 
   // Watering falls and splashes over the bouquet, and that stays the event. An object is fed the other
@@ -5205,6 +5285,7 @@ figure button{margin:4px 4px 0 0}
       }
     }
   }
+  const woodGlyph = l => l<.19 ? DOT : l<.28 ? 2 : l<.34 ? 3 : l<.40 ? 5 : DASH;
   function chooseGlyphs(x0,x1,y0,y1,hasFamilies) {
     const dryRamp = (RAMP.length - 1) * (1 - visualDry) + 5.2 * visualDry;
     const edgeLimit = EDGE * EDGE * (1 - .57 * visualDry);
@@ -5214,6 +5295,12 @@ figure button{margin:4px 4px 0 0}
         const l = lum[i];
         if (l < LETTER_SHADOW) owner[i] = 0;
         if (l < BLACK) continue;
+        // An unweathered interior wood cell always uses the grain ramp. Its
+        // neighbours still see its luminance when resolving the table silhouette.
+        if (surfaceCell[i] === TABLE_FACE && !visualDry) {
+          cellGlyph[i] = woodGlyph(l);
+          continue;
+        }
         let glyph = (l * dryRamp) | 0;
         if (visualDry > .70 + .001 * ((x * 19 + y * 31) & 127)) {
           if (glyph === 3) glyph = DOT;
@@ -5243,7 +5330,7 @@ figure button{margin:4px 4px 0 0}
             glyph = ay < 0.4142 * ax ? VERTICAL : ax < 0.4142 * ay ? DASH : gx * gy > 0 ? SLASH : BACKSLASH;
           }
         }
-        if (surfaceCell[i]===TABLE_FACE) glyph=l<.19 ? DOT : l<.28 ? 2 : l<.34 ? 3 : l<.40 ? 5 : DASH;
+        if (surfaceCell[i]===TABLE_FACE) glyph=woodGlyph(l);
         else if (surfaceCell[i]===TABLE_FACE+1) glyph=l>.45 ? DASH : l>.26 ? 6 : DOT;
         else if (surfaceCell[i]===TABLE_FACE+3 || surfaceCell[i]===TABLE_FACE+2) glyph=DASH;
         else if (surfaceCell[i]===1) glyph=DOT;
@@ -5371,6 +5458,7 @@ figure button{margin:4px 4px 0 0}
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const p of petals) {
+      if (p.release) continue;
       ctx.globalAlpha = p.burst ? 0.86 : Math.min(0.75, (1 - p.age / p.span) * 2);
       ctx.fillStyle = p.color;
       ctx.fillText(p.c === ' ' ? '␣' : p.c, p.x * cw, p.y * cw);
@@ -5402,6 +5490,7 @@ figure button{margin:4px 4px 0 0}
     drawGlow();
     drawWeather();
     const clipped = !focusChip.hidden || ime.classList.contains('on');
+    const obstacles = [];
     if (clipped) {
       ctx.save();
       const bounds = cv.getBoundingClientRect();
@@ -5409,12 +5498,15 @@ figure button{margin:4px 4px 0 0}
         if (!node) continue;
         const r = node.getBoundingClientRect();
         ctx.beginPath(); ctx.rect(0,0,W,H);
-        ctx.rect(r.left-bounds.left-3,r.top-bounds.top-3,r.width+6,r.height+6);
+        const x=r.left-bounds.left-3, y=r.top-bounds.top-3;
+        obstacles.push({left:x,right:x+r.width+6,top:y,bottom:y+r.height+6});
+        ctx.rect(x,y,r.width+6,r.height+6);
         ctx.clip('evenodd');
       }
     }
+    drawWordPetals(obstacles);
     drawTags();
-    drawTufts();
+    drawGathers();
     if (clipped) ctx.restore();
   }
   // The garden persists only reduced raster images and numeric metadata.
@@ -7003,15 +7095,20 @@ figure button{margin:4px 4px 0 0}
         if (history.length>8) history.shift();
         if (f) f.words=history.filter(w=>w.born===hit.born);
       }
-      if (roomClock-event.t-FALL>2200) continue;
+      const age = roomClock-event.t-FALL;
+      const fresh = age <= 2200 && !shown.has(id);
+      if (!hit.alreadyFlew && age < 7500 && (!shown.has(id) || replay)) {
+        const scene = logic.scenes[hit.plot];
+        const model = !f && logic.flowers.find(m=>m.slot===hit.slot && m.born===hit.born);
+        const flower = f || (model && {...slots[model.slot], ...model});
+        if (flower || (scene && scene.born===hit.born))
+          flyWord(hit.word,flower,scene,hit.reading || wordReadings.get(hit.word),event,hit.serial,fresh);
+      }
+      if (age>2200) continue;
       if (hit.reading && !shown.has(id) && !heard.has(id)) { heard.add(id); if (heard.size > 400) heard.clear(); feelSound(hit.reading); }
       const flies = !hit.alreadyFlew && !shown.has(id) && MOTION === 1;
-      if (flies) {
-        const src=hit.plot!==undefined ? {scene:{slot:hit.plot,born:hit.born}} : null;
-        if (src || f) flyWord(hit.word,f,hit.hue,src,0,hit.special,hit.reading);
-        shown.add(id);
-      }
       if (!flies) continue;
+      shown.add(id);
       // A reading on a boundary may refer to letters in the preceding packet.
       const offset=hit.serial-(result.bouquet.total-(group?.length || 0))-1;
       if (group) for (let i=Math.max(0,offset-3);i<=offset && i<group.length;i++) group[i].flashUntil=simTime+350;
@@ -7077,7 +7174,7 @@ figure button{margin:4px 4px 0 0}
       for (const list of roomHistory) list.length=0;
       for (const f of flowers) f.words=[];
       closeCard(); closePalette(); sceneViews.fill(null);
-      wordWaves.length = tufts.length = petals.length = beads.length = 0;
+      wordWaves.length = petals.length = beads.length = 0;
 
       toast('重新播種');
       return;
@@ -7155,7 +7252,8 @@ figure button{margin:4px 4px 0 0}
     pendingOrder.length = 0;
     for (const e of history.values()) pendingOrder.push(e);
     pendingOrder.sort(compare);
-    beads.length = petals.length = 0;
+    beads.length = 0;
+    petals = petals.filter(p=>p.release?.event && cursor && compare(p.release.event,cursor)<=0);
   }
   function readRoom(r) {
     const record = r.state;
@@ -7175,6 +7273,7 @@ figure button{margin:4px 4px 0 0}
         if (!replay) snap.loads = local.loads;
         if (replay && cursor && compare(snap.cursor, cursor) > 0) {
           // An unseen stretch of room history can include a reseed.
+          petals.length = wordWaves.length = 0;
           clearPointerPhrase();
           clearHeavy();
         }
@@ -7233,7 +7332,10 @@ figure button{margin:4px 4px 0 0}
       readRoomLoads(result, e);
       ring.set(e.key, {hash:logicHash, loads});
       if (ring.size > 128) ring.delete(ring.keys().next().value);
-      if (replay && e.k==='reset') for (const list of roomHistory) list.length=0;
+      if (replay && e.k==='reset') {
+        for (const list of roomHistory) list.length=0;
+        petals.length = 0;
+      }
       if (!replay) {
         land(e, result);
         if (oldPeak !== logic.peak) sharedPeak(now, true);
@@ -7746,6 +7848,7 @@ figure button{margin:4px 4px 0 0}
         id: recital.piece.id, line: recital.line, typed: recital.typed, total: recital.total,
         resting: recital.resting, lapse: recital.lapse, done: recital.done
       } : null,
+      bouquetCells:countBouquetCells(), stage:{unit, cols, rows, cw, ch},
       pointerPhrase:loadedPhrase(), pointerIndex, heavyDrops, soundMood:moodNow(), feelSounds,
       heavy:weightedTags(),
       run:soloReader.run, card: cardFlower ? cardFlower.mat - 10 : null,
@@ -7763,7 +7866,8 @@ figure button{margin:4px 4px 0 0}
       falling: fallers.length,
       pulses: beads.length,
       petals: petals.length,
-      tufts: tufts.length,
+      wordPetals: petals.filter(p=>p.release && !p.release.calm).length,
+      petalWords: petals.filter(p=>p.release && !p.rank).map(p=>p.release.word),
       glow: glowAlpha,
       tags: tags.filter(t => t.word && !t.breakPose && (t.fade < 0 || t.released)).map(t => ({
         word: t.word, flower: t.flower.mat - 10, alpha: t.alpha, ...(t.seats ? {seats:t.seats.slice()} : {})
