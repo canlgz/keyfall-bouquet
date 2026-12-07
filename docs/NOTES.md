@@ -479,3 +479,19 @@ Each stage passed all nine Node test groups. The six-object 36-angle sweep expos
 | Final Stage C, 38 heads, six filled objects and twelve resting petals, no repeated input during sampling | 8.01 / 11.48 | 5.61 / 5.98 |
 
 Each timing uses 60 warm-up frames and 240 measured frames. An earlier Stage C desktop repeat run reached 12.08 ms at p95, so these differences should not be read as a fixed per-petal cost. The final snapshot is r17c.html and the empty marker is R17C. The worker remains v25.
+
+## Round 18 · 荊棘
+
+Strongly negative words now gather into a bramble that holds the outer flowers. The design was worked out in three exchanges with Codex (gpt-6.2-astra): an independent proposal, a revision after a rendered frame showed that stems are buried and only the silhouette reads, and a review of the implementation.
+
+**Level.** One integer, 0–24. A lexical reading with v = −2 adds 2. A positive reading subtracts its valence. Readings of −1 and 0 leave it alone, and arousal is ignored so quiet sorrow counts like anger. There is no clock decay. The reading is the corrected one, so `不開心` adds 2 and `我不是不開心` subtracts 1. In this dictionary −2 is the ordinary score for sad, hate, grief, 難過 and 討厭, which is why two words must not be enough. Solo applies `brambleStep` once at the entry of `emitWord`, before the flower or object branch. A provisional preview keeps the earlier level in its journal, and `saveShape` writes that journal value during the pause. Rooms apply it in the per-seat `emit` of `foldEvent`. The cross-seat suffix path through `roomMatches` adds nothing because it bypasses negation.
+
+**Image.** Four canes for hero slots 1, 2, 4 and 0 start at levels 7, 9, 11 and 13 and are complete at 14, 16, 18 and 20. Growth follows a 0.6 power so the first cane has a readable length at 8. Each leaves the vase, passes outside the foliage like the berry branches and returns over its flower from above. `brambleModel` builds a tapered five-sided tube with raked three-sided thorns, cached per quarter level and capped at the last hook, 1,761 triangles at most. `BARK` and `THORN` extend the palette past `REST_INK`. The mesh carries `FOLIAGE_FACE`.
+
+**Tug.** `brambleHooks[slot]` rises over the last level before a cane's hook and tightens from 0.62 to 1 by level 24. `poseStem` subtracts 0.34 rad of cup pitch per unit of hold and lowers `tipY` by 0.10. The last two canes hold at half strength, and slot 3 is never held. Bloom, growth and size are untouched. In full motion a held cup turns ±0.018 rad against its cane over five seconds, phased by room time in a room. `brambleShown` eases at 3.2 levels per second. Reduced motion, a checkpoint rebase, a reseed and a solo restore take the final pose at once. Drought scales the canes vertically about their roots so they sink with the heads.
+
+**State.** `ROOM_VERSION` is 8 and `b.bramble` is validated as an integer from 0 to 24. The v1 solo shape gains an optional numeric `bramble`; a missing or invalid value restores as zero and keeps the flowers. The service worker is v26. `__kf.state().bramble` reports `value`, `shown`, `canes`, `held`, `sound` and `triangles`, and each flower reports `held`. `cupPitch` remains the semantic pitch alone, so seats that are still easing agree on it.
+
+**Not done.** No sound, toast or card entry. No attribution of thorns to a seat. No reduction of bloom. Codex also noted an older mismatch that this round leaves alone: an autosave during a paused preview already writes the previewed flower reading.
+
+Device review should cover the hook-to-cup contact over a whole turn on a phone, the first cane at level 8 against a small bouquet, and whether four canes at once feel heavy when the writing is grief.

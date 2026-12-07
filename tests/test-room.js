@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const disk = new Map(),
   channels = new Set(),
   locks = new Map();
-const roomKey = 'keyfall.room.r-test~7';
+const roomKey = 'keyfall.room.r-test~8';
 const intervals = [];
 let clock = 1770000000000;
 
@@ -353,7 +353,7 @@ function agree(clients) {
   assert.equal(new Set(clients.map(c => state(c).plea)).size, 1, 'bouquet voice');
   assert.equal(new Set(clients.map((c) => state(c).mp.cursor)).size, 1, 'cursors');
   assert.equal(
-    new Set(clients.map((c) => JSON.stringify(state(c).flowers.map(({ open, ...logic }) => logic)))).size,
+    new Set(clients.map((c) => JSON.stringify(state(c).flowers.map(({ open, held, ...logic }) => logic)))).size,
     1,
     'visible flowers'
   );
@@ -610,6 +610,110 @@ function testFlyingWords() {
   for (const [i,line] of labels.entries()) for (const next of labels.slice(i+1))
     assert(Math.abs(line.y-next.y)>14,'simultaneous readings on one object have separate baselines');
   console.log('Passed word-petal origin, readable flight, repeat thinning, caps, valence, landing, provisional withdrawal and still reading.');
+}
+
+function testBramble() {
+  const c = client(false, false, {benchmark:true}), {k} = c;
+  const bramble = () => k.state().bramble, level = () => bramble().value;
+  k.reset(42);
+  k.feed('tired afraid bad calm stone ');
+  assert.equal(level(), 0, 'mild and neutral words leave the bouquet alone');
+  k.feed('sad hate grief ');
+  k.advance(3);
+  assert.equal(level(), 6);
+  assert.equal(bramble().canes, 0, 'three hard words are not yet a bramble');
+  k.feed('pain ');
+  k.advance(3);
+  assert.equal(level(), 8);
+  assert.equal(bramble().canes, 1, 'the fourth brings the first cane');
+  assert.deepEqual(Array.from(bramble().held), []);
+  k.feed('不開心。我不是不開心。');
+  assert.equal(level(), 9, 'corrected negations count by what they mean');
+  k.feed('joy ');
+  k.advance(3);
+  assert.equal(level(), 7);
+  assert.equal(bramble().canes, 0, 'a warm word takes the young cane back');
+  k.feed('hate '.repeat(15));
+  k.advance(9);
+  assert.equal(level(), 24, 'the level saturates');
+  assert.deepEqual(Array.from(bramble().held), [1, 2, 4, 0]);
+  const held = k.state().flowers[1];
+  assert(bramble().sound && bramble().triangles > 0 && bramble().triangles < 2000, 'every cane and thorn has finite geometry');
+  assert(held.held > .9, 'a held cup is drawn outward');
+  assert.equal(k.state().flowers[0].held, .5, 'the last canes hold more lightly');
+  assert.equal(k.state().flowers[3].held, 0, 'and the centre flower is never held');
+  assert.equal(held.open, 1, 'and stays fully open');
+  k.feed('love '.repeat(5));
+  k.advance(5);
+  assert.equal(level(), 14);
+  k.feed('joy ');
+  k.advance(2);
+  assert.deepEqual(Array.from(bramble().held), [], 'a cane lets go below its own threshold');
+  k.feed('hurt ');
+  k.advance(2);
+  assert.deepEqual(Array.from(bramble().held), [1], 'warm words free the later flowers first');
+  k.feed('joy '.repeat(9));
+  assert.equal(level(), 0);
+
+  k.reset(42);
+  k.feed('hate '.repeat(3) + 'hate');
+  k.advance(1.6);
+  assert.equal(level(), 8, 'a paused word previews its weight');
+  c.dispatch('pagehide');
+  assert.equal(k.saved().bramble, 6, 'an autosave during the pause keeps the confirmed level');
+  k.feed('xq ');
+  assert.equal(level(), 6, 'extending the spelling withdraws it');
+  k.feed('hate');
+  k.advance(1.6);
+  c.dispatch('pagehide');
+  k.feed(' ');
+  assert.equal(level(), 8);
+  c.dispatch('pagehide');
+  const saved = k.saved();
+  assert.equal(saved.bramble, 8);
+  assert(saved.flowers.every(row => row.every(Number.isFinite)));
+  const reload = client(false, false, {benchmark:true});
+  assert.equal(reload.k.state().bramble.value, 8);
+  assert.equal(reload.k.state().bramble.canes, 1, 'a returning bouquet already has its cane');
+  disk.set('keyfall.shape.v1', JSON.stringify({...saved, bramble:99}));
+  const odd = client(false, false, {benchmark:true});
+  assert.equal(odd.k.state().bramble.value, 0);
+  assert.equal(odd.k.state().flowers.length, reload.k.state().flowers.length, 'an invalid level does not cost the flowers');
+  for (const reduced of [false, true]) {
+    const still = client(false, false, {benchmark:true, reduced});
+    still.k.reset(42);
+    still.k.feed('grief '.repeat(12));
+    if (!reduced) still.k.advance(9);
+    else still.k.advance(.05);
+    assert.deepEqual(Array.from(still.k.state().bramble.held), [1, 2, 4, 0], 'reduced motion takes the final pose at once');
+  }
+  k.reset(42);
+  console.log('Passed bramble thresholds, release, saturation, held cups, previews, numeric save and reduced motion.');
+}
+
+async function testBrambleRoom() {
+  const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
+  assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
+  await type(a,'hate grief pain sad anger ');
+  await advance(group,1300); agree(group);
+  for (const x of group) assert.equal(state(x).bramble.value,10,'every seat folds the same bramble');
+  await type(b,'快樂 joy ');
+  await advance(group,1300); agree(group);
+  for (const x of group) assert.equal(state(x).bramble.value,6,'another writer can loosen it');
+  await type(a,'hate '.repeat(6)); await type(b,'難過 痛苦 ');
+  await advance(group,1300);
+  assert.equal(new Set(group.map(hash)).size,1);
+  for (const x of group) assert.equal(state(x).bramble.value,22,'two writers feed one bramble');
+  assert.deepEqual(Array.from(state(b).bramble.held),[1,2,4,0]);
+  const late=client();
+  assert(await late.k.watch());
+  await advance([...group,late],0);
+  assert.equal(hash(late),hash(a));
+  assert.equal(state(late).bramble.value,22,'a late watcher receives it');
+  assert.equal(state(late).bramble.shown,22,'already grown');
+  assert.deepEqual(Array.from(state(late).bramble.held),[1,2,4,0]);
+  await late.k.solo(); await b.k.leave(); await a.k.leave(); await watcher.k.solo();
+  console.log('Passed shared bramble across seats, release by another writer and late arrival.');
 }
 
 function testReadingTurns() {
@@ -1460,7 +1564,7 @@ async function testSharedMeaning() {
   for (const c of [b,watcher]) assert.equal(JSON.stringify(state(c).rested),JSON.stringify(state(a).rested),
     'both seats and the watcher see the same touchdown ages and table coordinates');
   const checkpoint=JSON.parse(read().state.d);
-  assert.equal(checkpoint.v,7); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
+  assert.equal(checkpoint.v,8); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
   const old=client();
   old.filter=r=>{
     if (r.state) {
@@ -1621,6 +1725,7 @@ async function main() {
   testWeightedTags();
   testSoloWords();
   testReadingTurns();
+  testBramble();
   testSoloScenes();
   testObjectSurface();
   testInscriptionGrid();
@@ -1864,6 +1969,7 @@ async function main() {
   await testSharedMeaning();
   await testRoomPour();
   await testQuietRoomPetal();
+  await testBrambleRoom();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
