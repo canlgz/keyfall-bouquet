@@ -895,7 +895,7 @@ figure button{margin:4px 4px 0 0}
     return finish(m);
   }
   const tabletop = makeTable(), vase = makeVase();
-  const REST_INK = WOOD_BEAD + 1, REST_FACE = 231;
+  const REST_INK = WOOD_BEAD + 1, REST_FACE = 231, BARK = REST_INK + 1, THORN = BARK + 1;
   const fallenBlade = mesh();
   patch(fallenBlade, REST_INK, 5, 4, (u,v) => {
     const across = 2*v-1, lip = Math.max(0,Math.sin(Math.PI*u))**.75;
@@ -934,7 +934,7 @@ figure button{margin:4px 4px 0 0}
     return channel(0) | (channel(8) << 8) | (channel(4) << 16);
   }
   const PALETTE_SIZE = 128,
-    palette = new Uint32Array((REST_INK + 1) * PALETTE_SIZE);
+    palette = new Uint32Array((THORN + 1) * PALETTE_SIZE);
   function dye(mat, h, sat, light = 1) {
     for (let k = 0; k < PALETTE_SIZE; k++) {
       const t = k / (PALETTE_SIZE - 1);
@@ -953,6 +953,8 @@ figure button{margin:4px 4px 0 0}
   dye(VEIN, 94, 0.58);
   dye(STEM, 104, 0.42);
   dye(PEARL, 53, 0.48);
+  dye(BARK, 332, .46, .92);
+  dye(THORN, 30, .62, 1.04);
   // The reflected colour follows the existing material shading. A turning
   // phrase leaves its old colour down in the glaze and its new one on the lip of the wood.
   const reflectingMaterials=[GLAZE,WOOD_BEAD].map(mat=>({
@@ -1251,6 +1253,90 @@ figure button{margin:4px 4px 0 0}
     };
   }
   const slots = Array.from({ length: MAXF }, (_, i) => flowerSlot(i));
+  // Hard words gather into a bramble. Each cane leaves the vase, clears the
+  // outline of the leaves and comes back over one outer flower, which it holds.
+  const BRAMBLE_MAX = 24, BRAMBLE_SHOWS = 8, HOOK_DROP = .10;
+  const brambleStep = (level, reading) =>
+    clamp(level + (reading.v === -2 ? 2 : reading.v > 0 ? -reading.v : 0), 0, BRAMBLE_MAX);
+  const brambleCanes = [1, 2, 4, 0].map((slot, i) => {
+    const [tx, ty, tz] = slots[slot].tip, reach = Math.hypot(tx, tz), size = slots[slot].size;
+    // The last two canes hold more lightly, so some flowers always keep their ground.
+    const hold = i < 2 ? 1 : .5, bearing = Math.atan2(tx, tz), swing = (i % 2 ? -.46 : .46), y = ty - HOOK_DROP * hold;
+    const at = (r, h, turn) => [r * Math.sin(bearing + turn), h, r * Math.cos(bearing + turn)];
+    return { slot, hold, from: BRAMBLE_SHOWS - 1 + 2 * i, hooks: 14 + 2 * i, bearing, points: [
+      at(.19, -.68, swing), at(.33, -.22, swing), at(reach + size * .62, y - .50, swing * .92),
+      at(reach + size * 1.08, y + size * .08, swing * .6), at(reach + size * .86, y + size * .74, swing * .24),
+      at(reach + size * .30, y + size * 1.15, 0), at(reach + size * .06, y + size * .44, 0)] };
+  });
+  const brambleHooks = new Float32Array(MAXF);
+  function caneAt(points, t) {
+    const span = clamp(t, 0, 1) * (points.length - 1), i = Math.min(points.length - 2, Math.floor(span)), u = span - i;
+    const a = points[Math.max(0, i - 1)], b = points[i], c = points[i + 1], d = points[Math.min(points.length - 1, i + 2)];
+    return [0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u +
+      (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u));
+  }
+  function brambleModel(level) {
+    const m = mesh();
+    for (const cane of brambleCanes) {
+      const grown = clamp01((level - cane.from) / (cane.hooks - cane.from)) ** .6;
+      if (!grown) continue;
+      const flat = [Math.cos(cane.bearing), 0, -Math.sin(cane.bearing)];
+      const frame = t => {
+        const p = caneAt(cane.points, t), q = caneAt(cane.points, t + .004);
+        const along = normal(q[0] - p[0], q[1] - p[1], q[2] - p[2]), out = cross(along, flat);
+        return { p, along, out, side: cross(out, along) };
+      };
+      const girth = t => (.050 - .022 * t) * Math.min(1, .16 + (grown - t) * 9);
+      patch(m, BARK, 5, Math.max(3, Math.ceil(30 * grown)), (u, v) => {
+        const t = v * grown, f = frame(t), r = girth(t), c = r * Math.cos(TAU * u), s = r * Math.sin(TAU * u);
+        return [f.p[0] + f.out[0] * c + f.side[0] * s, f.p[1] + f.out[1] * c + f.side[1] * s,
+          f.p[2] + f.out[2] * c + f.side[2] * s, .52 + .34 * Math.cos(TAU * u - 1)];
+      });
+      for (let k = 0, t = .15; t < grown - .03; k++, t += .052) {
+        const f = frame(t), sign = k & 2 ? -1 : 1, lean = k & 1 ? f.out : f.side;
+        const length = .21 - .06 * t, root = girth(t) * .95;
+        // Every thorn rakes back toward the root of its cane.
+        const dir = normal(...[0, 1, 2].map(j => sign * lean[j] - .52 * f.along[j]));
+        const p = cross(dir, f.along), q = cross(dir, p);
+        patch(m, THORN, 3, 2, (u, v) => {
+          const r = root * Math.max(0, 1 - v) ** 1.5, c = r * Math.cos(TAU * u), s = r * Math.sin(TAU * u), d = length * v;
+          return [f.p[0] + dir[0] * d + p[0] * c + q[0] * s, f.p[1] + dir[1] * d + p[1] * c + q[1] * s - .05 * v * v,
+            f.p[2] + dir[2] * d + p[2] * c + q[2] * s, .58 + .4 * v];
+        });
+      }
+    }
+    return m;
+  }
+  const brambleCache = new Map(), brambleBasis = identity.slice();
+  let brambleShown = 0, brambleArrived = false;
+  function growBramble(dt) {
+    const level = brambleNow();
+    // A bouquet taken from a checkpoint or a fresh seed has nothing to grow from.
+    brambleShown = MOTION < 1 || brambleArrived || Math.abs(level - brambleShown) < .01 ? level
+      : brambleShown + clamp(level - brambleShown, -dt * 3.2, dt * 3.2);
+    brambleArrived = false;
+    for (const cane of brambleCanes) {
+      // The cup gives as the tip arrives, then the cane goes on tightening.
+      const past = brambleShown - cane.hooks;
+      brambleHooks[cane.slot] = cane.hold * smooth(clamp01(1 + past)) * (.62 + .38 * clamp01(past / (BRAMBLE_MAX - cane.hooks)));
+    }
+  }
+  function drawBramble() {
+    // Every cane is complete at the last hook. Beyond it only the hold tightens.
+    const step = Math.min(Math.round(brambleShown * 4), brambleCanes.at(-1).hooks * 4);
+    if (step <= (BRAMBLE_SHOWS - 1) * 4) return;
+    let m = brambleCache.get(step);
+    if (!m) {
+      if (brambleCache.size > 40) brambleCache.clear();
+      m = finish(brambleModel(step / 4));
+      m.face = FOLIAGE_FACE;
+      brambleCache.set(step, m);
+    }
+    // A dry bouquet lets its canes sink with the heads they hold.
+    const sag = 1 - .30 * visualDry;
+    brambleBasis[4] = sag;
+    raster(m, brambleBasis, 0, -.68 * (1 - sag), 0, 1, 0, 0);
+  }
   const discoveries = {
     rose: ['絨紅玫瑰', 'rose', 350, 1.24],
     lily: ['白百合', 'star', 52, 1.16, 28],
@@ -1553,7 +1639,8 @@ figure button{margin:4px 4px 0 0}
   }
   const intervals = [];
   let soloReader = newReader();
-  let recentReadings = [];
+  let recentReadings = [], bramble = 0;
+  const brambleNow = () => inRoom() && logic ? logic.bramble : bramble;
   const emptySem = () => ({ n: 0, v: 0, a: 0, cats: Array(8).fill(0) });
   function dominant(sem) {
     let best = 0;
@@ -1626,6 +1713,7 @@ figure button{margin:4px 4px 0 0}
       t.canvas = null;
     }
     recentReadings = [];
+    bramble = brambleShown = 0;
     intervals.length = 0;
     pauseMs = 700;
     resetRun();
@@ -3295,6 +3383,11 @@ figure button{margin:4px 4px 0 0}
 
   function emitWord(word, base, sources, reading = wordReadings.get(base) ?? null) {
     const source = sources.at(-1), flower = source.target;
+    if (reading) {
+      // Counted once per read word, wherever it lands. A paused preview restores it from its journal.
+      const level = brambleStep(bramble, reading);
+      if (level !== bramble) { bramble = level; shapeDirty = true; }
+    }
     if (source.scene) {
       const scene=source.scene, before=scene.sem, oldKind=scene.kind, mood=recentReadings;
       if (provisional) provisional.undo.push(()=>{scene.sem=before; scene.kind=oldKind; recentReadings=mood; syncPlots();});
@@ -3365,7 +3458,8 @@ figure button{margin:4px 4px 0 0}
   function beginProvisional() {
     const undo = [];
     const previousToast = lastWordToast;
-    const journal = { undo, tags: new Set(), discoveries: [], words: [], fed: [], weights: [] };
+    const journal = { undo, tags: new Set(), discoveries: [], words: [], fed: [], weights: [], bramble };
+    undo.push(() => { bramble = journal.bramble; });
     undo.push(() => {
       if (journal.words.some(word => el('toast').textContent === '拼出了 ' + word)) {
         clearTimeout(toastTimer);
@@ -3398,6 +3492,8 @@ figure button{margin:4px 4px 0 0}
       if (provisional) for (const word of provisional.discoveries) discover(word);
       if (provisional) for (const fed of provisional.fed) feedSolo(...fed);
       const weights = provisional?.weights;
+      // An autosave during the pause kept the level from before the preview.
+      if (provisional && provisional.bramble !== bramble) shapeDirty = true;
       evaluated = false;
       provisional = null;
       if (weights) for (const args of weights) weighTag(...args);
@@ -4179,13 +4275,16 @@ figure button{margin:4px 4px 0 0}
   }
 
   function poseStem(f) {
+    const hook=brambleHooks[f.slot];
+    // A held cup stays open and strains slowly against its cane.
+    const strain=hook && MOTION===1 ? .018*Math.sin(TAU*(inRoom() ? roomClock : simTime)/5000+f.slot) : 0;
     const pitch=f.sem.n ? .087*f.sem.v*(.75+.125*f.sem.a)*(1-visualDry) : 0;
-    const drying=f.bendAt!==visualDry;
-    if (!drying && pitch===f.cupPitch) return;
-    f.cupPitch=pitch;
+    const drying=f.bendAt!==visualDry || f.hookAt!==hook;
+    if (!drying && pitch===f.cupPitch && strain===f.strain) return;
+    f.cupPitch=pitch; f.strain=strain;
     if (drying) {
-      f.bendAt = visualDry;
-      const drop = visualDry * (.30 + .28 * Math.hypot(f.wx, f.wz));
+      f.bendAt = visualDry; f.hookAt = hook;
+      const drop = visualDry * (.30 + .28 * Math.hypot(f.wx, f.wz)) + HOOK_DROP * hook * (1 - visualDry);
       f.tipY = f.wy - drop;
       const src = f.stem.vertices, dst = f.bentStem.vertices;
       for (let i = 1; i < src.length; i += 7) {
@@ -4196,7 +4295,7 @@ figure button{margin:4px 4px 0 0}
     // Tilt the cup outward about its horizontal tangent.
     const n = f.basis, out = f.posedBasis, r = Math.hypot(n[6], n[8]) || 1;
     const ax = -n[8]/r, az = n[6]/r;
-    const angle=pitch-visualDry*1.02, c=Math.cos(angle), s=Math.sin(angle);
+    const angle=pitch-hook*(.34+strain)-visualDry*1.02, c=Math.cos(angle), s=Math.sin(angle);
     for (let i = 0; i < 9; i += 3) {
       const x = n[i], y = n[i+1], z = n[i+2], dot = ax*x + az*z;
       out[i] = x*c - az*y*s + ax*dot*(1-c);
@@ -4269,6 +4368,7 @@ figure button{margin:4px 4px 0 0}
       samples.fill(0);
       depth.fill(0);
     }
+    growBramble(dt);
     const mood = ((Math.atan2(moodY, moodX) * 180) / Math.PI + 360) % 360;
     lipHue = lerpHue(lipHue, (mood + 180) % 360, 1 - Math.exp(-dt * 3));
     const hue = Math.round(lipHue);
@@ -4286,6 +4386,7 @@ figure button{margin:4px 4px 0 0}
       raster(vase, identity, 0, TABLE_Y, 0, .72, 0, 0);
       poseFoliage();
       raster(foliage, identity, 0, 0, 0, 1, 0, 0);
+      drawBramble();
     }
     const colorEase = 1 - Math.exp(-dt * 3.6);
     for (let i = 0; i < flowers.length; i++) {
@@ -6076,7 +6177,7 @@ figure button{margin:4px 4px 0 0}
     const snapshot = {
       scenes:plots.scenes.filter(s=>s && !s.seed).map(s=>[s.slot,kindIds.indexOf(s.kind),s.text.length,packScene(s).used,
         +s.done,s.sem.n,s.sem.v,s.sem.a,...s.sem.cats]),
-      v: 1, typed, fed, base: soloWater.base,
+      v: 1, typed, fed, base: soloWater.base, bramble: provisional ? provisional.bramble : bramble,
       last: Math.round(soloWater.last - soloOffset),
       relief: soloWater.relief ? Math.round(soloWater.relief - soloOffset) : 0,
       flowers: flowers.filter(f => f.planted).map(f => {
@@ -6121,6 +6222,7 @@ figure button{margin:4px 4px 0 0}
     syncPlots();
     typed = s.typed;
     fed = s.fed;
+    bramble = brambleShown = Number.isSafeInteger(s.bramble) && s.bramble >= 0 && s.bramble <= BRAMBLE_MAX ? s.bramble : 0;
     flowers = s.flowers.map(([slot, kind, hue, sat, big, steps, born, delivered, dust, n, v, a, ...cats], i) => {
       const f = newFlower({ kind: shapeKinds[kind], hue, sat, big }, true, slot, i);
       f.steps = steps;
@@ -6189,7 +6291,7 @@ figure button{margin:4px 4px 0 0}
       tags: [],
       locks: [],
       waiting: [],
-      ...freshPlots(), readers:[newReader(),newReader(),newReader()], moods:[[],[],[]], readings:[],
+      ...freshPlots(), readers:[newReader(),newReader(),newReader()], moods:[[],[],[]], readings:[], bramble:0,
       res:{level:0,hue:48,at:0,moment:null},
       people: ['', '', ''],
       counts: [0, 0, 0],
@@ -6377,6 +6479,7 @@ figure button{margin:4px 4px 0 0}
       const target=last.plot!==undefined ? {plot:last.plot,born:last.born} : {slot:last.slot,born:last.born};
       const f=last.plot===undefined && b.flowers.find(f=>f.slot===last.slot && f.born===last.born);
       if (reading) {
+        b.bramble=brambleStep(b.bramble,reading);
         if (f || plot) (f || plot).sem=averageReading((f || plot).sem,reading);
         rememberRoomReading(b,reading);
         const moment=roomFeeling(b,s,{base,...reading,t:at,target});
@@ -6545,6 +6648,7 @@ figure button{margin:4px 4px 0 0}
         (!r.modifier || (short(r.modifier.text,24) && sources(r.modifier.sources,12) && (r.modifier.qualified===undefined || r.modifier.qualified===true))) &&
         short(r.neg,47) && nat(r.negLeft) && r.negLeft<=3 && nat(r.emphLeft) && r.emphLeft<=3 &&
         (r.last===null || nat(r.last))) &&
+      nat(b.bramble) && b.bramble<=BRAMBLE_MAX &&
       Array.isArray(b.readings) && b.readings.length<=12 && b.readings.every(w=>
         Number.isInteger(w.v) && Math.abs(w.v)<=2 && nat(w.a) && w.a<=2) &&
       Array.isArray(b.moods) && b.moods.length===3 && b.moods.every(list=>Array.isArray(list) && list.length<=6 &&
@@ -6554,7 +6658,7 @@ figure button{margin:4px 4px 0 0}
       Number.isFinite(b.res.hue) && (!b.res.moment || (nat(b.res.moment.t) && validSeat(b.res.moment.s) &&
         validSeat(b.res.moment.other) && target(b.res.moment.from) && target(b.res.moment.to) && short(b.res.moment.label,32)));
   }
-  const ROOM_VERSION=7;
+  const ROOM_VERSION=8;
   function readCheckpoint(record) {
     if (!record || !validKey(record.k) || typeof record.d !== 'string' || record.d.length > 200000) return;
     try {
@@ -7076,7 +7180,7 @@ figure button{margin:4px 4px 0 0}
     clearPointerPhrase();
     clearHeavy();
     for (const history of roomHistory) history.length=0;
-    logic = emptyBouquet();
+    logic = emptyBouquet(); brambleArrived = true;
     cursor = null;
     logicHash = digest(JSON.stringify(logic));
     base = { bouquet: logic, cursor, hash: logicHash };
@@ -7423,7 +7527,7 @@ figure button{margin:4px 4px 0 0}
   }
   function rewind() {
     crossFade();
-    logic = base.bouquet;
+    logic = base.bouquet; brambleArrived = true;
     loads = new Map(base.loads);
     if (!base.loads && base.cursor) {
       for (const tag of base.bouquet.tags) {
@@ -7646,7 +7750,7 @@ figure button{margin:4px 4px 0 0}
       if (!cursor && nextEpoch && (!epoch || epoch !== nextEpoch)) {
         // New generations carry their creation time even after the founder leaves.
         const created = /^0[0-9a-z]{9}/.test(nextEpoch) ? parseInt(nextEpoch.slice(0, 10), 36) : 0;
-        logic = emptyBouquet(created);
+        logic = emptyBouquet(created); brambleArrived = true;
         logicHash = digest(JSON.stringify(logic));
         base = { bouquet: logic, cursor, hash: logicHash };
       }
@@ -8045,6 +8149,10 @@ figure button{margin:4px 4px 0 0}
       moods:inRoom()?logic.moods.map(list=>seatMood(list,timeNow())):[null,null,null],
       scenes:sceneState(), focus:activePlots().focus, gathers:gathers.length, objectSounds, audio:audio?.state ?? null,
       mood: {...bouquetMood()},
+      bramble: {value:brambleNow(), shown:brambleShown, canes:brambleCanes.filter(c=>brambleShown>c.from).length,
+        held:brambleCanes.filter(c=>brambleHooks[c.slot]>0).map(c=>c.slot),
+        sound:[...brambleCache.values()].every(m=>m.vertices.every(Number.isFinite)),
+        triangles:Math.max(0,...[...brambleCache.values()].map(m=>m.materials.length))},
       dry, calm, mound: Math.max(0, settledEnd - moundStart), plea: pleaText,
       typed,
       fed,
@@ -8070,7 +8178,7 @@ figure button{margin:4px 4px 0 0}
       memoryOnly,
       overlay: panel.open,
       flowers: flowers.map((f) => ({
-        id: f.mat - 10, shared:f.shared || 0, cupPitch:f.cupPitch ?? 0,
+        id: f.mat - 10, shared:f.shared || 0, cupPitch:f.cupPitch ?? 0, held:brambleHooks[f.slot],
         sem: { n: f.sem.n, v: f.sem.v, a: f.sem.a, cat: f.cat },
         kind: f.kind,
         special: f.special,
