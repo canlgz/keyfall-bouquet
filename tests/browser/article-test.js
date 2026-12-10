@@ -27,7 +27,7 @@ const EN = `The morning was bright and I felt calm. Then the phone rang, and eve
     await p.goto(url); await sleep(1600); await p.evaluate(() => window.__kf.solo()); await sleep(300); return p;
   };
   const st = (p) => p.evaluate(() => { const s = window.__kf.state(); const id = (x) => document.getElementById(x); return { art: s.article, eco: s.ecology, tags: s.tags.map((t) => t.word), chars: s.typed,
-    arc: !id('arcWrap').hidden, count: id('sCount').textContent, flowers: +id('sFlowers').textContent, note: id('arcNote').textContent, caption: id('recitalCaption').textContent, line: id('recitalCurrent').textContent, hud: id('sEco').textContent, demo: id('demo').textContent }; });
+    steps: s.flowers.filter((f) => f.planted).reduce((sum, f) => sum + f.steps, 0), planted: s.flowers.filter((f) => f.planted).length, looks: s.flowers.map((f) => f.look), arc: !id('arcWrap').hidden, count: id('sCount').textContent, flowers: +id('sFlowers').textContent, note: id('arcNote').textContent, caption: id('recitalCaption').textContent, line: id('recitalCurrent').textContent, hud: id('sEco').textContent, demo: id('demo').textContent }; });
   const done = async (p, limit = 90) => { for (let i = 0; i < limit; i++) { await sleep(1000); const s = await p.evaluate(() => window.__kf.state().article); if (!s || s.done) return s; } return null; };
 
   // 1. the box in the 示範 panel
@@ -68,6 +68,13 @@ const EN = `The morning was bright and I felt calm. Then the phone rang, and eve
     ok(/起伏 0\.\d\d/.test(s.note) && /→/.test(s.note) && s.art.ready, 'afterwards the note gives the swing and the path', s.note);
     const end = { count: s.count, flowers: s.flowers, tags: s.tags.join() };
     ok(end.count === '159' && end.flowers >= 15, 'the whole piece is in the bouquet', end);
+    ok(s.art.bloomed && s.steps === s.planted * 11, 'and it ends in full bloom, once the last characters have landed', [s.art.bloomed, s.steps, s.planted]);
+    ok(new Set(s.looks).size >= 5, 'in flowers of several species', [...new Set(s.looks)]);
+    const full = s.steps;
+    await p.evaluate(() => window.__kf.arcView(9)); await sleep(400);
+    s = await st(p);
+    ok(s.art.view === 9 && s.planted === end.flowers && s.steps < full, 'the last sentence, looked back at, is its own bouquet from before the bloom', [s.steps, full]);
+    await p.evaluate(() => window.__kf.arcView(9)); await sleep(300);
     await p.screenshot({ path: out + 'article-done.png' });
     // look back: click the sixth point, then arrow keys
     const box = await p.locator('#arc').boundingBox();
@@ -80,7 +87,7 @@ const EN = `The morning was bright and I felt calm. Then the phone rang, and eve
     await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await sleep(3200);
     s = await st(p);
     ok(s.art.view === 1 && s.eco.flourish > .5, 'arrow keys walk the sentences; the second one flourishes', [s.art.view, s.eco.label, s.eco.flourish]);
-    ok(s.count === '46' && s.flowers === 9 && s.tags.join() === '茶,開心,陽光,結婚', 'as a bouquet of nine flowers', [s.count, s.flowers, s.tags]);
+    ok(s.count === '46' && s.flowers === 9 && s.tags.join() === '茶,開心,結婚', 'as a bouquet of nine flowers', [s.count, s.flowers, s.tags]);
     await p.screenshot({ path: out + 'article-back-high.png' });
     // the saved picture carries the curve
     await p.click('#export'); await sleep(200);

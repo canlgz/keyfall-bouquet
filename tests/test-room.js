@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const disk = new Map(),
   channels = new Set(),
   locks = new Map();
-const roomKey = 'keyfall.room.r-test~10';
+const roomKey = 'keyfall.room.r-test~11';
 const intervals = [];
 let clock = 1770000000000;
 
@@ -424,7 +424,7 @@ function testPointerPour() {
   const ime=c.element('kb').handlers;
   ime.compositionstart(); k.advance(.5); ime.compositionend({data:'tea '});
   assert.equal(k.state().pointerPhrase,'tea');
-  assert.deepEqual(c.inspect.water().readings.at(-1),{v:k.sem('tea').v,a:k.sem('tea').a,c:k.sem('tea').c},
+  assert.deepEqual(c.inspect.water().readings.at(-1),{v:k.sem('tea').v,a:k.sem('tea').a,c:k.sem('tea').c,f:k.sem('tea').f},
     'IME takeover reads its own word after a partial pour');
 }
 
@@ -849,6 +849,120 @@ function testRhythm() {
   console.log('Passed typing rhythm: even, rushed, hesitant and slow hands, fading, and nothing saved.');
 }
 
+function testFeelings() {
+  const c = client(false, false, {benchmark:true}), {k, element} = c;
+  const types = k.feelings();
+  assert.equal(types.length, 10);
+  assert.equal(types.map(x => x.name).join(''), '喜愛靜望念哀怒懼失驚');
+  assert.equal(new Set(types.map(x => x.kind)).size, 10, 'every feeling wears a flower of its own');
+  // 1. a word has a type
+  const typed = {開心:1, 快樂:1, happy:1, laughing:1, 愛:2, 擁抱:2, love:2, kisses:2, 平靜:3, 安靜:3, calm:3, peaceful:3,
+    希望:4, 期待:4, hope:4, dreams:4, 思念:5, 回憶:5, remember:5, memories:5, 難過:6, 寂寞:6, sad:6, lonely:6,
+    生氣:7, 憤怒:7, angry:7, hated:7, 害怕:8, 焦慮:8, afraid:8, worried:8, 失去:9, 告別:9, lost:9, goodbye:9,
+    驚訝:10, 忽然:10, surprise:10, suddenly:10};
+  for (const [word, type] of Object.entries(typed))
+    assert.equal(k.sem(word + ' ').f, type, word + ' is ' + types[type - 1].name);
+  // a word no list names takes its type from its numbers and imagery
+  assert.equal(k.sem('斷腸 ').f, 9, 'cold and of the family of loss');
+  assert.equal(k.sem('mother ').f, 2, 'warm and of people');
+  assert.equal(k.sem('tea ').f, 3, 'warm and quiet');
+  assert.equal(k.sem('war ').f, 7, 'cold and violent');
+  // a modifier that turns a word over turns its type; one that only presses keeps it
+  assert.equal(k.sem('不開心').f, 6);
+  assert.equal(k.sem('不難過').f, 3);
+  assert.equal(k.sem('很生氣').f, 7);
+  assert.equal(k.sem('非常害怕').f, 8);
+  assert.equal(k.sem('not happy ').f, 6);
+  assert.equal(k.sem('very happy ').f, 1);
+  // 2. a flower wears the species of what it read; an unread one keeps its shape
+  k.reset(7);
+  const lines = ['開心 快樂 大笑 歡呼 開心', '平靜 安靜 寧靜 放鬆 安穩', '希望 期待 夢想 盼望 相信', '思念 回憶 懷念 想念 往事',
+    '難過 悲傷 寂寞 傷心 哭泣', '生氣 憤怒 討厭 痛恨 生氣', '害怕 恐懼 焦慮 擔心 害怕', '失去 離別 告別 消失 失去', '驚訝 忽然 竟然 意外 驚奇'];
+  for (const line of lines) { k.feed(line + ' '); k.advance(6); }
+  k.advance(4);
+  let flowers = k.state().flowers;
+  const looks = new Set(flowers.map(f => f.look));
+  for (const kind of ['sunflower', 'lotus', 'tulip', 'mum', 'bell', 'thistle', 'dandelion', 'spiderlily', 'star'])
+    assert(looks.has(kind), 'a ' + kind + ' grew: ' + [...looks].join(' '));
+  for (const f of flowers) {
+    assert(['rose', 'peony', 'star', 'spray'].includes(f.kind), 'the shape a flower is born with is one of the four');
+    const best = f.feel.indexOf(Math.max(...f.feel.slice(1)), 1);
+    if (!f.sem.n) { assert.equal(f.feeling, 0); assert.equal(f.look, f.kind, 'unread: ' + f.id); }
+    else if (f.special) assert.equal(f.look, f.kind, 'a discovery keeps its own flower');
+    else if (f.feeling) {
+      assert.equal(f.feeling, best);
+      assert.equal(f.look, types[f.feeling - 1].kind);
+    }
+    assert.equal(f.shown, f.look, 'settled');
+    assert.equal(f.feel[0], 0);
+  }
+  assert(flowers.slice(0, 5).every(f => f.look === f.kind && f.feeling === 0), 'the seeded five read nothing');
+  // 3. the card names it
+  const sunflower = flowers.find(f => f.look === 'sunflower');
+  k.card(sunflower.id);
+  assert.equal(element('cardKind').children[0].textContent, '向日葵');
+  assert(element('cardKind').children[1].textContent.startsWith(' · 喜'));
+  k.card(0);
+  assert.equal(element('cardKind').children[0].textContent, '還沒讀出情感，保持原本的花形');
+  k.card(null);
+  // 4. only numbers are kept, and the species comes back from them
+  c.dispatch('pagehide');
+  const saved = k.saved();
+  assert(saved.flowers.every(row => row.length === 31 && row.every(Number.isFinite)), 'thirty-one numbers a flower');
+  assert([...disk.values()].every(record => !/開心|sunflower|難過/.test(record)));
+  const reload = client(false, false, {benchmark:true});
+  // that a flower was a discovery is not kept, so its tallies are not either: it comes back in the shape it had
+  assert.equal(JSON.stringify(state(reload).flowers.map(f => [f.id, f.kind, f.look, f.shown, f.feeling, f.feel])),
+    JSON.stringify(flowers.map(f => [f.id, f.kind, f.look, f.shown, f.special ? 0 : f.feeling, f.special ? f.feel.map(() => 0) : f.feel])),
+    'the same species after a reload');
+  assert(flowers.some(f => f.special && f.feeling), 'one of them was a discovery that had read a feeling');
+  // a save from before feelings were typed keeps its readings and its born shapes
+  const old = {...saved, flowers: saved.flowers.map(row => row.slice(0, 20))};
+  disk.set('keyfall.shape.v1', JSON.stringify(old));
+  const legacy = client(false, false, {benchmark:true});
+  assert.equal(JSON.stringify(state(legacy).flowers.map(f => f.sem)), JSON.stringify(flowers.map(f => f.sem)));
+  assert(state(legacy).flowers.every(f => f.look === f.kind && f.feeling === 0 && f.feel.every(n => n === 0)));
+  // a tally out of range is not a save
+  disk.set('keyfall.shape.v1', JSON.stringify({...saved, flowers: saved.flowers.map((row, i) => i ? row : [...row.slice(0, 30), 9])}));
+  assert.equal(k.saved(), null);
+  disk.set('keyfall.shape.v1', JSON.stringify(saved));
+  // 5. a head turns: the old one draws in, the new one comes out; with reduced motion it simply is
+  for (const reduced of [false, true]) {
+    const t = client(false, false, {benchmark:true, reduced});
+    const before = state(t).flowers.find(f => f.look === 'sunflower');
+    assert(t.k.wear('lotus'));
+    assert.equal(t.k.wear('nothing'), false);
+    assert(state(t).flowers.every(f => f.look === 'lotus' && f.shown === 'lotus'));
+    t.k.reset(7);
+    t.k.feed('開心 快樂 '); t.k.advance(6);
+    const young = state(t).flowers.find(f => f.feeling === 1);
+    assert.equal(young.look, 'sunflower');
+    assert.equal(young.shown, 'sunflower', 'a bud not yet up takes its species at once');
+    assert(before);
+  }
+  k.reset();
+  disk.delete('keyfall.shape.v1');
+  console.log('Passed feeling types: listed and inferred words, modifiers, ten species, the card, numeric save, older saves and reduced motion.');
+}
+async function testFeelingRoom() {
+  const a = client(), b = client(true, true, {reduced:true}), group = [a, b];
+  assert(await a.k.join(0, '阿明')); assert(await b.k.join(1, '小芸'));
+  await type(a, '開心 快樂 大笑 '); await advance(group, 1300);
+  await type(b, '難過 悲傷 '); await advance(group, 1300);
+  await advance(group, 1300);
+  agree(group);
+  const [sa, sb] = group.map(state);
+  assert.equal(JSON.stringify(sa.flowers.map(f => [f.kind, f.look, f.feeling, f.feel])), JSON.stringify(sb.flowers.map(f => [f.kind, f.look, f.feeling, f.feel])),
+    'both seats see the same species');
+  const joy = sa.flowers.filter(f => f.feeling === 1), sorrow = sa.flowers.filter(f => f.feeling === 6);
+  assert(joy.length && sorrow.length, 'what each seat wrote was read: ' + JSON.stringify(sa.flowers.map(f => f.feeling)));
+  assert(joy.every(f => f.look === (f.special ? f.kind : 'sunflower')));
+  assert(sorrow.every(f => f.look === (f.special ? f.kind : 'bell')));
+  assert(sb.flowers.every(f => f.shown === f.look), 'with reduced motion a head simply is its species');
+  assert(sa.flowers.filter(f => !f.feeling).every(f => f.look === f.kind));
+  for (const x of group) await x.k.leave();
+  console.log('Passed feeling types at a shared table: the same species on every seat.');
+}
 function testArticle() {
   const {k, element} = client(false, true, {benchmark:true});
   const ZH = `今天早上陽光很好，我泡了一杯茶，坐在窗邊看書。
@@ -931,12 +1045,16 @@ function testArticle() {
   assert(s.typed >= 150 && s.tags.length >= 4, 'every character fell into the bouquet and words hang on it');
   assert.equal(s.ecology.label, '歲月溫存', 'it ends on the last sentence');
   assert(s.ecology.gain > 1, 'an article moves the whole bouquet');
-  assert.equal(s.grand, false, 'an article does not end in a forced full bloom');
+  assert.equal(s.grand, false, 'the full bloom waits for the last characters');
+  assert.equal(s.article.bloomed, false);
   assert.equal(s.article.ready, false, 'the last characters are still in the air');
   k.arcView(3);
   assert.equal(k.state().article.view, null, 'no looking back until they have landed');
   k.advance(6);
   assert.equal(k.state().article.ready, true);
+  assert.equal(k.state().article.bloomed, true, 'once every sentence has its bouquet noted, the article ends in full bloom');
+  assert.equal(k.state().grand, true);
+  assert.equal(element('toast').textContent, '繁花齊放');
   assert.equal(k.state().article.view, 3, 'the point chosen too early is shown once they have');
   k.arcView(3);
   assert.equal(k.state().article.view, null);
@@ -954,7 +1072,7 @@ function testArticle() {
       rows: JSON.stringify(s.flowers.map(f => [f.id, f.kind, f.steps, f.open, f.goal, f.planted, f.materialCount, f.sem.n, f.sem.v]))};
   };
   const end = shape(), endSaved = JSON.stringify(k.saved());
-  assert(end.n >= 15 && end.steps < end.n * 11, 'the last flower is still opening: ' + end.n + ' ' + end.steps);
+  assert(end.n >= 15 && end.steps === end.n * 11, 'the end is in full bloom: ' + end.n + ' ' + end.steps);
   let before = {n: 5, steps: 55};
   for (let i = 0; i < 10; i++) {
     k.arcView(i);
@@ -963,14 +1081,14 @@ function testArticle() {
     assert(at.tags.every(word => end.tags.includes(word)), 'no word hangs that did not hang at the end');
     before = at;
   }
-  assert.equal(before.rows, end.rows, 'the last sentence is the bouquet at the end');
+  assert(before.n === end.n && before.steps < end.steps, 'the last sentence is its own bouquet, from before the bloom: ' + before.steps + ' ' + end.steps);
   assert.equal(before.tags.join(), end.tags.join());
   k.arcView(1);
   let then = shape();
   assert.equal(String(element('sCount').textContent), '46', 'the count is the characters written by then');
   assert.equal(then.n, 9, 'five seeded flowers and four grown from 46 characters');
   assert(then.steps < end.steps - 80);
-  assert.equal(then.tags.join(), '茶,開心,陽光,結婚', 'only the words that already hung');
+  assert.equal(then.tags.join(), '茶,開心,結婚', 'only the words that already hung and still do');
   assert.equal(k.state().article.looking, true);
   assert.equal(JSON.stringify(k.saved()), endSaved, 'what is kept is still the bouquet at the end');
   k.arcView(1);
@@ -1052,7 +1170,7 @@ function testArticle() {
   assert.equal(shape().rows, longEnd.rows, 'and the living bouquet comes back whole');
   k.reset(9);
   assert.equal(k.state().article, null);
-  console.log('Passed article reading: sentences, rhythm kinds, the limit, playback, growth and withering, look-back to the bouquet of each sentence, and nothing kept.');
+  console.log('Passed article reading: sentences, rhythm kinds, the limit, playback, growth and withering, look-back to the bouquet of each sentence, the full bloom once the last characters land, and nothing kept.');
 }
 
 async function testBrambleRoom() {
@@ -1636,7 +1754,8 @@ function testObjectSurface() {
   assert.equal(c.element('toast').textContent,'茶盞 寫成了');
   const legacy=c.k.saved();
   const [, , , , ,n,v,a,...cats]=legacy.scenes[0];
-  legacy.scenes=[{slot:0,kind:'cloud',n:9,done:false,sem:{n,v,a,cats}}];
+  // A save from before feelings were typed held the eight image families only.
+  legacy.scenes=[{slot:0,kind:'cloud',n:9,done:false,sem:{n,v,a,cats:cats.slice(0,8)}}];
   disk.set('keyfall.shape.v1',JSON.stringify(legacy));
   const migrated=client(false,false,{benchmark:true});
   assert.equal(state(migrated).scenes[0].kind,'cloud');
@@ -2128,7 +2247,7 @@ async function testSharedMeaning() {
   for (const c of [b,watcher]) assert.equal(JSON.stringify(state(c).rested),JSON.stringify(state(a).rested),
     'both seats and the watcher see the same touchdown ages and table coordinates');
   const checkpoint=JSON.parse(read().state.d);
-  assert.equal(checkpoint.v,10); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
+  assert.equal(checkpoint.v,11); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
   const old=client();
   old.filter=r=>{
     if (r.state) {
@@ -2288,6 +2407,7 @@ async function main() {
   testPointerPour();
   testWeightedTags();
   testSoloWords();
+  testFeelings();
   testReadingTurns();
   testBramble();
   testProseEcology();
@@ -2537,6 +2657,7 @@ async function main() {
   await testBrambleRoom();
   await testWeedsRoom();
   await testZhuyin();
+  await testFeelingRoom();
   testRhythm();
   testArticle();
   console.log(

@@ -84,7 +84,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .scale{display:flex;gap:3px}
 .scale i{flex:1;height:5px;background:#4a404f;border-radius:1px}
 .scale i.mark{background:#f8d7ee;outline:1px solid #f8d7ee}
-#cardImages{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;margin-top:7px}
+#cardImages,#cardSpecies{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;margin-top:7px}
 .familyChip{border:1px solid #514555;border-radius:3px;padding:1px 5px;white-space:nowrap}
 .familyChip code{font:inherit;color:#dfb8d7}
 #recital{position:absolute;inset-inline:6px;text-align:center;pointer-events:none;white-space:nowrap;
@@ -114,7 +114,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#recital{transition:none}#recitalCaret::after{animation:none}}
 #legend h3{margin:14px 0 6px;font-size:13px}
 #legend p{margin:6px 0;color:#c3b9cc}
-#legendFamilies,#cardChips{display:inline-flex;flex-wrap:wrap;gap:4px}
+#legendFamilies,#legendSpecies,#cardChips{display:inline-flex;flex-wrap:wrap;gap:4px}
 .swatch{display:inline-block;width:1.1em;height:.8em;border-radius:2px;margin:0 .3em 0 .7em}
 #recitalChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
 #recitalChoices button{text-align:left;line-height:1.45}
@@ -225,9 +225,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div class="reading">冷暖<small>偏冷</small><span class="scale" id="warmth"></span><small>偏暖</small></div>
     <div class="reading">張力<small>平靜</small><span class="scale" id="tension"></span><small>激烈</small></div>
     <div id="cardImages">意象 <span id="cardChips"></span></div>
+    <div id="cardSpecies">花種 <span id="cardKind"></span></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span class="ver" id="sVersion">v1.26 · 2026-12-10</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span class="ver" id="sVersion">v1.27 · 2026-12-10</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -248,15 +249,19 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>自己玩的時候，狀態列的「節奏」顯示手的狀態：<b>流暢</b>、<b>急促</b>、<b>斷續</b>、<b>徐緩</b>、<b>遲疑</b>（一句話寫到一半停下來，而且不只一次；句號之後的停頓只算換氣）。急促時花的擺動與空中的微景跟著加快；遲疑時慢下來，撥弦變輕、餘音變長。節奏只在頁面開著時存在，不會存檔。</p>
       <h3>讀一篇文章的起伏</h3>
       <p>自己玩的時候，「示範」最上面有「<b>讀我的文章</b>」：貼上一段文字（或選一個文字檔，最多 1,500 字），花會一句一句讀。每一句讀兩件事，一是字面的心意，二是句子的節奏：<b>急促</b>（很短的句子、接連的短句、驚嘆）、<b>層遞</b>（排比與重複的句首）、<b>頓挫</b>（一兩個字就一頓）、<b>綿長</b>（長句一氣呵成）、<b>徘徊</b>（刪節號、破折號、疊字）、<b>收束</b>（結尾忽然變短），其餘是<b>平穩</b>。文字照示範的方式從字幕飛進花束，花的生態跟著最近幾句生長或枯萎，寫得快慢與句間的停頓也照節奏走。</p>
-      <p>畫面下方的曲線一句一點：往上是暖、往下是冷，線越粗越緊繃。讀完後點曲線上的任一點（或用左右方向鍵）可以回到那一句：花的朵數、每朵開到哪裡、荊棘、亂草與生態都是那一句寫完時的樣子，再點一次或按 Esc 回到結尾；存圖會把曲線一起存下來。文章只留在這一頁的記憶體裡，不存檔也不上傳，重新整理就消失。這是照規則讀的，不是語言模型，冷僻的詞與反諷可能讀不到。</p>
+      <p>畫面下方的曲線一句一點：往上是暖、往下是冷，線越粗越緊繃。讀完後點曲線上的任一點（或用左右方向鍵）可以回到那一句：花的朵數、每朵開到哪裡、荊棘、亂草與生態都是那一句寫完時的樣子，再點一次或按 Esc 回到結尾。整篇讀完、最後幾個字落定之後，花束會<b>繁花齊放</b>一次；回看最後一句時，看到的是齊放之前那一句自己留下的樣子。存圖會把曲線一起存下來。文章只留在這一頁的記憶體裡，不存檔也不上傳，重新整理就消失。這是照規則讀的，不是語言模型，冷僻的詞與反諷可能讀不到。</p>
       <h3>文章背後的隱藏心意與時光速度</h3>
       <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。右上角可隨時切換「<b>速度：一般</b>」（停筆八分鐘自然漸枯）與「<b>速度：快速</b>」（約二十秒縮時觀察枯榮）。</p>
       <h3>冷暖、張力與意象字元</h3>
       <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。</p>
       <div id="legendFamilies"></div>
+      <h3>情感類型與花種</h3>
+      <p>冷暖與張力說的是感受有多強，情感類型說的是哪一種感受。花讀到的字屬於哪一類，就換成那一類的花：</p>
+      <div id="legendSpecies"></div>
+      <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v1.26 · 2026-12-10</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v1.27 · 2026-12-10</b></p>
     </section>
     <div id="exports" hidden>
       <div class="choice"><button id="png">下載圖片</button></div>
@@ -268,7 +273,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v1.26', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v1.27', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -708,34 +713,58 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     STEM = 5,
     PEARL = 9,
     LETTER_PETAL = 10;
+  // Two more inks for heads: the dark seed disc of a sunflower and the down of a seed head.
+  const SEEDS = 6, FLUFF = 7;
   function flowerModel(kind, compact = false) {
     const m = mesh();
     m.compact = compact;
     m.layers = [];
+    const layer = (reach) => m.layers.push({ start: m.vertices.length, reach });
     // Local z points out of the cup. The broad edge rolls back over the darker throat.
-    function whorl(count, reach, breadth, base, offset, spiral, serration) {
-      m.layers.push({ start: m.vertices.length, reach });
+    // A species bends the same petal: how pointed it is, how far it cups, and where it reaches.
+    function whorl(count, reach, breadth, base, offset, spiral, serration, o = {}) {
+      layer(reach);
+      const point = o.point ?? (kind === 'star' ? 1 : 0), cup = o.cup ?? 0.39, rise = o.rise ?? 0.08;
+      const fold = o.fold ?? 1, radial = o.radial || ((u) => 0.12 + 0.88 * u);
       for (let k = 0; k < count; k++) {
         const angle = offset + (k * TAU) / count,
           length = reach * (0.97 + 0.04 * Math.sin(k * 17 + offset));
         const face = m.layers.length % 2 ? LETTER_PETAL + k % 4 : PETAL;
-        patch(m, face, compact ? 3 : 5, compact ? 3 : 4, (u, v) => {
+        patch(m, o.mat ?? face, o.slim ? (compact ? 3 : 4) : compact ? 3 : 5, o.slim ? 2 : compact ? 3 : 4, (u, v) => {
           const side = v * 2 - 1,
             mid = 1 - side * side;
           const scallop = Math.cos(side * Math.PI * 2) * serration;
-          const tip = kind === 'star' ? 0.3 + 0.7 * mid : 0.75 + 0.25 * mid + scallop;
-          const radius = length * (0.12 + 0.88 * u) * tip;
+          const tip = 0.75 - 0.45 * point + (0.25 + 0.45 * point) * mid + scallop;
+          const radius = length * radial(u) * tip;
           const width = 0.22 + 0.82 * Math.sin(Math.PI * (0.045 + 0.8 * u));
           const a = angle + side * breadth * width + spiral * (u - 0.24);
           const curl = Math.sin(u * Math.PI * 0.87);
           const height =
-            base + length * (0.39 * curl + 0.08 * u + 0.21 * side * side * u + 0.065 * Math.sin(3 * a) * u);
+            base + length * ((o.lift ? o.lift(u) : cup * curl + rise * u) + fold * (0.21 * side * side * u + 0.065 * Math.sin(3 * a) * u));
           // A dark pinched base, one shadowed side and a pale curled lip.
           const seam = Math.abs(side) ** 3;
           const tone = 0.15 + 0.48 * u + 0.39 * mid * curl + 0.33 * u ** 5 - 0.2 * seam - 0.11 * side;
-          return [radius * Math.cos(a), radius * Math.sin(a), height, tone];
+          return [radius * Math.cos(a), radius * Math.sin(a), height, o.tone ? o.tone(u, tone) : tone];
         });
       }
+    }
+    function heart(mat, core, z, flat, specks, speck = GOLD, grain = 1) {
+      solid(m, mat, 0, 0, z, core, core, core * flat, 0.65);
+      for (let k = 0; k < specks; k++) {
+        const a = k * 2.4,
+          r = core * 0.95 * Math.sqrt(k / specks);
+        solid(m, speck, r * Math.cos(a), r * Math.sin(a), z + core * (flat + 0.01 - (0.2 * r) / core),
+          core * 0.21 * grain, core * 0.23 * grain, core * 0.17 * grain, 1);
+      }
+    }
+    function calyx(spread = 1) {
+      solid(m, LEAF, 0, 0, -0.14, 0.33 * spread, 0.33 * spread, 0.18);
+      for (let k = 0; k < 5; k++)
+        patch(m, LEAF, compact ? 2 : 3, 2, (u, v) => {
+          const a = (k * TAU) / 5 + (v - 0.5) * (1 - u) * 1.35,
+            r = (0.08 + 0.59 * u) * spread;
+          return [Math.cos(a) * r, Math.sin(a) * r, -0.29 + 0.25 * u, 0.52 + 0.2 * u];
+        });
     }
     if (kind === 'spray') {
       for (let k = 0; k < 7; k++) {
@@ -744,7 +773,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
           x = Math.cos(a) * r,
           y = Math.sin(a) * r,
           z = 0.2 + 0.11 * Math.cos(2 * a);
-        m.layers.push({ start: m.vertices.length, reach: 0.24 + (0.74 * k) / 6 });
+        layer(0.24 + (0.74 * k) / 6);
         stalk(m, [0, 0, -0.2], [x, y, z], 0.023, STEM);
         patch(m, k % 2 ? PETAL : LETTER_PETAL + k % 4, compact ? 12 : 15, 2, (u, v) => {
           const theta = TAU * u,
@@ -753,45 +782,112 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         });
         solid(m, GOLD, x, y, z + 0.045, 0.064, 0.064, 0.048);
       }
+    } else if (kind === 'dandelion') {
+      // A seed head: every tuft stands on its own hair, ready to leave.
+      const count = compact ? 13 : 19;
+      for (let k = 0; k < count; k++) {
+        const t = (k + 0.5) / count, zc = 1 - 1.3 * t, rr = Math.sqrt(1 - zc * zc), a = k * 2.39996;
+        const d = [rr * Math.cos(a), rr * Math.sin(a), zc];
+        const p = cross(d, Math.abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]), q = cross(d, p);
+        const tip = [d[0] * 0.8, d[1] * 0.8, 0.16 + d[2] * 0.8];
+        layer(0.24 + (0.74 * k) / (count - 1));
+        stalk(m, [0, 0, 0.16], tip, 0.015, FLUFF);
+        patch(m, k % 2 ? PETAL : LETTER_PETAL + k % 4, compact ? 6 : 12, 1, (u, v) => {
+          const theta = TAU * u, r = v * 0.19 * (1 + 0.32 * Math.cos(6 * theta)), c = r * Math.cos(theta), s = r * Math.sin(theta);
+          const out = 0.1 * v * v;
+          return [tip[0] + p[0] * c + q[0] * s + d[0] * out, tip[1] + p[1] * c + q[1] * s + d[1] * out,
+            tip[2] + p[2] * c + q[2] * s + d[2] * out, 0.72 + 0.28 * v];
+        });
+      }
+      layer(0);
+      solid(m, SEEDS, 0, 0, 0.16, 0.14, 0.14, 0.12, 0.8);
+      calyx(0.7);
     } else {
+      let core = 0.215, z = 0.32, flat = 0.44, specks = 9, coreMat = HEART, speck = GOLD, collar = 1, grain = 1;
       if (kind === 'rose') {
         whorl(6, 1, 0.71, -0.16, 0, 0.64, 0.014);
         whorl(5, 0.72, 0.77, 0.07, 0.53, 0.58, 0);
         whorl(4, 0.48, 0.91, 0.25, 0.95, 0.73, 0);
         whorl(3, 0.27, 1.1, 0.38, 0.28, 0.84, 0);
+        core = 0.105; z = 0.49;
       } else if (kind === 'peony') {
         whorl(5, 1, 0.69, -0.12, 0, 0.05, 0.055);
         whorl(5, 0.72, 0.7, 0.1, 0.53, -0.12, 0.035);
+      } else if (kind === 'sunflower') {
+        // Flat rays round a wide dark disc.
+        const rays = { point: 0.5, cup: 0.1, rise: 0.02, fold: 0.5, radial: (u) => 0.36 + 0.64 * u };
+        whorl(compact ? 10 : 13, 1, 0.3, -0.03, 0, 0, 0, rays);
+        whorl(compact ? 10 : 13, 0.9, 0.3, 0.02, TAU / (compact ? 20 : 26), 0, 0, { ...rays, cup: 0.16 });
+        core = 0.47; z = 0.07; flat = 0.34; specks = 16; coreMat = SEEDS; grain = 0.4;
+      } else if (kind === 'lotus') {
+        // Broad pointed petals in three cups, each steeper than the one outside it.
+        whorl(8, 1, 0.4, -0.1, 0, 0, 0, { point: 0.5, cup: 0.3, rise: 0.2 });
+        whorl(8, 0.84, 0.4, -0.03, TAU / 16, 0, 0, { point: 0.5, cup: 0.46, rise: 0.44 });
+        whorl(6, 0.62, 0.46, 0.06, 0.2, 0, 0, { point: 0.45, cup: 0.55, rise: 0.78 });
+        core = 0.2; z = 0.3; flat = 0.6; coreMat = GOLD; speck = HEART; specks = 7;
+      } else if (kind === 'tulip') {
+        // Six petals closing into one tall cup.
+        const cupped = { point: 0.3, fold: 0.3, radial: (u) => 0.12 + 0.52 * Math.sin(Math.PI * (0.08 + 0.72 * u)), lift: (u) => 1.22 * u };
+        whorl(3, 1, 0.98, -0.1, 0, 0, 0, cupped);
+        whorl(3, 0.95, 0.98, -0.06, TAU / 6, 0, 0, cupped);
+        core = 0.1; z = 0.22; specks = 5; collar = 0.8;
+      } else if (kind === 'mum') {
+        // Many narrow petals, turning inward toward the middle.
+        const thin = { slim: true, point: 0.3, fold: 0.6 };
+        whorl(compact ? 13 : 17, 1, 0.14, -0.12, 0, 0.12, 0, { ...thin, cup: 0.24, rise: -0.04 });
+        whorl(compact ? 11 : 15, 0.84, 0.15, -0.02, 0.21, 0.12, 0, { ...thin, cup: 0.5, rise: 0.1 });
+        whorl(compact ? 9 : 12, 0.64, 0.17, 0.1, 0.4, 0.12, 0, { ...thin, cup: 0.8, rise: 0.3 });
+        whorl(compact ? 6 : 8, 0.42, 0.21, 0.2, 0.1, 0.12, 0, { ...thin, cup: 1.1, rise: 0.5 });
+        core = 0.09; z = 0.5; specks = 4;
+      } else if (kind === 'bell') {
+        // One nodding bell: the petals leave the stem and hang.
+        const hung = (drop) => ({ point: 0.2, fold: 0.35, radial: (u) => 0.1 + 0.62 * Math.sin(Math.PI * 0.5 * Math.min(1, u * 1.25)) + 0.1 * u ** 6,
+          lift: (u) => 0.3 * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u) - drop * u * u });
+        whorl(6, 1, 0.56, 0.3, 0, 0, 0.03, hung(1.05));
+        whorl(5, 0.74, 0.6, 0.27, 0.6, 0, 0, hung(1.1));
+        layer(0);
+        solid(m, LEAF, 0, 0, 0.36, 0.2, 0.2, 0.13, 0.7);
+        solid(m, GOLD, 0, 0, -0.5, 0.075, 0.075, 0.1, 1);
+        return finish(m);
+      } else if (kind === 'thistle') {
+        // A brush of needles standing out of a green, spiny bulb.
+        const needle = (out, up) => ({ slim: true, point: 1, fold: 0, radial: (u) => out * (0.16 + 0.84 * u), lift: (u) => up * u,
+          tone: (u, t) => 0.3 + 0.7 * u });
+        whorl(compact ? 13 : 20, 1, 0.07, 0.3, 0, 0, 0, needle(0.78, 0.78));
+        whorl(compact ? 10 : 15, 0.92, 0.08, 0.32, 0.2, 0, 0, needle(0.46, 1));
+        whorl(compact ? 6 : 9, 0.84, 0.1, 0.34, 0.5, 0, 0, needle(0.18, 1.12));
+        layer(0);
+        solid(m, LEAF, 0, 0, 0.06, 0.43, 0.43, 0.4, 0.62);
+        for (let k = 0; k < 9; k++)
+          patch(m, k % 2 ? LEAF : VEIN, 2, 2, (u, v) => {
+            const a = (k * TAU) / 9 + (v - 0.5) * (1 - u) * 0.6, r = 0.3 + 0.36 * u;
+            return [Math.cos(a) * r, Math.sin(a) * r, -0.2 + 0.52 * u, 0.45 + 0.4 * u];
+          });
+        return finish(m);
+      } else if (kind === 'spiderlily') {
+        // Petals thrown back; the long filaments keep reaching.
+        const thrown = { slim: true, point: 0.7, fold: 0.4, radial: (u) => 0.1 + 0.8 * Math.sin(Math.PI * 0.5 * u),
+          lift: (u) => 0.42 * Math.sin(Math.PI * u) - 0.5 * u * u };
+        whorl(6, 0.86, 0.16, 0.12, 0, 0.5, 0, thrown);
+        whorl(6, 0.66, 0.17, 0.16, TAU / 12, -0.5, 0, thrown);
+        layer(1);
+        const count = compact ? 7 : 12;
+        for (let k = 0; k < count; k++) {
+          const a = (k * TAU) / count + 0.13, c = Math.cos(a), s = Math.sin(a), far = 1 + 0.1 * (k % 2);
+          const p1 = [0.5 * c, 0.5 * s, 0.4], p2 = [0.86 * far * c, 0.86 * far * s, 0.62], p3 = [1.06 * far * c, 1.06 * far * s, 0.92];
+          stalk(m, [0, 0, 0.16], p1, 0.017, PETAL);
+          stalk(m, p1, p2, 0.016, PETAL);
+          stalk(m, p2, p3, 0.015, PETAL);
+          solid(m, GOLD, ...p3, 0.05, 0.05, 0.05, 1);
+        }
+        core = 0.1; z = 0.2; specks = 0; collar = 0.7;
       } else {
         whorl(6, 1, 0.51, -0.08, 0, 0.03, 0);
         whorl(6, 0.71, 0.46, 0.1, 0.52, -0.03, 0);
       }
-      m.layers.push({ start: m.vertices.length, reach: 0 });
-      const core = kind === 'rose' ? 0.105 : 0.215,
-        z = kind === 'rose' ? 0.49 : 0.32;
-      solid(m, HEART, 0, 0, z, core, core, core * 0.44, 0.65);
-      for (let k = 0; k < 9; k++) {
-        const a = k * 2.4,
-          r = core * 0.95 * Math.sqrt(k / 9);
-        solid(
-          m,
-          GOLD,
-          r * Math.cos(a),
-          r * Math.sin(a),
-          z + core * (0.45 - (0.2 * r) / core),
-          core * 0.21,
-          core * 0.23,
-          core * 0.17,
-          1
-        );
-      }
-      solid(m, LEAF, 0, 0, -0.14, 0.33, 0.33, 0.18);
-      for (let k = 0; k < 5; k++)
-        patch(m, LEAF, compact ? 2 : 3, 2, (u, v) => {
-          const a = (k * TAU) / 5 + (v - 0.5) * (1 - u) * 1.35,
-            r = 0.08 + 0.59 * u;
-          return [Math.cos(a) * r, Math.sin(a) * r, -0.29 + 0.25 * u, 0.52 + 0.2 * u];
-        });
+      layer(0);
+      heart(coreMat, core, z, flat, specks, speck, grain);
+      calyx(collar);
     }
     return finish(m);
   }
@@ -800,7 +896,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const eco = ecologySummary(), hold = brambleHooks[f.slot];
     const wiltCurl = eco.wilt && !hold ? Math.round(eco.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5)) * 100) / 100 : 0;
     const open = f.open * (1 - .78 * visualDry) * (1 - .34 * wiltCurl);
-    const model = (f.size < 0.4 ? smallHeads : heads)[f.kind];
+    const model = (f.size < 0.4 ? smallHeads : heads)[f.shown || f.kind];
     if (open >= 1 && spread === 1) return model;
     if (f.poseAt === open && f.poseWidth === spread && f.pose) return f.pose;
     if (!f.pose) f.pose = { ...model, vertices: model.vertices.slice() };
@@ -935,12 +1031,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   finish(fallenBlade);
   fallenBlade.face = REST_FACE;
 
-  const heads = {
-    rose: flowerModel('rose'),
-    peony: flowerModel('peony'),
-    star: flowerModel('star'),
-    spray: flowerModel('spray')
-  };
+  // The first four are the shapes a character is born with; the rest are worn when a feeling is read.
+  const BASE_KINDS = ['rose', 'peony', 'star', 'spray'];
+  const heads = Object.fromEntries([...BASE_KINDS, 'sunflower', 'lotus', 'tulip', 'mum', 'bell', 'thistle', 'dandelion', 'spiderlily']
+    .map((kind) => [kind, flowerModel(kind)]));
   const smallHeads = Object.fromEntries(Object.keys(heads).map((kind) => [kind, flowerModel(kind, true)]));
   const foliage = binding();
   const freshFoliage = foliage.vertices.slice();
@@ -987,6 +1081,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   dye(VEIN, 94, 0.58);
   dye(STEM, 104, 0.42);
   dye(PEARL, 53, 0.48);
+  dye(SEEDS, 27, 0.62, 0.6);
+  dye(FLUFF, 56, 0.12, 1.08);
   dye(BARK, 332, .46, .92);
   dye(THORN, 30, .62, 1.04);
   dye(WEED, 86, .46, 1.04);
@@ -1060,7 +1156,29 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   // A transition keeps the family already visible in each of 64 cell groups.
   const cellFamilies = new Uint8Array((MAXF + 1) * 64);
+  // A flower wears the species of the feeling it has read most; unread, or a discovery, it keeps its own.
+  function updateLook(f, immediate) {
+    // A head on its way out keeps the look it had; the bud after it takes its own when it comes up.
+    if (f.replacement) return;
+    const feeling = feelingOf(f.sem), look = f.special || !feeling ? f.kind : FEELINGS[feeling].kind;
+    f.feeling = feeling;
+    if (f.look === look) return;
+    const turning = f.look && !immediate && MOTION === 1 && f.planted && f.s > .3;
+    f.look = look;
+    if (turning) f.turnAt = simTime;
+    else { f.shown = look; f.turnAt = undefined; f.pose = null; f.poseAt = -1; }
+  }
+  const LOOK_TURN = 560;
+  // The old head draws in, the new one comes out of the same place.
+  function lookScale(f) {
+    if (f.turnAt === undefined) return 1;
+    const p = (simTime - f.turnAt) / LOOK_TURN;
+    if (p >= .5 && f.shown !== f.look) { f.shown = f.look; f.pose = null; f.poseAt = -1; }
+    if (p >= 1) { f.turnAt = undefined; return 1; }
+    return 1 - .42 * Math.sin(Math.PI * p);
+  }
   function updateFamily(f, immediate = false) {
+    updateLook(f, immediate);
     const cat = dominant(f.sem);
     if (f.cat === cat && !immediate) return;
     f.cat = cat;
@@ -1662,10 +1780,80 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     ['煙雨', -1, 0, 1], ['料峭', -1, 0, 4], ['微冷', -1, 0, 1], ['斜照', 2, 0, 2], ['相迎', 2, 0, 5],
     ['也無晴', 1, 0, 2], ['俱絕', -2, 0, 3], ['人鳥聲俱絕', -2, 0, 3], ['獨往', -1, 0, 3], ['霧凇', -1, 0, 3],
     ['沆碭', -1, 0, 3], ['上下一白', -1, 0, 3], ['一痕', -1, 0, 3], ['一芥', -1, 0, 1], ['大喜', 2, 2, 5],
-    ['同飲', 2, 1, 5], ['寒雪', -2, 0, 3], ['孤舟', -1, 0, 1], ['斷腸', -2, 1, 7], ['悲秋', -2, 0, 7]
+    ['同飲', 2, 1, 5], ['寒雪', -2, 0, 3], ['孤舟', -1, 0, 1], ['斷腸', -2, 1, 7], ['悲秋', -2, 0, 7],
+    // Words of surprise carry no warmth of their own, only a start.
+    ['突然', 0, 1, 0], ['忽然', 0, 1, 0], ['竟然', 0, 1, 0], ['居然', 0, 1, 0], ['沒想到', 0, 1, 0], ['想不到', 0, 1, 0]
   ]) if (!wordReadings.has(word)) {
     wordReadings.set(word, {v, a, c});
     registerChinese(word, 'base', word);
+  }
+  // ---------- 情感類型 → 花種 ----------
+  // Warmth and tension say how strongly a word is felt. Its type says which feeling it is,
+  // and each type wears a flower of its own. A word named in a list has that type; any other
+  // read word takes one from its numbers and its imagery.
+  const FEELINGS = [null,
+    {name: '喜', flower: '向日葵', kind: 'sunflower', hue: 46, sign: 1},
+    {name: '愛', flower: '玫瑰', kind: 'rose', hue: 350, sign: 1},
+    {name: '靜', flower: '蓮', kind: 'lotus', hue: 326, sign: 1},
+    {name: '望', flower: '鬱金香', kind: 'tulip', hue: 14, sign: 1},
+    {name: '念', flower: '菊', kind: 'mum', hue: 258, sign: 0},
+    {name: '哀', flower: '垂鈴', kind: 'bell', hue: 216, sign: -1},
+    {name: '怒', flower: '薊', kind: 'thistle', hue: 298, sign: -1},
+    {name: '懼', flower: '蒲公英絮', kind: 'dandelion', hue: 190, sign: -1},
+    {name: '失', flower: '彼岸花', kind: 'spiderlily', hue: 357, sign: -1},
+    {name: '驚', flower: '星花', kind: 'star', hue: 56, sign: 0}];
+  const FEEL_WORDS = ['',
+    '開心|快樂|高興|喜悅|歡喜|歡樂|興奮|雀躍|笑|大笑|微笑|歡笑|笑容|愉快|歡呼|慶祝|幸福|痛快|得意|樂|喜|歡欣|狂喜|欣喜|開懷|燦爛|陽光|精彩|棒|讚|好玩|有趣|熱鬧|勝利|成功|贏|唱歌|歌聲|跳舞|音樂|' +
+      'happy|joy|joyful|joyous|glad|delight|cheer|cheerful|laugh|smile|fun|funny|excite|thrill|celebrate|bliss|merry|jolly|elated|ecstatic|sunny|giggle|grin|enjoy|pleasure|triumph|win|great|wonderful|sing|song|dance|music',
+    '愛|喜歡|愛情|戀愛|心動|親吻|吻|擁抱|抱|牽手|情人|戀人|親愛|寶貝|疼愛|珍惜|溫柔|甜蜜|浪漫|相愛|深情|愛人|心愛|親密|依偎|陪伴|體貼|關心|呵護|' +
+      'love|lovely|beloved|adore|cherish|kiss|hug|embrace|darling|dear|sweetheart|romance|romantic|tender|affection|fond|passion|honey|caring|devoted|intimate|cuddle|sweet',
+    '平靜|安靜|寧靜|安心|放鬆|舒服|自在|安穩|安詳|悠閒|恬靜|靜|靜靜|輕鬆|祥和|淡然|從容|安寧|平和|清淨|沉靜|安逸|休息|安睡|緩緩|慢慢|舒適|安然|睡|睡覺|入睡|' +
+      'calm|quiet|peace|peaceful|serene|still|gentle|rest|relax|tranquil|soothe|ease|easy|soft|mild|content|safe|comfort|cozy|placid|silence|silent|slow|sleep|nap',
+    '希望|期待|盼望|夢想|願望|嚮往|憧憬|期盼|渴望|明天|未來|相信|信心|勇氣|加油|努力|開始|出發|新生|萌芽|春天|黎明|曙光|日出|祝福|祈禱|夢|願|' +
+      'hope|hopeful|wish|dream|expect|anticipate|aspire|faith|believe|tomorrow|future|promise|courage|brave|begin|dawn|sunrise|spring|pray|eager|ambition|trust',
+    '思念|想念|懷念|回憶|記憶|記得|往事|從前|故鄉|鄉愁|念|惦記|牽掛|掛念|緬懷|追憶|當年|童年|老家|想起|憶|相思|久違|依戀|眷戀|' +
+      'miss|remember|memory|nostalgia|nostalgic|recall|reminisce|longing|yearn|homesick|childhood|yesterday|keepsake',
+    '難過|傷心|悲傷|哀傷|憂傷|哭|哭泣|流淚|眼淚|淚|沮喪|憂鬱|鬱悶|心痛|心碎|痛苦|悲|哀|愁|寂寞|孤單|孤獨|委屈|失落|難受|低落|黯然|惆悵|淒涼|可憐|嘆息|痛|疼|累|疲倦|' +
+      'sad|sorrow|grief|grieve|cry|weep|tear|mourn|melancholy|gloomy|gloom|depress|lonely|alone|misery|miserable|heartbroken|sob|unhappy|hurt|ache|woe|sorrowful|dismal|pain|tired|weary',
+    '生氣|憤怒|氣|怒|火大|惱火|發火|討厭|恨|痛恨|憎恨|厭惡|可惡|煩|煩躁|不爽|暴躁|抓狂|氣死|罵|吵|吵架|怨|怨恨|不滿|咆哮|怒吼|混蛋|該死|' +
+      'angry|anger|mad|rage|furious|fury|hate|hatred|annoy|irritate|resent|outrage|wrath|hostile|yell|shout|fight|damn|curse|bitter|disgust|loathe|fume',
+    '害怕|恐懼|怕|恐怖|可怕|驚恐|驚慌|慌|慌張|緊張|焦慮|擔心|擔憂|不安|憂慮|恐慌|惶恐|畏懼|顫抖|發抖|噩夢|惡夢|危險|膽小|忐忑|心慌|嚇|驚嚇|陰森|鬼|' +
+      'fear|afraid|scared|scare|fright|frighten|terror|terrify|horror|dread|panic|anxious|anxiety|nervous|worry|tremble|shiver|nightmare|danger|dangerous|creepy|spooky|uneasy|alarm|threat|timid',
+    '失去|離開|離別|分手|告別|再見|永別|死|死亡|去世|過世|消失|凋謝|凋零|枯萎|遺憾|錯過|遺失|逝去|逝|墳|葬|喪|訣別|遠去|結束|落空|破碎|' +
+      'lose|lost|loss|gone|farewell|goodbye|death|die|dead|dying|grave|funeral|vanish|fade|wither|depart|absent|empty|regret|perish|bury',
+    '驚訝|驚奇|驚喜|意外|突然|忽然|竟然|居然|沒想到|想不到|嚇一跳|震驚|吃驚|詫異|訝異|奇蹟|不可思議|神奇|哇|天啊|驚人|' +
+      'surprise|amaze|astonish|astound|sudden|suddenly|unexpected|wow|shock|stun|startle|marvel|miracle|incredible|unbelievable|whoa|gasp'];
+  function ruleFeeling({v, a, c}) {
+    if (!v) return 0;
+    if (v < 0 && c === 7) return 9;
+    if (c === 6) return 5;
+    if (v > 0) return a === 2 ? 1 : c === 5 ? 2 : a === 0 ? 3 : v === 2 ? 1 : 4;
+    return a === 2 ? 7 : a === 0 || v === -2 ? 6 : 8;
+  }
+  {
+    const endings = ['', 's', 'es', 'd', 'ed', 'ing', 'ly', 'ful', 'fully', 'ness', 'y', 'er', 'est', 'ier', 'iest', 'ily'];
+    FEEL_WORDS.forEach((list, type) => {
+      for (const word of list ? list.split('|') : []) {
+        const latin = /^[a-z]+$/.test(word);
+        const stems = latin ? [word, word.replace(/e$/, ''), word.replace(/y$/, 'i'), word + word.at(-1)] : [word];
+        for (const stem of new Set(stems)) for (const ending of latin ? endings : ['']) {
+          const reading = wordReadings.get(stem + ending);
+          if (reading && !reading.f && FEELINGS[type].sign * reading.v >= 0) reading.f = type;
+        }
+      }
+    });
+    for (const reading of wordReadings.values()) reading.f ??= ruleFeeling(reading);
+  }
+  // A reading bent by 不 or 很 keeps its type while it keeps its side.
+  const retype = (raw, reading) => {
+    reading.f = raw.f && Math.sign(reading.v) === Math.sign(raw.v) ? raw.f : ruleFeeling(reading);
+    return reading;
+  };
+  function feelingOf(sem) {
+    let best = 0;
+    for (let k = 1; k < sem.feel.length; k++)
+      if (sem.feel[k] >= .5 && sem.feel[k] > sem.feel[best]) best = k;
+    return best;
   }
   for (const [role, words] of Object.entries({
     neg: '不 沒 沒有 別 無 未 非 不再 不是 不會 不能 不想 不要 未必 並非',
@@ -1765,7 +1953,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       for (let i = 0; i < match.repeats; i++) {
         let word = text.slice(i*size, (i+1)*size), reading = raw;
         if (raw && !i && (neg || emphasis)) {
-          reading = {v: scopedValence(raw.v,neg,negSoft), a: Math.min(2, raw.a + Number(emphasis)), c:raw.c};
+          reading = retype(raw, {v: scopedValence(raw.v,neg,negSoft), a: Math.min(2, raw.a + Number(emphasis)), c:raw.c});
           if (neg) word = neg + ' ' + word;
           r.negLeft = r.emphLeft = 0; r.negSoft = false;
         }
@@ -1794,7 +1982,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   function emitChinese(r,word,base,sources,reading,emit) {
     if (r.negLeft || r.emphLeft) {
       if (r.negLeft) word=r.neg+' '+word;
-      reading={v:scopedValence(reading.v,r.negLeft ? r.neg : '',!!r.negSoft), a:Math.min(2,reading.a+Number(r.emphLeft>0)), c:reading.c};
+      reading=retype(reading,{v:scopedValence(reading.v,r.negLeft ? r.neg : '',!!r.negSoft), a:Math.min(2,reading.a+Number(r.emphLeft>0)), c:reading.c});
       r.negLeft=r.emphLeft=0; r.neg=''; r.negSoft=false;
     }
     reading = applyDiscourse(r, reading, emit);
@@ -1876,7 +2064,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       }
       if (m && raw && !token.neg) {
         emitChinese(r,m.neg ? m.text + text : text, token.base, m.sources.concat(sources),
-          {v:m.qualified ? Math.sign(raw.v) : m.neg ? (m.degree ? -Math.sign(raw.v) : -raw.v) || 0 : raw.v, a:Math.min(2, raw.a + Number(!m.neg)), c:raw.c},emit);
+          retype(raw,{v:m.qualified ? Math.sign(raw.v) : m.neg ? (m.degree ? -Math.sign(raw.v) : -raw.v) || 0 : raw.v, a:Math.min(2, raw.a + Number(!m.neg)), c:raw.c}),emit);
         r.modifier = null;
         continue;
       }
@@ -2201,7 +2389,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   let soloReader = newReader();
   let recentReadings = [], bramble = 0;
   const brambleNow = () => inRoom() && logic ? logic.bramble : articleShot()?.bramble ?? bramble;
-  const emptySem = () => ({ n: 0, v: 0, a: 0, cats: Array(8).fill(0) });
+  const emptySem = () => ({ n: 0, v: 0, a: 0, cats: Array(8).fill(0), feel: Array(11).fill(0) });
   function dominant(sem) {
     let best = 0;
     for (let c = 1; c < sem.cats.length; c++)
@@ -3026,7 +3214,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   function averageReading(before,reading) {
     const n=Math.min(5,before.n+1), cats=before.cats.map(score => score*.85);
     if (reading.c) cats[reading.c]++;
-    return {n,v:before.v+(reading.v-before.v)/n,a:before.a+(reading.a-before.a)/n,cats};
+    const feel=before.feel.map(score => score*.85), type=reading.f ?? ruleFeeling(reading);
+    if (type) feel[type]++;
+    return {n,v:before.v+(reading.v-before.v)/n,a:before.a+(reading.a-before.a)/n,cats,feel};
   }
   const idleRoomPlots={scenes:null,focus:null};
   function activePlots() {
@@ -4789,7 +4979,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         d.wait += 5;
         lineInk.textContent = d.piece.article ? '讀完了 · 點下方曲線回看每一句' : '寫完了 · 換你';
         if (article) { article.done = true; article.from = articleEco(); article.at = article.sentences.length - 1; article.since = simTime; article.progress = article.sentences.length; drawArc(); }
-        // A recital ends in full bloom. An article ends the way its last sentence left the flowers.
+        // A recital ends in full bloom at once. An article waits until its last characters have landed.
         if (grandTime < 0 && !d.piece.article) setEnergy(1);
         return;
       }
@@ -5140,6 +5330,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       large: null,
       pose: null,
       poseAt: -1,
+      lookScale: 1,
       special: info.special || '',
       replacement: null,
       sem: emptySem(), words: [],
@@ -5882,6 +6073,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const cats = [1,2,3,4,5,6,7].filter(c => f.sem.cats[c] >= .5)
       .sort((a, b) => f.sem.cats[b] - f.sem.cats[a]).slice(0, 2);
     el('cardChips').replaceChildren(...(cats.length ? cats.map(familyChip) : [textSpan('—', 'dim')]));
+    const type = FEELINGS[f.feeling], second = !f.special && type && [1,2,3,4,5,6,7,8,9,10]
+      .filter(k => k !== f.feeling && f.sem.feel[k] >= .5).sort((a, b) => f.sem.feel[b] - f.sem.feel[a])[0];
+    el('cardKind').replaceChildren(...(f.special ? [textSpan('彩蛋花 ' + f.special)] : type ?
+      [textSpan(type.flower), textSpan(' · ' + type.name + (second ? '，帶一點' + FEELINGS[second].name : ''), 'dim')] :
+      [textSpan(f.sem.n ? '保持原本的花形' : '還沒讀出情感，保持原本的花形', 'dim')]));
     cardHistory = f.words;
     cardWidth = 0;
   }
@@ -6351,12 +6547,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const v = f.sem.n ? f.sem.v : eco.v * .45, strength = Math.abs(v);
     if ((f.sem.n || eco.scored >= 3) && strength >= .15) {
       const offset = Math.sin(f.targetHue * Math.PI / 180);
-      const feelHue = v > 0 ? 44 - 18 * (v - 1) + 20 * offset + 12 * own : 215 + 12 * (strength - 1) + 16 * offset + 16 * own;
+      // The species brings its own colour when it agrees with the warmth read; otherwise warm is gold and cold is blue.
+      const type = f.sem.n ? FEELINGS[f.feeling] : null, vivid = f.feeling === 7 || f.feeling === 9;
+      const feelHue = type && type.sign * v >= 0 ? type.hue + 11 * offset + 9 * own :
+        v > 0 ? 44 - 18 * (v - 1) + 20 * offset + 12 * own : 215 + 12 * (strength - 1) + 16 * offset + 16 * own;
       // A feeling tints a flower without taking its own colour away, so a bouquet
       // of one mood is still a bouquet of different flowers.
       const pull = f.sem.n ? Math.min(.7, strength * .7) : Math.min(.36, strength * .4);
       targetHue = lerpHue(f.targetHue, feelHue, pull);
-      targetSat = v > 0 ? Math.min(96, f.sat + 10 + 6 * eco.flourish) : f.sat * (1 - (.22 + .12 * eco.wilt) * Math.min(1.5, strength));
+      targetSat = v > 0 ? Math.min(96, f.sat + 10 + 6 * eco.flourish) : f.sat * (1 - (vivid ? .04 : .22 + .12 * eco.wilt) * Math.min(1.5, strength));
       if (v < 0) targetLight -= (.05 + .04 * eco.wilt) * Math.min(1.5, strength);
       else targetLight += .04 * eco.flourish;
     }
@@ -6440,6 +6639,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
             targetHue: info.hue,
             sparkColor: `hsl(${info.hue},95%,80%)`
           });
+          updateLook(f, true);
           dustDirty = true;
           dye(f.mat, f.hue, f.sat / 100);
           if (grandTime >= 0) {
@@ -6466,6 +6666,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         if (grandTime < 0) shimmer(f.hue);
       }
       updateFlowerColor(f, colorEase);
+      f.lookScale = lookScale(f);
       if (f.turned < 64) advanceFamily(f, Math.min(64, Math.floor((simTime - f.familyStart) * 64 / 800)));
       f.big += (f.targetBig - f.big) * Math.min(1, dt * 3);
       f.pulse += (f.hit - f.pulse) * Math.min(1, dt * 18);
@@ -6516,7 +6717,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         inv = 1 - stem;
       if (stem <= 0) continue;
       raster(f.bentStem, identity, f.waist[0] * inv, f.waist[1] * inv, f.waist[2] * inv, stem, 0, 0);
-      const radius = f.size * f.big * smooth(f.s) * (1 + 0.06 * f.pulse + 0.032 * vigor);
+      const radius = f.size * f.big * smooth(f.s) * (1 + 0.06 * f.pulse + 0.032 * vigor) * f.lookScale;
       if (radius > 0.009)
         raster(
           posedHead(f, f.spread),
@@ -6603,8 +6804,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   const wordPetalInk = new Map();
   // The cupped face is typeset like a LETTER_PETAL. A letter from the
   // reading takes the lit fold, with a darker throat and a rolled rim.
+  const POINTED = new Set(['star', 'spray', 'sunflower', 'lotus', 'mum', 'thistle', 'dandelion', 'spiderlily']);
   function petalStamp(hue, sat, light, kind, letter) {
-    const pointed = kind === 'star' || kind === 'spray';
+    const pointed = POINTED.has(kind);
     const key = [hue,sat,light,pointed,letter].join('/');
     if (wordPetalInk.has(key)) return wordPetalInk.get(key);
     const rows = pointed ? ['     5 ', '   455 ', '  4354 ', ' 3234  ', ' 223   ', ' 12    '] :
@@ -6645,7 +6847,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       hue = sceneViews[scene.slot]?.hue ?? sceneKinds.get(scene.kind).hue;
       kind = scene.kind;
     } else {
-      hue = flower.hue; kind = flower.kind;
+      hue = flower.hue; kind = flower.look || flower.kind;
       if (Number.isFinite(flower.headX) && flower.s > .1) {
         point.x = flower.headX; point.y = flower.headY;
       } else {
@@ -7910,6 +8112,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const saving = panelMode === 'export';
     el('legend').hidden = !legend;
     if (legend) el('legendFamilies').replaceChildren(...families.slice(1).map((_, i) => familyChip(i + 1)));
+    if (legend) el('legendSpecies').replaceChildren(...FEELINGS.slice(1).map(x => {
+      const chip = textSpan('', 'familyChip'), ink = document.createElement('code');
+      ink.textContent = x.flower;
+      chip.replaceChildren(textSpan(x.name + ' '), ink);
+      return chip;
+    }));
     el('panelTitle').textContent = legend ? '花語' : choosing ? '示範 · 文學、亂打、注音與生態' : '存成圖片';
     el('recitalMenu').hidden = !choosing;
     if (choosing) el('recitalChoices').replaceChildren(...RECITALS.map(piece => {
@@ -8010,6 +8218,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const rate = rateCount / 2;
     vigor += (Math.min(1, rate / 7) - vigor) * Math.min(1, dt * (rate / 7 > vigor ? 4 : 0.9));
     // The flowers are changed here, before this frame is drawn, never in the middle of one.
+    // An article ends in full bloom too, once the bouquet of every sentence, the last included, has been noted.
+    if (article && !article.bloomed && articleReady(article)) { article.bloomed = true; setEnergy(1); }
     if (article && article.wanted !== undefined && articleReady(article)) viewArticle(article.wanted);
     growth += (1 - Math.exp(-(articleShot()?.fed ?? fed) / 90) - growth) * Math.min(1, dt * 2);
     if (dustDirty) collectGrains();
@@ -8119,7 +8329,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     keyboardViewport();
   });
   const SHAPE_KEY = 'keyfall.shape.v1';
-  const shapeKinds = Object.keys(heads);
+  const shapeKinds = BASE_KINDS;
   function readShape() {
     try {
       const s = JSON.parse(localStorage.getItem(SHAPE_KEY));
@@ -8129,10 +8339,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
           s.flowers.length < 5 || s.flowers.length > MAXF ||
           new Set(s.flowers.map(row => row[0])).size !== s.flowers.length) return null;
       for (const row of s.flowers) {
-        if (!Array.isArray(row) || ![9, 20].includes(row.length) || !row.every(Number.isFinite)) return null;
+        if (!Array.isArray(row) || ![9, 20, 31].includes(row.length) || !row.every(Number.isFinite)) return null;
         const [slot, kind, hue, sat, size, steps, born, delivered, dust, n, v, a, ...cats] = row;
+        // Eight image families, then eleven feeling tallies in a newer save.
         if (n !== undefined && (!nat(n) || n < 0 || n > 5 || Math.abs(v) > 2 || a < 0 || a > 2 ||
-            cats[0] !== 0 || cats.some(score => score < 0 || score > 7))) return null;
+            cats[0] !== 0 || (cats[8] ?? 0) !== 0 || cats.some(score => score < 0 || score > 7))) return null;
         if (!nat(slot) || slot < 0 || slot >= MAXF || !nat(kind) || !shapeKinds[kind] ||
             hue < 0 || hue > 360 || sat < 0 || sat > 100 || size <= 0 || size > 2 ||
             !nat(steps) || steps < 0 || steps > STEPS || !nat(born) || !nat(delivered) || delivered < 0 ||
@@ -8148,7 +8359,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     // Only committed, planted geometry can outlive a visit. All leaf values are numbers.
     const snapshot = {
       scenes:plots.scenes.filter(s=>s && !s.seed).map(s=>[s.slot,kindIds.indexOf(s.kind),s.text.length,packScene(s).used,
-        +s.done,s.sem.n,s.sem.v,s.sem.a,...s.sem.cats]),
+        +s.done,s.sem.n,s.sem.v,s.sem.a,...s.sem.cats,...s.sem.feel]),
       v: 1, typed, fed, base: soloWater.base, bramble: provisional ? provisional.bramble : bramble,
       weeds: Math.round(proseState.weeds * 100) / 100, heat: Math.round(proseState.heat * 100) / 100,
       last: Math.round(soloWater.last - soloOffset),
@@ -8160,7 +8371,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
           f.slot, shapeKinds.indexOf(bud?.kind ?? f.kind), bud?.hue ?? f.targetHue,
           bud?.sat ?? f.sat, bud?.big ?? f.targetBig, bud ? 0 : f.steps,
           f.born, f.delivered, bud ? 0 : Math.min(MEMORY, f.dust + f.chars.length),
-          f.sem.n, f.sem.v, f.sem.a, ...f.sem.cats
+          // A discovery keeps its own flower, and that a flower was one is not kept: its tallies stay behind
+          // so the shape it is saved with is the shape it comes back in.
+          f.sem.n, f.sem.v, f.sem.a, ...f.sem.cats, ...((bud ? bud.special : f.special) ? Array(11).fill(0) : f.sem.feel)
         ];
       })
     };
@@ -8181,7 +8394,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     for (const saved of Array.isArray(s.scenes)?s.scenes:[]) {
       // Previous solo shapes used named kinds and the capacity of a silhouette.
       const row=Array.isArray(saved)?{slot:saved[0],kind:kindIds[saved[1]],n:saved[2],used:saved[3],
-        done:saved[4],sem:{n:saved[5],v:saved[6],a:saved[7],cats:saved.slice(8)}}:saved;
+        done:saved[4],sem:{n:saved[5],v:saved[6],a:saved[7],cats:saved.slice(8,16),feel:saved.slice(16)}}:saved;
+      if (row?.sem && !(row.sem.feel?.length)) row.sem.feel=Array(11).fill(0);
       if (!row || !validSlot(row.slot) || !sceneKinds.has(row.kind) || !Number.isInteger(row.n) ||
           row.n<0 || row.n>338 || !validSem(row.sem)) continue;
       const scene=createPlot(row.kind,row.slot), cap=sceneKinds.get(row.kind).capacity;
@@ -8206,7 +8420,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       f.open = f.goal = steps / STEPS;
       Object.assign(f, { born, delivered, dust });
       if (n) {
-        f.sem = { n, v, a, cats };
+        f.sem = { n, v, a, cats: cats.slice(0, 8), feel: cats.length > 8 ? cats.slice(8) : Array(11).fill(0) };
         updateFamily(f, true);
       }
       return f;
@@ -8639,7 +8853,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   function validSem(sem) {
     return sem && Number.isInteger(sem.n) && sem.n>=0 && sem.n<=5 &&
       Number.isFinite(sem.a) && sem.a>=0 && sem.a<=2 && Number.isFinite(sem.v) && Math.abs(sem.v)<=2 &&
-      Array.isArray(sem.cats) && sem.cats.length===8 && sem.cats.every(n=>Number.isFinite(n) && n>=0 && n<=7);
+      Array.isArray(sem.cats) && sem.cats.length===8 && sem.cats.every(n=>Number.isFinite(n) && n>=0 && n<=7) &&
+      Array.isArray(sem.feel) && sem.feel.length===11 && sem.feel[0]===0 && sem.feel.every(n=>Number.isFinite(n) && n>=0 && n<=7);
   }
   function validRoomExtras(b) {
     const nat=n=>Number.isSafeInteger(n) && n>=0;
@@ -8676,7 +8891,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       Number.isFinite(b.res.hue) && (!b.res.moment || (nat(b.res.moment.t) && validSeat(b.res.moment.s) &&
         validSeat(b.res.moment.other) && target(b.res.moment.from) && target(b.res.moment.to) && short(b.res.moment.label,32)));
   }
-  const ROOM_VERSION=10;
+  const ROOM_VERSION=11;
   function readCheckpoint(record) {
     if (!record || !validKey(record.k) || typeof record.d !== 'string' || record.d.length > 200000) return;
     try {
@@ -8725,7 +8940,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
             natural(f.slot) &&
             f.slot < MAXF &&
             Number.isSafeInteger(f.born) &&
-            ['rose', 'peony', 'star', 'spray'].includes(f.kind) &&
+            BASE_KINDS.includes(f.kind) &&
             (f.special === '' || discoveryWords.includes(f.special)) &&
             Number.isFinite(f.hue) &&
             f.hue >= 0 &&
@@ -10264,6 +10479,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       return {heard, words, noise: milli(noise)};
     },
     card: openCard,
+    // Dress every head in one species, to look at its shape. The next word a flower reads undoes it.
+    wear: kind => { if (!heads[kind]) return false; for (const f of flowers) { f.look = f.shown = kind; f.turnAt = undefined; f.pose = null; f.poseAt = -1; } return true; },
+    feelings: () => FEELINGS.slice(1).map(x => ({...x})),
     feed: (text) => drop(String(text)),
     join, leave: () => leaveMode(available ? 'lobby' : 'solo'), watch:watchRoom, solo:() => leaveMode('solo'),
     energy: (v) => {
@@ -10295,7 +10513,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       weedBy: inRoom() && logic ? logic.weedBy.join(',') : '', weedShare: weedShare.map(milli).join(','),
       article: article ? {n: article.sentences.length, at: article.at, view: article.view, done: article.done, progress: milli(article.progress),
         path: article.path, swing: article.swing, truncated: article.truncated, note: el('arcNote').textContent, shown: !el('arcWrap').hidden,
-        ready: articleReady(article), looking: !!article.live} : null,
+        ready: articleReady(article), looking: !!article.live, bloomed: !!article.bloomed} : null,
       rhythm: {tempo: milli(rhythm.tempo), hesitation: milli(rhythm.hesitation), reading: rhythmReading(), pace: milli(rhythmPace())},
       heavy:weightedTags(),
       run:soloReader.run, zhuyin:zyCount, held:soloReader.zy?.buf.length || 0, card: cardFlower ? cardFlower.mat - 10 : null,
@@ -10334,7 +10552,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       flowers: flowers.map((f) => ({
         id: f.mat - 10, shared:f.shared || 0, cupPitch:f.cupPitch ?? 0, held:brambleHooks[f.slot],
         sem: { n: f.sem.n, v: f.sem.v, a: f.sem.a, cat: f.cat },
-        kind: f.kind,
+        kind: f.kind, look: f.look, shown: f.shown, feeling: f.feeling, feel: f.sem.feel.slice(),
         special: f.special,
         open: f.open,
         goal: f.goal,
