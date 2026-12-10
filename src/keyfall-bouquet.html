@@ -52,8 +52,14 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .bar.bottom{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .actions,.dialog-head,.choice{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .actions button{background:var(--bg)}
+#pace[aria-pressed="true"]{border-color:#a56e98;color:#f6d9ee;background:#1a1120}
+.sep{width:1px;height:16px;background:var(--line);margin-inline:2px}
 #more{display:none}
 #secondary{display:contents}
+@media(min-width:621px){
+  #demo{order:1}#scenery{order:2}#meaning{order:3}.sep{order:4}
+  #pace{order:5}#sound{order:6}#keyboard{order:7}#export{order:8}#reset{order:9}#leave{order:10}
+}
 #plotPalette,#focusChip{position:absolute;z-index:2;background:#141019f5;border:1px solid #514458;border-radius:5px;font-size:12px}
 #plotPalette{right:12px;max-width:calc(100% - 24px);padding:9px 12px;color:#d4c8d9}
 #plotChoices{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
@@ -110,8 +116,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #legend p{margin:6px 0;color:#c3b9cc}
 #legendFamilies,#cardChips{display:inline-flex;flex-wrap:wrap;gap:4px}
 .swatch{display:inline-block;width:1.1em;height:.8em;border-radius:2px;margin:0 .3em 0 .7em}
-#recitalChoices{display:grid;gap:8px}
-#recitalChoices button{text-align:left}
+#recitalChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
+#recitalChoices button{text-align:left;line-height:1.45}
+#recitalChoices button[data-eco]::after{content:attr(data-eco);display:block;margin-top:2px;font-size:11px;color:var(--dim);letter-spacing:.05em}
 .meters{display:grid;grid-template-rows:3px 2px;gap:4px;width:clamp(54px,16vw,126px)}
 #water{width:100%;height:2px;border:0;appearance:none;background:var(--line);color:#86bdd4}
 #water::-webkit-progress-bar{background:var(--line)}
@@ -121,26 +128,23 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #energy::-webkit-progress-bar{background:var(--line)}
 #energy::-webkit-progress-value{background:var(--accent)}
 #energy::-moz-progress-bar{background:var(--accent)}
-dialog{width:min(560px,calc(100% - 2 * (16px + max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))));max-height:80dvh;overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:18px}
+dialog{width:min(620px,calc(100% - 2 * (16px + max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))));max-height:80dvh;overflow:auto;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:18px}
 dialog::backdrop{background:rgb(0 0 0 / .74)}
 .dialog-head{justify-content:space-between;margin-bottom:16px}
 dialog h2{font-size:16px;letter-spacing:.18em;margin:0}
-#entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:14px}
-figure{margin:0;min-width:0}
-figure img{width:100%;height:110px;object-fit:contain;background:black;border-radius:3px}
-figcaption,dialog p{color:var(--dim);font-size:13px;line-height:1.6}
-figure button{margin:4px 4px 0 0}
-#preview img,#preview video{display:block;width:100%;max-height:52dvh;object-fit:contain;margin-top:14px}
+dialog p{color:var(--dim);font-size:13px;line-height:1.6}
+#preview img{display:block;width:100%;max-height:52dvh;object-fit:contain;margin-top:14px}
 [hidden]{display:none!important}
 @media(max-width:620px){
   .brand{letter-spacing:.17em}.bar{gap:6px}.stats{gap:10px}
   .actions{position:relative;gap:4px}
   button{min-width:40px;min-height:40px}
   .actions button{padding:7px 9px;letter-spacing:0}
+  .sep{display:none}
   #more{display:block;font-size:18px;line-height:1}
   #secondary{display:none}
   #more[aria-expanded="true"] + #secondary{position:absolute;top:calc(100% + 4px);right:0;display:grid;
-    min-width:7em;padding:4px;gap:2px;background:var(--bg);border:1px solid var(--line);pointer-events:auto}
+    min-width:7.5em;padding:4px;gap:2px;background:var(--bg);border:1px solid var(--line);pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){#hint{transition:none}}
 #lobby{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgb(6 4 10 / .78);padding:18px}
@@ -187,11 +191,12 @@ figure button{margin:4px 4px 0 0}
   <div class="bar top" id="topBar">
     <span class="brand">鍵落成花</span>
     <div class="actions">
-      <button id="sound" aria-pressed="true">聲音開</button><button id="keyboard">鍵盤</button>
+      <button id="demo">示範</button><button id="sound" aria-pressed="true">聲音開</button><button id="keyboard">鍵盤</button>
       <button id="more" aria-label="更多操作" aria-controls="secondary" aria-expanded="false">⋯</button>
       <div id="secondary">
-        <button id="save">收藏</button><button id="garden">花園</button><button id="export">匯出</button>
-        <button id="demo">示範</button><button id="scenery" aria-controls="plotPalette">造景</button><button id="meaning">花語</button><button id="reset">重新播種</button><button id="leave" hidden>離席</button>
+        <button id="scenery" aria-controls="plotPalette">造景</button><button id="meaning">花語</button>
+        <i class="sep" aria-hidden="true"></i>
+        <button id="pace" aria-pressed="false">速度：一般</button><button id="export">存圖</button><button id="reset">重新播種</button><button id="leave" hidden>離席</button>
       </div>
     </div>
   </div>
@@ -209,30 +214,29 @@ figure button{margin:4px 4px 0 0}
     <div id="cardImages">意象 <span id="cardChips"></span></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span class="ver" id="sVersion">v1.20 · 2026-12-10</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span class="ver" id="sVersion">v1.21 · 2026-12-10</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
-    <div class="dialog-head"><h2 id="panelTitle">花園</h2><button id="close" autofocus>關閉</button></div>
-    <div id="entries"></div>
-    <div id="recitalMenu" hidden><div id="recitalChoices"></div><p>會重新播種一束花，由示範的人把整篇打完。停筆的時候時間會快轉。你一打字就由你接手。</p></div>
+    <div class="dialog-head"><h2 id="panelTitle">示範</h2><button id="close" autofocus>關閉</button></div>
+    <div id="recitalMenu" hidden><div id="recitalChoices"></div><p>收錄十篇中英文經典文學原典，呈現不同文化語氣在花樹上孕育出的枯榮生態與伴生器物。停筆時時間會快轉；途中你一打字就由你接手。</p></div>
     <section id="legend" hidden>
       <h3>生態怎麼定義：五個維度 → 十二種花樹棲地</h3>
       <p>花不只看單一字的正負，而是從整段文章累積五個維度：<b>① 冷暖極性</b>（正負情感與跨句轉折重心）、<b>② 情緒張力</b>（平靜低語或激昂衝突，含！？…語氣）、<b>③ 七大語意意象</b>（水、光火、草木、風空、人心、時間、失去）、<b>④ 情緒轉折</b>（由暗轉亮或由亮轉暗）、<b>⑤ 荊棘度</b>（重度負面詞累積的帶刺藤蔓）。</p>
       <p>五個維度會讓花束、枝葉色譜、大氣微景與桌邊伴生器物進入十二種不同的生態系：</p>
       <p><b>晨曦春園</b>（溫暖生機 · 春翠枝葉與上升花粉 · 盆栽／紙蝶）· <b>熾焰盛夏</b>（熱烈激昂 · 濃金枝葉與躍動火星 · 燭臺／心盒）· <b>靜水茶煙</b>（平靜溫柔 · 竹青枝葉與水平薄霧 · 茶盞／坐貓）· <b>星夜幻夢</b>（夜色遠方 · 靛青枝葉與呼吸星塵 · 月燈／紙星）· <b>流年書齋</b>（回憶哲思 · 古銅枝葉與盤旋時塵 · 書冊／沙漏）· <b>破曉回春</b>（由悲轉喜 · 雙色曙光與荊棘退縮）</p>
       <p><b>煙雨迷濛</b>（淚水離愁 · 青灰柳色與斜落雨絲 · 細口瓶／紙船）· <b>秋霜落木</b>（失落傷逝 · 楓紅赭黃與飄搖秋屑 · 落葉／沙漏）· <b>荒原寒雪</b>（孤寂空虛 · 銀白霜葉與慢落雪晶 · 山石／月燈）· <b>狂風驟雨</b>（憤怒焦躁 · 暗墨枝葉與橫掠風暴 · 山石／沙漏）· <b>荊棘幽谷</b>（重度傷痛 · 暗紅荊棘扣花 · 心盒／細口瓶）· <b>暮色轉涼</b>（由喜轉悲 · 餘暉沉降 · 桌燈／緞帶）</p>
-      <h3>文章背後的隱藏心意</h3>
-      <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。</p>
+      <h3>文章背後的隱藏心意與時光速度</h3>
+      <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。右上角可隨時切換「<b>速度：一般</b>」（停筆八分鐘自然漸枯）與「<b>速度：快速</b>」（約二十秒縮時觀察枯榮）。</p>
       <h3>冷暖、張力與意象字元</h3>
       <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。</p>
       <div id="legendFamilies"></div>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v1.20 · 2026-12-10</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v1.21 · 2026-12-10</b></p>
     </section>
     <div id="exports" hidden>
-      <div class="choice"><button id="png">匯出圖片</button><button id="clip" hidden>錄製五秒短片</button></div>
+      <div class="choice"><button id="png">下載圖片</button></div>
       <div id="preview"></div><p id="exportStatus" role="status"></p>
     </div>
   </dialog>
@@ -241,7 +245,7 @@ figure button{margin:4px 4px 0 0}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v1.20', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v1.21', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -252,9 +256,18 @@ figure button{margin:4px 4px 0 0}
     PEAK_COOLDOWN = 12,
     MEMORY = 24;
   const params = new URLSearchParams(location.search || '');
-  const dryRate = params.get('dry') === 'fast' || window.KEYFALL_DRY === 'fast' ? 24 : 1;
-  const CALM_AT = 20000 / dryRate, DRY_AT = 60000 / dryRate, FULL_AT = 480000 / dryRate;
-  const PLEA_PERIOD = 40000 / dryRate, WATER_STEP = 112, MOUND_LIMIT = 220;
+  const roomDryRate = params.get('dry') === 'fast' || window.KEYFALL_DRY === 'fast' ? 24 : 1;
+  let soloDryRate = roomDryRate, dryRate = soloDryRate;
+  let CALM_AT = 20000 / dryRate, DRY_AT = 60000 / dryRate, FULL_AT = 480000 / dryRate;
+  let PLEA_PERIOD = 40000 / dryRate;
+  const WATER_STEP = 112, MOUND_LIMIT = 220;
+  function syncDryConstants(rate) {
+    dryRate = rate;
+    CALM_AT = 20000 / rate;
+    DRY_AT = 60000 / rate;
+    FULL_AT = 480000 / rate;
+    PLEA_PERIOD = 40000 / rate;
+  }
   const smooth = (t) => t * t * (3 - 2 * t);
   const TAU = Math.PI * 2;
   const RAMP = " .'`^,:;~+!i?/|()rcvunxzjftLCJUYXZO0Qoahkbdpqwm*WMB8&%$#@";
@@ -1458,6 +1471,19 @@ figure button{margin:4px 4px 0 0}
   for (const entry of ZH_WORDS.split('|')) {
     const [word, code] = entry.split(':');
     decodeWord(word, code);
+    registerChinese(word, 'base', word);
+  }
+  for (const [word, v, a, c] of [
+    ['尋尋覓覓', -1, 0, 7], ['冷冷清清', -2, 0, 7], ['淒淒', -2, 1, 7], ['慘慘', -2, 1, 7], ['戚戚', -2, 1, 7],
+    ['乍暖還寒', -1, 0, 1], ['將息', -1, 0, 5], ['風急', -1, 2, 4], ['憔悴損', -2, 1, 7], ['堪摘', -1, 0, 7],
+    ['怎生得黑', -2, 1, 7], ['點點滴滴', -1, 0, 1], ['愁', -2, 1, 7], ['愁字', -2, 1, 7], ['離愁', -2, 1, 7],
+    ['遇雨', -1, 0, 1], ['狼狽', -2, 1, 0], ['打葉', -1, 1, 3], ['吟嘯', 1, 1, 5], ['徐行', 1, 0, 0],
+    ['煙雨', -1, 0, 1], ['料峭', -1, 0, 4], ['微冷', -1, 0, 1], ['斜照', 2, 0, 2], ['相迎', 2, 0, 5],
+    ['也無晴', 1, 0, 2], ['俱絕', -2, 0, 3], ['人鳥聲俱絕', -2, 0, 3], ['獨往', -1, 0, 3], ['霧凇', -1, 0, 3],
+    ['沆碭', -1, 0, 3], ['上下一白', -1, 0, 3], ['一痕', -1, 0, 3], ['一芥', -1, 0, 1], ['大喜', 2, 2, 5],
+    ['同飲', 2, 1, 5], ['寒雪', -2, 0, 3], ['孤舟', -1, 0, 1], ['斷腸', -2, 1, 7], ['悲秋', -2, 0, 7]
+  ]) if (!wordReadings.has(word)) {
+    wordReadings.set(word, {v, a, c});
     registerChinese(word, 'base', word);
   }
   for (const [role, words] of Object.entries({
@@ -2990,6 +3016,7 @@ figure button{margin:4px 4px 0 0}
       "author": "朱自清",
       "year": 1922,
       "kind": "散文",
+      "eco": "流年書齋 → 秋霜落木",
       "lang": "zh-Hant",
       "lines": [
         {
@@ -3093,6 +3120,7 @@ figure button{margin:4px 4px 0 0}
       "author": "徐志摩",
       "year": 1928,
       "kind": "新詩",
+      "eco": "靜水茶煙 → 星夜幻夢",
       "lang": "zh-Hant",
       "lines": [
         "輕輕的我走了，",
@@ -3163,11 +3191,192 @@ figure button{margin:4px 4px 0 0}
       ]
     },
     {
+      "id": "dingfengbo",
+      "title": "定風波",
+      "author": "蘇軾",
+      "year": 1082,
+      "kind": "宋詞",
+      "eco": "煙雨迷濛 → 破曉回春",
+      "lang": "zh-Hant",
+      "lines": [
+        "三月七日，沙湖道中遇雨。",
+        "雨具先去，同行皆狼狽，余獨不覺。",
+        "已而遂晴，故作此詞。",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": "leaf",
+          "slot": 1
+        },
+        "莫聽穿林打葉聲，",
+        {
+          "scene": null
+        },
+        "何妨吟嘯且徐行。",
+        "竹杖芒鞋輕勝馬，誰怕？",
+        {
+          "scene": "rain",
+          "slot": 4
+        },
+        "一蓑煙雨任平生。",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": null
+        },
+        "料峭春風吹酒醒，微冷，",
+        {
+          "scene": "mountain",
+          "slot": 3
+        },
+        "山頭斜照卻相迎。",
+        {
+          "scene": null
+        },
+        "回首向來蕭瑟處，歸去，",
+        {
+          "scene": "sun",
+          "slot": 0
+        },
+        "也無風雨也無晴。"
+      ]
+    },
+    {
+      "id": "shengshengman",
+      "title": "聲聲慢",
+      "author": "李清照",
+      "year": 1129,
+      "kind": "宋詞",
+      "eco": "秋霜落木 → 荊棘幽谷",
+      "lang": "zh-Hant",
+      "lines": [
+        "尋尋覓覓，冷冷清清，",
+        "淒淒慘慘戚戚。",
+        "乍暖還寒時候，最難將息。",
+        {
+          "scene": "wave",
+          "slot": 2
+        },
+        "三杯兩盞淡酒，",
+        {
+          "scene": null
+        },
+        "怎敵他、晚來風急！",
+        {
+          "scene": "bird",
+          "slot": 3
+        },
+        "雁過也，正傷心，",
+        {
+          "scene": null
+        },
+        "卻是舊時相識。",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": "leaf",
+          "slot": 1
+        },
+        "滿地黃花堆積，憔悴損，",
+        {
+          "scene": null
+        },
+        "如今有誰堪摘？",
+        "守著窗兒，獨自怎生得黑！",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": "rain",
+          "slot": 4
+        },
+        "梧桐更兼細雨，",
+        {
+          "scene": null
+        },
+        "到黃昏、點點滴滴。",
+        "這次第，怎一個愁字了得！"
+      ]
+    },
+    {
+      "id": "huxinting",
+      "title": "湖心亭看雪",
+      "author": "張岱",
+      "year": 1644,
+      "kind": "明文",
+      "eco": "荒原寒雪 → 靜水茶煙",
+      "lang": "zh-Hant",
+      "lines": [
+        "崇禎五年十二月，余住西湖。",
+        {
+          "scene": "snow",
+          "slot": 1
+        },
+        "大雪三日，湖中人鳥聲俱絕。",
+        {
+          "scene": "boat",
+          "slot": 5
+        },
+        "是日更定矣，余拏一小舟，",
+        {
+          "scene": null
+        },
+        "擁毳衣爐火，獨往湖心亭看雪。",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": "mountain",
+          "slot": 3
+        },
+        "霧凇沆碭，天與雲與山與水，上下一白。",
+        {
+          "scene": null
+        },
+        "湖上影子，惟長堤一痕、湖心亭一點、",
+        "與余舟一芥、舟中人兩三粒而已。",
+        {
+          "rest": 560
+        },
+        "",
+        "到亭上，有兩人鋪氈對坐，",
+        {
+          "scene": "sun",
+          "slot": 0
+        },
+        "一童子燒酒爐正沸。",
+        {
+          "scene": null
+        },
+        "見余大喜曰：「湖中焉得更有此人！」",
+        {
+          "scene": "wave",
+          "slot": 2
+        },
+        "拉余同飲。余強飲三大白而別。",
+        {
+          "scene": null
+        },
+        "問其姓氏，是金陵人，客此。",
+        "及下船，舟子喃喃曰：",
+        "「莫說相公痴，更有痴似相公者。」"
+      ]
+    },
+    {
       "id": "daffodils",
       "title": "I Wandered Lonely as a Cloud",
       "author": "William Wordsworth",
       "year": 1815,
       "kind": "英詩",
+      "eco": "星夜幻夢 → 晨曦春園",
       "lang": "en",
       "lines": [
         {
@@ -3228,6 +3437,244 @@ figure button{margin:4px 4px 0 0}
         },
         "And then my heart with pleasure fills,",
         "And dances with the daffodils."
+      ]
+    },
+    {
+      "id": "sonnet18",
+      "title": "Sonnet 18",
+      "author": "William Shakespeare",
+      "year": 1609,
+      "kind": "十四行詩",
+      "eco": "晨曦春園 · 歲月溫存",
+      "lang": "en",
+      "lines": [
+        {
+          "scene": "sun",
+          "slot": 0
+        },
+        "Shall I compare thee to a summer's day?",
+        {
+          "scene": null
+        },
+        "Thou art more lovely and more temperate:",
+        "Rough winds do shake the darling buds of May,",
+        {
+          "scene": "hourglass",
+          "slot": 5
+        },
+        "And summer's lease hath all too short a date;",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": null
+        },
+        "Sometime too hot the eye of heaven shines,",
+        "And often is his gold complexion dimmed;",
+        "And every fair from fair sometime declines,",
+        "By chance, or nature's changing course, untrimmed;",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": "heart",
+          "slot": 1
+        },
+        "But thy eternal summer shall not fade,",
+        {
+          "scene": null
+        },
+        "Nor lose possession of that fair thou ow'st,",
+        "Nor shall death brag thou wand'rest in his shade,",
+        {
+          "scene": "house",
+          "slot": 3
+        },
+        "When in eternal lines to time thou grow'st:",
+        {
+          "scene": null
+        },
+        "So long as men can breathe or eyes can see,",
+        "So long lives this, and this gives life to thee."
+      ]
+    },
+    {
+      "id": "hope",
+      "title": "\"Hope\" is the thing with feathers",
+      "author": "Emily Dickinson",
+      "year": 1891,
+      "kind": "美詩",
+      "eco": "熾焰盛夏 · 心火燦爛",
+      "lang": "en",
+      "lines": [
+        {
+          "scene": "bird",
+          "slot": 3
+        },
+        "\"Hope\" is the thing with feathers -",
+        {
+          "scene": null
+        },
+        "That perches in the soul -",
+        "And sings the tune without the words -",
+        "And never stops - at all -",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": "mountain",
+          "slot": 1
+        },
+        "And sweetest - in the Gale - is heard -",
+        {
+          "scene": null
+        },
+        "And sore must be the storm -",
+        "That could abash the little Bird",
+        {
+          "scene": "sun",
+          "slot": 0
+        },
+        "That kept so many warm -",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": null
+        },
+        "I've heard it in the chillest land -",
+        {
+          "scene": "wave",
+          "slot": 2
+        },
+        "And on the strangest Sea -",
+        {
+          "scene": null
+        },
+        "Yet - never - in Extremity,",
+        "It asked a crumb - of me."
+      ]
+    },
+    {
+      "id": "ozymandias",
+      "title": "Ozymandias",
+      "author": "Percy Bysshe Shelley",
+      "year": 1818,
+      "kind": "十四行詩",
+      "eco": "秋霜落木 · 荒漠殘碑",
+      "lang": "en",
+      "lines": [
+        "I met a traveller from an antique land,",
+        {
+          "scene": "mountain",
+          "slot": 1
+        },
+        "Who said—“Two vast and trunkless legs of stone",
+        "Stand in the desert. . . . Near them, on the sand,",
+        {
+          "scene": null
+        },
+        "Half sunk a shattered visage lies, whose frown,",
+        "And wrinkled lip, and sneer of cold command,",
+        {
+          "rest": 300
+        },
+        "",
+        "Tell that its sculptor well those passions read",
+        "Which yet survive, stamped on these lifeless things,",
+        "The hand that mocked them, and the heart that fed;",
+        {
+          "scene": "hourglass",
+          "slot": 5
+        },
+        "And on the pedestal, these words appear:",
+        {
+          "scene": null
+        },
+        "My name is Ozymandias, King of Kings;",
+        "Look on my Works, ye Mighty, and despair!",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": "leaf",
+          "slot": 3
+        },
+        "Nothing beside remains. Round the decay",
+        {
+          "scene": null
+        },
+        "Of that colossal Wreck, boundless and bare",
+        "The lone and level sands stretch far away.”"
+      ]
+    },
+    {
+      "id": "invictus",
+      "title": "Invictus",
+      "author": "William Ernest Henley",
+      "year": 1888,
+      "kind": "英詩",
+      "eco": "狂風驟雨 → 暗荊不屈",
+      "lang": "en",
+      "lines": [
+        {
+          "scene": "moon",
+          "slot": 0
+        },
+        "Out of the night that covers me,",
+        {
+          "scene": null
+        },
+        "Black as the pit from pole to pole,",
+        "I thank whatever gods may be",
+        "For my unconquerable soul.",
+        {
+          "rest": 300
+        },
+        "",
+        "In the fell clutch of circumstance",
+        "I have not winced nor cried aloud.",
+        "Under the bludgeonings of chance",
+        "My head is bloody, but unbowed.",
+        "",
+        {
+          "scene": "rain",
+          "slot": 4
+        },
+        "Beyond this place of wrath and tears",
+        {
+          "scene": null
+        },
+        "Looms but the Horror of the shade,",
+        {
+          "scene": "hourglass",
+          "slot": 5
+        },
+        "And yet the menace of the years",
+        {
+          "scene": null
+        },
+        "Finds and shall find me unafraid.",
+        {
+          "rest": 560
+        },
+        "",
+        "It matters not how strait the gate,",
+        {
+          "scene": "house",
+          "slot": 2
+        },
+        "How charged with punishments the scroll,",
+        {
+          "scene": null
+        },
+        "I am the master of my fate,",
+        "I am the captain of my soul."
       ]
     }
   ];
@@ -3377,8 +3824,7 @@ figure button{margin:4px 4px 0 0}
     objectSounds = 0,
     echo;
   const voices = Array(16).fill(null);
-  let recording = null,
-    keyboardLift = 0;
+  let keyboardLift = 0;
   const scaleNotes = [0, 2, 4, 7, 9];
   // The feeling of what was just read colours the sound. After a dark word the same plucks are tuned
   // to the minor pentatonic on the same root; they drift back to the major one within some seconds.
@@ -4428,6 +4874,45 @@ figure button{margin:4px 4px 0 0}
     headPress = null;
     pointer = null;
   });
+  function updatePaceButton() {
+    const btn = el('pace'), fast = soloDryRate === 24;
+    if (!btn) return;
+    btn.textContent = fast ? '速度：快速' : '速度：一般';
+    btn.setAttribute('aria-pressed', String(fast));
+    btn.hidden = mode !== 'solo';
+  }
+  function setPace(fast, announce = false) {
+    if (mode !== 'solo') return soloDryRate === 24;
+    const nextRate = fast ? 24 : 1;
+    if (nextRate !== soloDryRate) {
+      const oldRate = soloDryRate;
+      soloDryRate = nextRate;
+      if (soloWater?.last) {
+        const age = Math.max(0, soloClock - soloWater.last);
+        soloWater.last = Math.round(soloClock - age * (oldRate / nextRate));
+        if (soloWater.relief) {
+          const rAge = Math.max(0, soloClock - soloWater.relief);
+          soloWater.relief = Math.round(soloClock - rAge * (oldRate / nextRate));
+        }
+      }
+      syncDryConstants(soloDryRate);
+      nextDrip = 0;
+      updateWeather(0);
+      shapeDirty = true;
+      try {
+        if (typeof history !== 'undefined' && typeof history.replaceState === 'function' && /^https?:$/.test(location.protocol)) {
+          const u = new URL(location.href);
+          if (fast) u.searchParams.set('dry', 'fast');
+          else u.searchParams.delete('dry');
+          history.replaceState(null, '', u);
+        }
+      } catch {}
+    }
+    updatePaceButton();
+    if (announce) toast(fast ? '快速模式 · 約二十秒觀察乾枯與復甦' : '一般模式 · 停筆八分鐘自然漸枯');
+    return soloDryRate === 24;
+  }
+  el('pace').onclick = () => setPace(soloDryRate !== 24, true);
   el('keyboard').onclick = () => {
     unlock();
     kb.focus({ preventScroll: true });
@@ -4717,10 +5202,8 @@ figure button{margin:4px 4px 0 0}
     f.light = light;
   }
   function drawScene(dt, paint) {
-    const speed = recording
-      ? TAU / 5
-      : MOTION * (0.235 + 0.125 * vigor) * (1 - .6 * stillness) * (1 - .625 * visualDry);
-    yaw = inRoom() && !recording ? ((logic.water.turn + turnSince(logic.water, roomClock)) * MOTION) % TAU : (yaw + dt * speed) % TAU;
+    const speed = MOTION * (0.235 + 0.125 * vigor) * (1 - .6 * stillness) * (1 - .625 * visualDry);
+    yaw = inRoom() ? ((logic.water.turn + turnSince(logic.water, roomClock)) * MOTION) % TAU : (yaw + dt * speed) % TAU;
     ca = Math.cos(yaw);
     sa = Math.sin(yaw);
     // A recital reserves a band under the top bar for its subtitles; the bouquet sits lower and a little smaller.
@@ -6170,53 +6653,7 @@ figure button{margin:4px 4px 0 0}
     drawGathers();
     if (clipped) ctx.restore();
   }
-  // The garden persists only reduced raster images and numeric metadata.
-  const GARDEN_KEY = 'keyfall.garden.v1';
-  let garden = [],
-    memoryOnly = false;
-  try {
-    const saved = JSON.parse(localStorage.getItem(GARDEN_KEY) || '[]');
-    if (Array.isArray(saved))
-      garden = saved
-        .filter(
-          (s) =>
-            s &&
-            typeof s.image === 'string' &&
-            s.image.startsWith('data:image/png;base64,') &&
-            Number.isFinite(s.date) &&
-            Number.isSafeInteger(s.count) &&
-            Number.isSafeInteger(s.flowers)
-        )
-        .slice(0, 24);
-  } catch {
-    memoryOnly = true;
-  }
-  function persist() {
-    if (memoryOnly) return;
-    try {
-      localStorage.setItem(GARDEN_KEY, JSON.stringify(garden));
-    } catch {
-      memoryOnly = true;
-    }
-  }
-  function saveBouquet() {
-    try {
-      const thumb = document.createElement('canvas');
-      const factor = Math.min(1, 232 / Math.max(cv.width, cv.height));
-      thumb.width = Math.max(1, Math.round(cv.width * factor));
-      thumb.height = Math.max(1, Math.round(cv.height * factor));
-      thumb.getContext('2d').drawImage(cv, 0, 0, thumb.width, thumb.height);
-      const image = thumb.toDataURL('image/png');
-      garden.unshift({ image, date: Date.now(), count: typed, flowers: flowers.filter(f => f.planted).length });
-      garden.length = Math.min(24, garden.length);
-      persist();
-      toast(memoryOnly ? '已收藏在這次的花園' : '已收藏到花園');
-    } catch {
-      toast('這次無法收藏圖片');
-    }
-  }
-  const entries = el('entries'),
-    preview = el('preview'),
+  const preview = el('preview'),
     status = el('exportStatus');
   function button(label, action) {
     const b = document.createElement('button');
@@ -6224,67 +6661,53 @@ figure button{margin:4px 4px 0 0}
     b.onclick = action;
     return b;
   }
-  function drawGarden() {
-    entries.replaceChildren();
-    if (!garden.length) {
-      const p = document.createElement('p');
-      p.textContent = '花園還空著，遇見喜歡的花束就收藏吧。';
-      entries.append(p);
-    }
-    for (const item of garden) {
-      const fig = document.createElement('figure'),
-        img = document.createElement('img'),
-        cap = document.createElement('figcaption');
-      img.src = item.image;
-      img.alt = '收藏的字元花束';
-      cap.textContent = new Date(item.date).toLocaleDateString('zh-TW') + ' · ' + item.count + ' 字元';
-      const actions = document.createElement('div');
-      const remove = button('刪除', () => {
-        const yes = button('確定刪除', () => {
-          garden = garden.filter((s) => s !== item);
-          persist();
-          drawGarden();
-          (entries.querySelector('button') || el('close')).focus();
-        });
-        const no = button('取消', () => {
-          actions.replaceChildren(remove);
-          remove.focus();
-        });
-        actions.replaceChildren(yes, no);
-        no.focus();
-      });
-      actions.append(remove);
-      fig.append(img, cap, actions);
-      entries.append(fig);
-    }
-  }
-  let previousFocus, previewUrl;
+  let previousFocus;
   function clearPreview() {
     preview.replaceChildren();
     status.textContent = '';
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = null;
   }
-  function openPanel(mode) {
+  function exportPng() {
+    clearPreview();
+    try {
+      const url = cv.toDataURL('image/png');
+      const media = document.createElement('img');
+      media.alt = '目前的花束';
+      media.src = url;
+      preview.replaceChildren(media);
+      status.textContent = '長按或按右鍵即可儲存圖片';
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '鍵落成花.png';
+      link.hidden = true;
+      panel.append(link);
+      try { link.click(); } finally { link.remove(); }
+    } catch {
+      status.textContent = '這次無法匯出圖片';
+    }
+  }
+  function openPanel(panelMode) {
     if (panel.open) return;
     closeCard();
     previousFocus = document.activeElement;
     kb.blur();
     pointer = null;
-    const isGarden = mode === 'garden';
-    const choosing = mode === 'demo';
-    const legend = mode === 'meaning';
+    const choosing = panelMode === 'demo';
+    const legend = panelMode === 'meaning';
+    const saving = panelMode === 'export';
     el('legend').hidden = !legend;
     if (legend) el('legendFamilies').replaceChildren(...families.slice(1).map((_, i) => familyChip(i + 1)));
-    el('panelTitle').textContent = legend ? '花語' : choosing ? '示範' : isGarden ? '花園' : '匯出';
+    el('panelTitle').textContent = legend ? '花語' : choosing ? '示範 · 文學與生態選集' : '存成圖片';
     el('recitalMenu').hidden = !choosing;
-    if (choosing) el('recitalChoices').replaceChildren(...RECITALS.map(piece =>
-      button(recitalCaption(piece) + ' · ' + piece.kind, () => startRecital(piece.id))));
-    entries.hidden = !isGarden;
-    el('exports').hidden = mode !== 'export';
-    if (isGarden) drawGarden();
+    if (choosing) el('recitalChoices').replaceChildren(...RECITALS.map(piece => {
+      const b = button(recitalCaption(piece) + ' · ' + piece.kind, () => startRecital(piece.id));
+      if (piece.eco) b.setAttribute('data-eco', piece.eco);
+      b.setAttribute('data-lang', piece.lang);
+      return b;
+    }));
+    el('exports').hidden = !saving;
     clearPreview();
     panel.showModal();
+    if (saving) exportPng();
   }
   el('demo').onclick = () => {
     if (mode !== 'solo') return;
@@ -6292,113 +6715,15 @@ figure button{margin:4px 4px 0 0}
     else openPanel('demo');
   };
   el('meaning').onclick = () => openPanel('meaning');
-  el('garden').onclick = () => openPanel('garden');
   el('export').onclick = () => openPanel('export');
-  el('save').onclick = saveBouquet;
+  el('png').onclick = exportPng;
   el('close').onclick = () => panel.close();
   panel.addEventListener('close', () => {
-    cancelClip();
     clearPreview();
     if (recital && !el('recitalMenu').hidden && matchMedia('(pointer:fine)').matches)
       kb.focus({ preventScroll: true });
     else if (previousFocus && previousFocus !== kb) previousFocus.focus({ preventScroll: true });
   });
-  function showExport(tag, url, ext) {
-    const media = document.createElement(tag);
-    if (tag === 'video') {
-      media.controls = true;
-      media.playsInline = true;
-    } else media.alt = '目前的花束';
-    media.src = url;
-    preview.replaceChildren(media);
-    status.textContent = '長按或按右鍵即可儲存';
-    try {
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = '鍵落成花.' + ext;
-      link.hidden = true;
-      panel.append(link);
-      try {
-        link.click();
-      } finally {
-        link.remove();
-      }
-    } catch {}
-  }
-  el('png').onclick = () => {
-    clearPreview();
-    try {
-      showExport('img', cv.toDataURL('image/png'), 'png');
-    } catch {
-      status.textContent = '這次無法匯出圖片';
-    }
-  };
-  const clip = el('clip');
-  const webm =
-    typeof window.MediaRecorder === 'function' &&
-    typeof cv.captureStream === 'function' &&
-    (typeof MediaRecorder.isTypeSupported === 'function'
-      ? ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))
-      : 'video/webm');
-  clip.hidden = !webm;
-  function releaseClip(job) {
-    clearTimeout(job.timer);
-    for (const track of job.stream.getTracks()) track.stop();
-    if (recording === job) {
-      recording = null;
-      clip.disabled = false;
-      el('png').disabled = false;
-    }
-  }
-  function cancelClip() {
-    const job = recording;
-    if (!job) return;
-    job.cancelled = true;
-    try {
-      if (job.rec?.state === 'recording') job.rec.stop();
-    } catch {
-    } finally {
-      releaseClip(job);
-    }
-  }
-  clip.onclick = () => {
-    if (!webm || recording) return;
-    clearPreview();
-    try {
-      const job = { stream: cv.captureStream(30), chunks: [], cancelled: false };
-      recording = job;
-      const rec = (job.rec = new MediaRecorder(job.stream, { mimeType: webm, videoBitsPerSecond: 3500000 }));
-      rec.ondataavailable = (e) => {
-        if (e.data.size) job.chunks.push(e.data);
-      };
-      rec.onerror = () => {
-        job.cancelled = true;
-        releaseClip(job);
-        status.textContent = '這次無法錄製短片';
-      };
-      rec.onstop = () => {
-        releaseClip(job);
-        if (job.cancelled || !panel.open) return;
-        if (!job.chunks.length) {
-          status.textContent = '這次沒有錄到畫面';
-          return;
-        }
-        const blob = new Blob(job.chunks, { type: rec.mimeType || webm });
-        previewUrl = URL.createObjectURL(blob);
-        showExport('video', previewUrl, 'webm');
-      };
-      rec.start();
-      clip.disabled = true;
-      el('png').disabled = true;
-      status.textContent = '正在錄製花束轉身…';
-      job.timer = setTimeout(() => {
-        if (rec.state === 'recording') rec.stop();
-      }, 5000);
-    } catch {
-      cancelClip();
-      status.textContent = '這次無法錄製短片';
-    }
-  };
 
   let lastT = 0,
     hudT = 0,
@@ -6509,7 +6834,7 @@ figure button{margin:4px 4px 0 0}
     }
     const dt = Math.min(0.05, (now - lastT) / 1000 || 1 / 60);
     lastT = now;
-    if (!paused || recording) {
+    if (!paused) {
       update(dt);
       render();
     }
@@ -6683,7 +7008,7 @@ figure button{margin:4px 4px 0 0}
       tails: ['', '', '', ''],
       authors: '',
       total: 0,
-      dryRate, water: freshWater(at),
+      dryRate: roomDryRate, water: freshWater(at),
       fed: 0,
       last: 0,
       energy: 0,
@@ -7073,7 +7398,7 @@ figure button{margin:4px 4px 0 0}
         !validTime(cursor.t) ||
         hash !== digest(JSON.stringify(b)) ||
         ![b.total, b.fed, b.last, b.peak, b.moonUntil, b.rainUntil].every(natural) ||
-        (b.dryRate !== dryRate || !b.water || !natural(b.water.base) || b.water.base > 1000 ||
+        (b.dryRate !== roomDryRate || !b.water || !natural(b.water.base) || b.water.base > 1000 ||
           typeof b.rescuer !== 'string' || b.rescuer.length > 12 || !validSeat(b.rescueSeat) ||
           !Number.isFinite(b.water.spread) || b.water.spread < 0 || b.water.spread > 1 ||
           !natural(b.water.from) || b.water.from < b.water.base || b.water.from > 1000 ||
@@ -7518,6 +7843,7 @@ figure button{margin:4px 4px 0 0}
     seat = null,
     seats = [null, null, null],
     statusText = '連線中';
+  updatePaceButton();
   let transport,
     starting,
     connected = false,
@@ -7566,7 +7892,9 @@ figure button{margin:4px 4px 0 0}
     }
     if (mode !== next) { clearPointerPhrase(); clearHeavy(); }
     mode = next;
+    syncDryConstants(next === 'solo' ? soloDryRate : roomDryRate);
     el('demo').hidden=next!=='solo';
+    updatePaceButton();
     el('scenery').hidden=next!=='solo' && next!=='seat';
     focusChip.disabled=next==='watch';
     closePalette();
@@ -8614,6 +8942,7 @@ figure button{margin:4px 4px 0 0}
     },
     reset: requestReset,
     demo: startRecital,
+    pace: (fast) => setPace(fast === undefined ? soloDryRate !== 24 : !!fast),
     pause: (value) => {
       paused = !!value;
     },
@@ -8644,7 +8973,7 @@ figure button{margin:4px 4px 0 0}
         held:brambleCanes.filter(c=>brambleHooks[c.slot]>0).map(c=>c.slot),
         sound:[...brambleCache.values()].every(m=>m.vertices.every(Number.isFinite)),
         triangles:Math.max(0,...[...brambleCache.values()].map(m=>m.materials.length))},
-      dry, calm, mound: Math.max(0, settledEnd - moundStart), plea: pleaText,
+      dry, dryRate, calm, mound: Math.max(0, settledEnd - moundStart), plea: pleaText,
       typed,
       fed,
       energy: charge,
@@ -8665,8 +8994,6 @@ figure button{margin:4px 4px 0 0}
       tags: tags.filter(t => t.word && !t.breakPose && (t.fade < 0 || t.released)).map(t => ({
         word: t.word, flower: t.flower.mat - 10, alpha: t.alpha, ...(t.seats ? {seats:t.seats.slice()} : {})
       })),
-      saved: garden.length,
-      memoryOnly,
       overlay: panel.open,
       flowers: flowers.map((f) => ({
         id: f.mat - 10, shared:f.shared || 0, cupPitch:f.cupPitch ?? 0, held:brambleHooks[f.slot],

@@ -7,6 +7,7 @@
       "author": "朱自清",
       "year": 1922,
       "kind": "散文",
+      "eco": "流年書齋 → 秋霜落木",
       "lang": "zh-Hant",
       "lines": [
         {
@@ -110,6 +111,7 @@
       "author": "徐志摩",
       "year": 1928,
       "kind": "新詩",
+      "eco": "靜水茶煙 → 星夜幻夢",
       "lang": "zh-Hant",
       "lines": [
         "輕輕的我走了，",
@@ -180,11 +182,192 @@
       ]
     },
     {
+      "id": "dingfengbo",
+      "title": "定風波",
+      "author": "蘇軾",
+      "year": 1082,
+      "kind": "宋詞",
+      "eco": "煙雨迷濛 → 破曉回春",
+      "lang": "zh-Hant",
+      "lines": [
+        "三月七日，沙湖道中遇雨。",
+        "雨具先去，同行皆狼狽，余獨不覺。",
+        "已而遂晴，故作此詞。",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": "leaf",
+          "slot": 1
+        },
+        "莫聽穿林打葉聲，",
+        {
+          "scene": null
+        },
+        "何妨吟嘯且徐行。",
+        "竹杖芒鞋輕勝馬，誰怕？",
+        {
+          "scene": "rain",
+          "slot": 4
+        },
+        "一蓑煙雨任平生。",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": null
+        },
+        "料峭春風吹酒醒，微冷，",
+        {
+          "scene": "mountain",
+          "slot": 3
+        },
+        "山頭斜照卻相迎。",
+        {
+          "scene": null
+        },
+        "回首向來蕭瑟處，歸去，",
+        {
+          "scene": "sun",
+          "slot": 0
+        },
+        "也無風雨也無晴。"
+      ]
+    },
+    {
+      "id": "shengshengman",
+      "title": "聲聲慢",
+      "author": "李清照",
+      "year": 1129,
+      "kind": "宋詞",
+      "eco": "秋霜落木 → 荊棘幽谷",
+      "lang": "zh-Hant",
+      "lines": [
+        "尋尋覓覓，冷冷清清，",
+        "淒淒慘慘戚戚。",
+        "乍暖還寒時候，最難將息。",
+        {
+          "scene": "wave",
+          "slot": 2
+        },
+        "三杯兩盞淡酒，",
+        {
+          "scene": null
+        },
+        "怎敵他、晚來風急！",
+        {
+          "scene": "bird",
+          "slot": 3
+        },
+        "雁過也，正傷心，",
+        {
+          "scene": null
+        },
+        "卻是舊時相識。",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": "leaf",
+          "slot": 1
+        },
+        "滿地黃花堆積，憔悴損，",
+        {
+          "scene": null
+        },
+        "如今有誰堪摘？",
+        "守著窗兒，獨自怎生得黑！",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": "rain",
+          "slot": 4
+        },
+        "梧桐更兼細雨，",
+        {
+          "scene": null
+        },
+        "到黃昏、點點滴滴。",
+        "這次第，怎一個愁字了得！"
+      ]
+    },
+    {
+      "id": "huxinting",
+      "title": "湖心亭看雪",
+      "author": "張岱",
+      "year": 1644,
+      "kind": "明文",
+      "eco": "荒原寒雪 → 靜水茶煙",
+      "lang": "zh-Hant",
+      "lines": [
+        "崇禎五年十二月，余住西湖。",
+        {
+          "scene": "snow",
+          "slot": 1
+        },
+        "大雪三日，湖中人鳥聲俱絕。",
+        {
+          "scene": "boat",
+          "slot": 5
+        },
+        "是日更定矣，余拏一小舟，",
+        {
+          "scene": null
+        },
+        "擁毳衣爐火，獨往湖心亭看雪。",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": "mountain",
+          "slot": 3
+        },
+        "霧凇沆碭，天與雲與山與水，上下一白。",
+        {
+          "scene": null
+        },
+        "湖上影子，惟長堤一痕、湖心亭一點、",
+        "與余舟一芥、舟中人兩三粒而已。",
+        {
+          "rest": 560
+        },
+        "",
+        "到亭上，有兩人鋪氈對坐，",
+        {
+          "scene": "sun",
+          "slot": 0
+        },
+        "一童子燒酒爐正沸。",
+        {
+          "scene": null
+        },
+        "見余大喜曰：「湖中焉得更有此人！」",
+        {
+          "scene": "wave",
+          "slot": 2
+        },
+        "拉余同飲。余強飲三大白而別。",
+        {
+          "scene": null
+        },
+        "問其姓氏，是金陵人，客此。",
+        "及下船，舟子喃喃曰：",
+        "「莫說相公痴，更有痴似相公者。」"
+      ]
+    },
+    {
       "id": "daffodils",
       "title": "I Wandered Lonely as a Cloud",
       "author": "William Wordsworth",
       "year": 1815,
       "kind": "英詩",
+      "eco": "星夜幻夢 → 晨曦春園",
       "lang": "en",
       "lines": [
         {
@@ -245,6 +428,244 @@
         },
         "And then my heart with pleasure fills,",
         "And dances with the daffodils."
+      ]
+    },
+    {
+      "id": "sonnet18",
+      "title": "Sonnet 18",
+      "author": "William Shakespeare",
+      "year": 1609,
+      "kind": "十四行詩",
+      "eco": "晨曦春園 · 歲月溫存",
+      "lang": "en",
+      "lines": [
+        {
+          "scene": "sun",
+          "slot": 0
+        },
+        "Shall I compare thee to a summer's day?",
+        {
+          "scene": null
+        },
+        "Thou art more lovely and more temperate:",
+        "Rough winds do shake the darling buds of May,",
+        {
+          "scene": "hourglass",
+          "slot": 5
+        },
+        "And summer's lease hath all too short a date;",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": null
+        },
+        "Sometime too hot the eye of heaven shines,",
+        "And often is his gold complexion dimmed;",
+        "And every fair from fair sometime declines,",
+        "By chance, or nature's changing course, untrimmed;",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": "heart",
+          "slot": 1
+        },
+        "But thy eternal summer shall not fade,",
+        {
+          "scene": null
+        },
+        "Nor lose possession of that fair thou ow'st,",
+        "Nor shall death brag thou wand'rest in his shade,",
+        {
+          "scene": "house",
+          "slot": 3
+        },
+        "When in eternal lines to time thou grow'st:",
+        {
+          "scene": null
+        },
+        "So long as men can breathe or eyes can see,",
+        "So long lives this, and this gives life to thee."
+      ]
+    },
+    {
+      "id": "hope",
+      "title": "\"Hope\" is the thing with feathers",
+      "author": "Emily Dickinson",
+      "year": 1891,
+      "kind": "美詩",
+      "eco": "熾焰盛夏 · 心火燦爛",
+      "lang": "en",
+      "lines": [
+        {
+          "scene": "bird",
+          "slot": 3
+        },
+        "\"Hope\" is the thing with feathers -",
+        {
+          "scene": null
+        },
+        "That perches in the soul -",
+        "And sings the tune without the words -",
+        "And never stops - at all -",
+        {
+          "rest": 300
+        },
+        "",
+        {
+          "scene": "mountain",
+          "slot": 1
+        },
+        "And sweetest - in the Gale - is heard -",
+        {
+          "scene": null
+        },
+        "And sore must be the storm -",
+        "That could abash the little Bird",
+        {
+          "scene": "sun",
+          "slot": 0
+        },
+        "That kept so many warm -",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": null
+        },
+        "I've heard it in the chillest land -",
+        {
+          "scene": "wave",
+          "slot": 2
+        },
+        "And on the strangest Sea -",
+        {
+          "scene": null
+        },
+        "Yet - never - in Extremity,",
+        "It asked a crumb - of me."
+      ]
+    },
+    {
+      "id": "ozymandias",
+      "title": "Ozymandias",
+      "author": "Percy Bysshe Shelley",
+      "year": 1818,
+      "kind": "十四行詩",
+      "eco": "秋霜落木 · 荒漠殘碑",
+      "lang": "en",
+      "lines": [
+        "I met a traveller from an antique land,",
+        {
+          "scene": "mountain",
+          "slot": 1
+        },
+        "Who said—“Two vast and trunkless legs of stone",
+        "Stand in the desert. . . . Near them, on the sand,",
+        {
+          "scene": null
+        },
+        "Half sunk a shattered visage lies, whose frown,",
+        "And wrinkled lip, and sneer of cold command,",
+        {
+          "rest": 300
+        },
+        "",
+        "Tell that its sculptor well those passions read",
+        "Which yet survive, stamped on these lifeless things,",
+        "The hand that mocked them, and the heart that fed;",
+        {
+          "scene": "hourglass",
+          "slot": 5
+        },
+        "And on the pedestal, these words appear:",
+        {
+          "scene": null
+        },
+        "My name is Ozymandias, King of Kings;",
+        "Look on my Works, ye Mighty, and despair!",
+        {
+          "rest": 560
+        },
+        "",
+        {
+          "scene": "leaf",
+          "slot": 3
+        },
+        "Nothing beside remains. Round the decay",
+        {
+          "scene": null
+        },
+        "Of that colossal Wreck, boundless and bare",
+        "The lone and level sands stretch far away.”"
+      ]
+    },
+    {
+      "id": "invictus",
+      "title": "Invictus",
+      "author": "William Ernest Henley",
+      "year": 1888,
+      "kind": "英詩",
+      "eco": "狂風驟雨 → 暗荊不屈",
+      "lang": "en",
+      "lines": [
+        {
+          "scene": "moon",
+          "slot": 0
+        },
+        "Out of the night that covers me,",
+        {
+          "scene": null
+        },
+        "Black as the pit from pole to pole,",
+        "I thank whatever gods may be",
+        "For my unconquerable soul.",
+        {
+          "rest": 300
+        },
+        "",
+        "In the fell clutch of circumstance",
+        "I have not winced nor cried aloud.",
+        "Under the bludgeonings of chance",
+        "My head is bloody, but unbowed.",
+        "",
+        {
+          "scene": "rain",
+          "slot": 4
+        },
+        "Beyond this place of wrath and tears",
+        {
+          "scene": null
+        },
+        "Looms but the Horror of the shade,",
+        {
+          "scene": "hourglass",
+          "slot": 5
+        },
+        "And yet the menace of the years",
+        {
+          "scene": null
+        },
+        "Finds and shall find me unafraid.",
+        {
+          "rest": 560
+        },
+        "",
+        "It matters not how strait the gate,",
+        {
+          "scene": "house",
+          "slot": 2
+        },
+        "How charged with punishments the scroll,",
+        {
+          "scene": null
+        },
+        "I am the master of my fate,",
+        "I am the captain of my soul."
       ]
     }
   ];

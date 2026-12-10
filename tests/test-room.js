@@ -1440,6 +1440,27 @@ function testSoloDrying() {
   denied.dispatch('pagehide');
   assert.equal(state(denied).fed, 1);
   assert.equal(denied.k.saved(), null);
+
+  // Seamless runtime toggle between 一般 (1×) and 快速 (24×) drying pace without jumping dryness.
+  const paced = client(false, false, {deny:true});
+  paced.k.pause(true);
+  paced.k.reset(77);
+  assert.equal(state(paced).dryRate, 1);
+  assert.equal(paced.element('pace').textContent, '速度：一般');
+  assert.equal(paced.element('pace').getAttribute('aria-pressed'), 'false');
+  paced.element('pace').onclick();
+  assert.equal(state(paced).dryRate, 24);
+  assert.equal(paced.element('pace').textContent, '速度：快速');
+  assert.equal(paced.element('pace').getAttribute('aria-pressed'), 'true');
+  paced.k.advance(11.25);
+  const midDry = state(paced).dry;
+  assert(midDry > .45 && midDry < .55, 'fast pace reaches ~50% dryness in ~11.25s');
+  paced.element('pace').onclick();
+  assert.equal(state(paced).dryRate, 1);
+  assert.equal(paced.element('pace').textContent, '速度：一般');
+  assert(Math.abs(state(paced).dry - midDry) < 1e-6, 'toggling pace preserves current dryness with zero jump');
+  paced.k.advance(10);
+  assert(state(paced).dry - midDry < .05, 'normal pace slows drying back to the 8-minute curve');
 }
 
 function testRecitals() {
@@ -1447,7 +1468,7 @@ function testRecitals() {
   assert(html.includes(source), 'the installed page embeds the exact supplied recital source');
   const pieces = vm.runInNewContext(source + '\nRECITALS');
   for (const piece of pieces) {
-    const fast = piece.id === 'daffodils';
+    const fast = ['daffodils', 'dingfengbo', 'invictus'].includes(piece.id);
     const c = client(false, fast, {benchmark:true}), {k, element} = c;
     const finished = [], strokes = [], objects=new Set();
     let bouquetStrokes=0;
@@ -1529,8 +1550,18 @@ function testRecitals() {
   element('demo').onclick();
   const choices = element('recitalChoices').children;
   assert.deepEqual(Array.from(choices, b => b.textContent), [
-    '〈匆匆〉 朱自清 · 散文', '〈再別康橋〉 徐志摩 · 新詩', 'I Wandered Lonely as a Cloud · William Wordsworth · 英詩'
+    '〈匆匆〉 朱自清 · 散文',
+    '〈再別康橋〉 徐志摩 · 新詩',
+    '〈定風波〉 蘇軾 · 宋詞',
+    '〈聲聲慢〉 李清照 · 宋詞',
+    '〈湖心亭看雪〉 張岱 · 明文',
+    'I Wandered Lonely as a Cloud · William Wordsworth · 英詩',
+    'Sonnet 18 · William Shakespeare · 十四行詩',
+    '"Hope" is the thing with feathers · Emily Dickinson · 美詩',
+    'Ozymandias · Percy Bysshe Shelley · 十四行詩',
+    'Invictus · William Ernest Henley · 英詩'
   ]);
+  assert(choices.every(b => b.getAttribute('data-eco')?.length >= 4), 'every recital carries its ecological subtitle');
   choices[0].onclick();
   assert(!element('panel').open);
   element('view').getBoundingClientRect = () => ({left:10, top:20});

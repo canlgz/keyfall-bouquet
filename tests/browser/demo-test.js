@@ -26,7 +26,7 @@ const ok = (cond, label, extra = '') => { console.log((cond ? 'PASS ' : 'FAIL ')
   await P.click('#demo'); await sleep(350);
   const choices = await P.$$eval('#recitalChoices button', (bs) => bs.map((x) => x.textContent.trim()));
   console.log('choices:', JSON.stringify(choices));
-  ok(choices.length === 3, 'chooser lists three pieces');
+  ok(choices.length === RECITALS.length, 'chooser lists all pieces');
   await P.screenshot({ path: __dirname + '/shots/demo-chooser.png' });
   await P.click('#recitalChoices button >> nth=0'); await sleep(500);
   let s = await st(P), u = await sub(P);
