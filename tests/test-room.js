@@ -1173,6 +1173,163 @@ function testArticle() {
   console.log('Passed article reading: sentences, rhythm kinds, the limit, playback, growth and withering, look-back to the bouquet of each sentence, the full bloom once the last characters land, and nothing kept.');
 }
 
+
+// ---- 模型判讀 ----
+// The model is stood in for by a function the page calls instead of the network.
+const judgeWord = (t, f, v, a, c = '無') => ({t, f, v, a, c});
+const judgePart = (f, v, a, c, ...words) => ({words, f, v, a, c});
+const judgeReply = (...parts) => ({parts, whole: {f: parts.at(-1).f, v: parts.at(-1).v, a: parts.at(-1).a, c: parts.at(-1).c}, echo: ''});
+async function testJudge() {
+  const {k, element} = client(false, true, {benchmark: true});
+  const J = () => k.judge.state(), text = id => element(id).textContent;
+  k.reset(5);
+  // 1. the lexicon is the default, and a model without a key changes nothing
+  assert.equal(J().on, false, 'the lexicon reads unless the model is asked for');
+  k.feed('happy ');
+  k.advance(.2);
+  assert.equal(state({k}).flowers.filter(f => f.sem.n).length, 1, 'the lexicon reads a word the moment it is finished');
+  assert.equal(k.judge.mode('llm'), true);
+  assert.equal(J().can, false, 'no key and no stand-in');
+  k.feed('sad ');
+  k.advance(.2);
+  assert(state({k}).tags.some(t => t.word === 'sad'), 'without a key the lexicon goes on reading at once');
+  assert.equal(J().calls, 0);
+  // 2. with the model: nothing is read until the fragment has gone out and come back
+  const asked = [];
+  let answer = req => judgeReply(...req.parts.map(() => judgePart('無', 0, 0, '無')));
+  k.judge.oracle(req => { asked.push(req); return answer(req); });
+  k.reset(5);
+  assert.equal(J().can, true);
+  answer = () => new Promise(() => {});
+  k.feed('比心還醜惡的，');
+  k.advance(.3);
+  assert.equal(asked.length, 0, 'a short clause waits for the rest of its sentence');
+  k.feed('是你的花心。');
+  assert.equal(asked.length, 1, 'a full stop sends the fragment');
+  assert.deepEqual([...asked[0].parts], ['比心還醜惡的，是你的花心。']);
+  k.advance(.5);
+  assert.equal(state({k}).flowers.filter(f => f.sem.n).length, 0, 'what the lexicon would have read is held back');
+  assert.equal(J().pending, 1);
+  assert.equal(J().line.state, 'pending');
+  assert.equal(J().line.shown, true);
+  assert.equal(text('readMark'), '模型判讀中');
+  // 3. the answer: the model's words go to the flowers, its reading of the sentence moves the ecology
+  k.reset(5);
+  answer = req => judgeReply(judgePart('怒', -2, 2, '草木', judgeWord('醜惡', '怒', -2, 2), judgeWord('花心', '怒', -2, 1, '草木')));
+  const before = k.prose('比心還醜惡的，是你的花心。');
+  k.feed('比心還醜惡的，是你的花心。');
+  k.advance(1.6);
+  let s = state({k});
+  assert.equal(J().pending, 0);
+  assert(s.tags.some(t => t.word === '花心'), 'a word of the model\'s hangs on its flower: ' + s.tags.map(t => t.word));
+  assert.deepEqual(J().words.sort(), ['花心*', '醜惡*'], 'the model\'s own words are what the flowers read');
+  const readers = s.flowers.filter(f => f.sem.n);
+  assert(readers.length >= 1 && readers.every(f => f.sem.v === -2 && f.feeling === 7), 'cold, angry flowers');
+  assert(s.ecology.v <= -1.9 && s.ecology.a >= 1.5, 'the sentence itself is read: ' + s.ecology.v + ' ' + s.ecology.a);
+  assert(before.v > s.ecology.v + 1, 'the lexicon alone took 花 and 心 for warmer than the sentence: ' + before.v);
+  assert.equal(J().line.state, 'model');
+  assert.match(text('readMark'), /^怒 · 冷暖 −2 · 張力 2 ｜ 辭典 /);
+  assert.equal(s.mood.v < 0, true);
+  k.card(s.flowers.findIndex(f => f.sem.n));
+  assert.match(element('cardWords').children.map(n => n.textContent).join(' '), /·怒/, 'the card names the feeling the model gave each word');
+  assert.equal(element('cardJudge').hidden, false);
+  // 4. the same key and context are not asked twice
+  const calls = asked.length;
+  k.reset(5);
+  k.feed('比心還醜惡的，是你的花心。');
+  k.advance(.5);
+  assert.equal(asked.length, calls, 'a fragment already read is taken from memory');
+  assert(state({k}).flowers.some(f => f.sem.n), 'and applied all the same');
+  // 5. no answer: the lexicon reads the fragment after all, exactly as it would have
+  const lexicon = client(false, true, {benchmark: true});
+  lexicon.k.reset(5);
+  lexicon.k.feed('i love the warm morning. ');
+  lexicon.k.advance(1.2);
+  k.reset(5);
+  answer = () => { throw Error('逾時'); };
+  k.feed('i love the warm morning. ');
+  k.advance(1.2);
+  s = state({k});
+  const want = state(lexicon);
+  assert.deepEqual(s.flowers.map(f => f.sem), want.flowers.map(f => f.sem), 'the held-back words are played as the lexicon read them');
+  assert.deepEqual([s.ecology.v, s.ecology.a, s.ecology.label], [want.ecology.v, want.ecology.a, want.ecology.label]);
+  assert.equal(J().line.state, 'lexicon');
+  assert.match(text('readMark'), /^辭典代讀 · 逾時/);
+  assert.equal(J().failed >= 1, true);
+  // 6. a stop of a second and a half sends what there is; fragments are applied in the order they were written
+  k.reset(5);
+  const waiting = [];
+  answer = req => new Promise(resolve => waiting.push({req, resolve}));
+  k.feed('i hate this');
+  k.advance(1);
+  assert.equal(waiting.length, 0);
+  k.advance(.8);
+  assert.equal(waiting.length, 1, 'the pause sends the fragment');
+  assert.deepEqual([...waiting[0].req.parts], ['i hate this']);
+  k.feed(' but i love you.');
+  assert.equal(waiting.length, 2);
+  assert.match(waiting[1].req.context, /i hate this/, 'what was written before goes along as background');
+  waiting[1].resolve(judgeReply(judgePart('愛', 2, 1, '身體', judgeWord('love you', '愛', 2, 1, '身體'))));
+  await sleep(5);
+  k.advance(.3);
+  assert.equal(state({k}).flowers.filter(f => f.sem.n).length, 0, 'the later fragment waits for the earlier one');
+  waiting[0].resolve(judgeReply(judgePart('怒', -2, 2, '無', judgeWord('hate', '怒', -2, 2))));
+  await sleep(5);
+  k.advance(.3);
+  s = state({k});
+  assert.deepEqual(J().words, ['hate*', 'love you*'], 'in the order they were written');
+  assert(s.mood.v === 0 && s.mood.swing > .3, 'cold first, then warm: ' + JSON.stringify(s.mood));
+  // 7. a reset drops what is still out; a room never uses the model
+  k.feed('more words here.');
+  assert.equal(J().pending, 1);
+  k.reset(5);
+  assert.equal(J().queued, 0);
+  waiting.at(-1).resolve(judgeReply(judgePart('喜', 2, 2, '無', judgeWord('words', '喜', 2, 2))));
+  await sleep(5);
+  k.advance(.3);
+  assert.equal(state({k}).flowers.filter(f => f.sem.n).length, 0, 'an answer to a bouquet that is gone is dropped');
+  // 8. an article: read a paragraph at a time before it is written, then played sentence by sentence
+  const ZH = '真是謝謝你的好心。\n你把我的心血全毀了。\n\n後來我想通了，沒關係。';
+  const lexRead = k.analyze(ZH);
+  asked.length = 0;
+  answer = req => {
+    const table = {'真是謝謝你的好心。': judgePart('怒', -1, 1, '無', judgeWord('謝謝你的好心', '怒', -1, 1)),
+      '你把我的心血全毀了。': judgePart('怒', -2, 2, '失去', judgeWord('心血', '哀', -1, 1, '身體'), judgeWord('全毀了', '怒', -2, 2, '失去')),
+      '後來我想通了，沒關係。': judgePart('靜', 1, 0, '時間', judgeWord('想通了', '靜', 1, 0), judgeWord('沒關係', '靜', 1, 0))};
+    const parts = req.parts.map(t => table[t]);
+    return {parts, whole: req.parts.length === 2 ? {f: '怒', v: -2, a: 2, c: '失去'} : {f: '靜', v: 1, a: 0, c: '時間'}, echo: req.parts.length === 2 ? '火還沒熄' : '風停了'};
+  };
+  assert.equal(await k.judge.article(ZH, true), true);
+  assert.equal(asked.length, 2, 'one request a paragraph');
+  assert.deepEqual(asked.map(r => r.parts.length), [2, 1]);
+  s = state({k});
+  assert.equal(s.article.n, 3);
+  assert.equal(J().scripted, true);
+  const judged = k.judge.read();
+  assert.deepEqual(judged.map(x => x.by), ['model', 'model', 'model']);
+  assert(judged[0].feel < 0 && lexRead.sentences[0].feel > 0, 'the model hears the irony the lexicon cannot: ' + judged[0].feel + ' ' + lexRead.sentences[0].feel);
+  assert(judged[1].feel < judged[0].feel && judged[2].feel > judged[1].feel, 'down, then back: ' + judged.map(x => x.feel));
+  assert.equal(judged[1].closes, true);
+  for (let i = 0; i < 200 && !state({k}).article.done; i++) k.advance(.5);
+  k.advance(4);
+  s = state({k});
+  assert.equal(s.article.done, true);
+  const cards = J().words;
+  assert(cards.includes('全毀了*') && cards.includes('沒關係*'), 'the model\'s words were given to the flowers as they were written: ' + cards);
+  assert.equal(asked.length, 2, 'playing the article asks nothing more');
+  // 9. nothing written is kept; the key lives only in its own entry
+  k.judge.key('sk-test-1234');
+  assert.equal(disk.get('keyfall.llmKey'), 'sk-test-1234');
+  assert.equal(disk.get('keyfall.judge'), 'llm');
+  for (const [key, value] of disk) if (key !== 'keyfall.llmKey') assert(!/醜惡|花心|hate|心血/.test(String(value)), 'no written text in ' + key);
+  k.judge.key('');
+  assert.equal(disk.has('keyfall.llmKey'), false);
+  k.judge.mode('lexicon');
+  k.judge.oracle(null);
+  assert.equal(disk.get('keyfall.judge'), 'lexicon');
+  disk.delete('keyfall.judge');
+  console.log('Passed model reading: held-back words, the answer in order, the lexicon standing in, pauses, memory, resets, articles by paragraph, and nothing kept.');
+}
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
   assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
@@ -2660,6 +2817,7 @@ async function main() {
   await testFeelingRoom();
   testRhythm();
   testArticle();
+  await testJudge();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -2684,7 +2842,11 @@ const benchmarks = {
   desktopReadings: () => timeFlowerReadings(1400,800,1),
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
-if (process.argv[2] === '--bench-case') {
+if (process.argv[2] === '--only') {
+  const only = {judge: testJudge};
+  assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
+  Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
+} else if (process.argv[2] === '--bench-case') {
   assert(Object.hasOwn(benchmarks,process.argv[3]), 'unknown frame workload');
   benchmarks[process.argv[3]]();
 } else main().catch((err) => {

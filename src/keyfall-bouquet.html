@@ -57,7 +57,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #more{display:none}
 #secondary{display:contents}
 @media(min-width:621px){
-  #demo{order:1}#scenery{order:2}#meaning{order:3}.sep{order:4}
+  #demo{order:1}#scenery{order:2}#meaning{order:3}#judge{order:3}.sep{order:4}
   #pace{order:5}#sound{order:6}#keyboard{order:7}#export{order:8}#reset{order:9}#leave{order:10}
 }
 #plotPalette,#focusChip{position:absolute;z-index:2;background:#141019f5;border:1px solid #514458;border-radius:5px;font-size:12px}
@@ -179,6 +179,23 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 #netStatus{position:absolute;bottom:calc(38px + env(safe-area-inset-bottom,0px));right:16px;z-index:5;font-size:11px;color:#bcb0c6;pointer-events:none}
 #blend{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media(max-width:620px){.seat-grid{grid-template-columns:1fr}.seat-grid button{padding:5px 10px;text-align:left}}
+#readLine{position:absolute;left:0;right:0;bottom:58px;z-index:1;text-align:center;font-size:12px;line-height:1.5;letter-spacing:.06em;pointer-events:none;
+  opacity:0;transition:opacity .6s;padding-inline:16px;text-shadow:0 1px 3px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)}
+#readLine.on{opacity:1}
+#readText{color:#d9cfe2}
+#readMark{display:block;font-size:11px;color:var(--dim)}
+#readLine.pending #readText{color:#8f84a0;animation:breathe 1.8s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#readLine{transition:none}#readLine.pending #readText{animation:none}}
+#judge[aria-pressed="true"]{border-color:#6e8fa5;color:#d9eef6;background:#101a20}
+#judgeBox .choice{margin:8px 0}
+#judgeBox [role=radio][aria-checked=true]{border-color:var(--accent);color:var(--accent);background:#1a1120}
+#judgeBox label{font-size:12px;color:#c3b9cc}
+#keyRow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#llmKey{flex:1;min-width:12em;background:#0d0a13;color:var(--fg);border:1px solid var(--line);border-radius:2px;padding:8px;font:inherit;font-size:13px}
+.scale i.lex{box-shadow:0 -4px 0 -1px #8fc3e6}
+#cardJudge{margin-top:7px;font-size:11px;color:#b2a5bc}
+#cardJudge i{display:inline-block;width:.9em;height:5px;margin:0 .35em 1px .2em;border-radius:1px;vertical-align:middle}
 </style>
 
 <div id="stage">
@@ -207,7 +224,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <button id="demo">示範</button><button id="sound" aria-pressed="true">聲音開</button><button id="keyboard">鍵盤</button>
       <button id="more" aria-label="更多操作" aria-controls="secondary" aria-expanded="false">⋯</button>
       <div id="secondary">
-        <button id="scenery" aria-controls="plotPalette">造景</button><button id="meaning">花語</button>
+        <button id="scenery" aria-controls="plotPalette">造景</button><button id="meaning">花語</button><button id="judge" aria-pressed="false">判讀：辭典</button>
         <i class="sep" aria-hidden="true"></i>
         <button id="pace" aria-pressed="false">速度：一般</button><button id="export">存圖</button><button id="reset">重新播種</button><button id="leave" hidden>離席</button>
       </div>
@@ -219,6 +236,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   <div id="ime" aria-hidden="true"><small id="imeNote"></small><span id="imeText"></span></div>
   <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small id="privacy">打下去的字不會被留下，只會變成花。</small></div>
   <div id="toast" role="status"></div>
+  <div id="readLine" aria-hidden="true"><span id="readText"></span><span id="readMark"></span></div>
   <aside id="flowerCard" hidden aria-labelledby="cardTitle">
     <h2 id="cardTitle">這朵花讀到的字</h2>
     <div id="cardWords"></div>
@@ -226,9 +244,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div class="reading">張力<small>平靜</small><span class="scale" id="tension"></span><small>激烈</small></div>
     <div id="cardImages">意象 <span id="cardChips"></span></div>
     <div id="cardSpecies">花種 <span id="cardKind"></span></div>
+    <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span class="ver" id="sVersion">v1.27 · 2026-12-10</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v1.27 · 2026-12-10</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -262,6 +281,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
       <p class="buildMeta">版本 <b id="legendVer">v1.27 · 2026-12-10</b></p>
+    </section>
+    <section id="judgeBox" hidden>
+      <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
+      <div class="choice" role="radiogroup" aria-label="判讀方式"><button id="judgeLexicon" role="radio" aria-checked="true">辭典 · 字不離開這一頁</button><button id="judgeModel" role="radio" aria-checked="false">模型 · 句子送往 OpenAI</button></div>
+      <p><b>辭典</b>用內建的詞表與規則，一個詞一個詞地讀，不連網。<b>模型</b>在你寫完一句、打了夠長的逗號或停筆約一秒半時，把那個片段連同前一兩句送給 OpenAI 的 gpt-6-luna，由它讀出句子裡帶情感的詞、每個詞在這句話裡的冷暖與張力、屬於哪一類情感，以及整句真正的心意；否定、反諷、轉折與意在言外都由它判斷。詞決定花的種類與顏色，整句的讀數推動生態遷移。等待的一兩秒，畫面下方那一行字會淡淡地呼吸；模型沒有回應時，那個片段改由辭典代讀。</p>
+      <label for="llmKey">OpenAI API 金鑰</label>
+      <div id="keyRow"><input id="llmKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><button id="llmSave">存在這個瀏覽器</button><button id="llmTry">測試</button><button id="llmForget">清除</button></div>
+      <p id="llmStatus" role="status"></p>
+      <p>金鑰只存在這個瀏覽器，請求由你的瀏覽器直接送到 api.openai.com，不經過別的伺服器。這一頁不保存你寫的字；請求帶著不儲存回應的設定，OpenAI 怎麼處理 API 資料則依它自己的政策。一個片段大約 0.0002 美元，一篇 1,500 字的文章不到 0.001 美元。沒有金鑰時，示範裡的文學作品仍會用事先請模型讀好的讀數，其餘由辭典代讀。一起澆花的房間一律用辭典。</p>
     </section>
     <div id="exports" hidden>
       <div class="choice"><button id="png">下載圖片</button></div>
@@ -2656,7 +2684,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (last && kind !== 'linger' && usual >= 10 && beats <= usual * .5) kind = 'close';
     return {kind, beats, head: heads[0] || '', clauses: sizes.length};
   }
-  function analyzeArticle(source) {
+  function articleTexts(source) {
     const all = articleSentences(String(source || '').replace(/\r\n?/g, '\n')), texts = [];
     let used = 0, truncated = false;
     for (const sentence of all) {
@@ -2669,6 +2697,25 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       texts.push(sentence);
       used += n;
     }
+    return {texts, truncated};
+  }
+  // Which paragraph each sentence stands in: blank lines part them; where a text has none,
+  // every line of prose is one. Verse and unbroken text fall back to runs of six sentences.
+  function articleParagraphs(source, texts) {
+    const text = String(source || '').replace(/\r\n?/g, '\n').trim();
+    let blocks = text.split(/\n\s*\n/);
+    if (blocks.length === 1) {
+      const rows = text.split('\n').filter(row => row.trim());
+      if (rows.length > 1 && rows.reduce((n, row) => n + articleChars(row).length, 0) / rows.length >= 24) blocks = rows;
+    }
+    const para = [];
+    blocks.forEach((block, b) => { for (const sentence of articleSentences(block)) para.push(b); });
+    let same = blocks.length > 1 && para.length >= texts.length;
+    if (same) { const flat = blocks.flatMap(block => articleSentences(block)); same = texts.every((t, i) => flat[i] === t); }
+    return same ? para.slice(0, texts.length) : texts.map((_, i) => Math.floor(i / 6));
+  }
+  function analyzeArticle(source, judged = null) {
+    const {texts, truncated} = articleTexts(source);
     const joined = texts.join('');
     const lang = (joined.match(/\p{Script=Han}/gu) || []).length * 3 >= (joined.match(/[A-Za-z]/g) || []).length ? 'zh-Hant' : 'en';
     const max = lang === 'en' ? 50 : 42;
@@ -2699,7 +2746,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     let before = 0, rhythm = null, beatSum = 0;
     texts.forEach((text, index) => {
       now = {v: 0, a: 0, w: 0, n: 0, words: 0, cats: Array(8).fill(0), prosody: 0};
-      const rows = articleLines(text, max);
+      const rows = articleLines(text, max), thornsBefore = thorns, j = judged && judged[index];
       let chars = 0;
       rows.forEach((row, i) => {
         lineStart.push(chars);
@@ -2708,6 +2755,18 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       });
       readerBoundary(r, '\n', emit); readerStroke(r, '\n', {c: '\n'}, emit);
       if (index + 1 === texts.length) finishReader(r, emit);
+      if (j) {
+        // The model has read this sentence: its reading of the whole stands for the sentence,
+        // and its words, not the lexicon's, weigh on the bramble.
+        const reading = j.part.reading;
+        Object.assign(now, {v: 0, a: 0, w: 0, n: 0, cats: Array(8).fill(0), prosody: 0});
+        thorns = thornsBefore;
+        for (const w of j.part.words) { thorns = brambleStep(thorns, w.reading); if (w.reading.c) now.cats[w.reading.c] += .6; }
+        if (reading) {
+          now.v = reading.v; now.a = reading.a; now.w = 1; now.n = Math.max(1, j.part.words.length);
+          if (reading.c) now.cats[reading.c] += 1;
+        }
+      }
       rhythm = articleRhythm(text, rhythm, index ? beatSum / index : 0, index > 1 && index + 1 === texts.length);
       beatSum += rhythm.beats;
       const move = ARTICLE_RHYTHM[rhythm.kind];
@@ -2721,8 +2780,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       blank = now.n ? 0 : blank + 1;
       const near = win.w > .02, far = total.w > 0;
       // A sentence with nothing to read lets the feeling before it fade rather than hold.
-      const meanV = (near ? .8 * win.v / win.w + .2 * total.v / total.w : far ? total.v / total.w : 0) * .85 ** blank;
-      const meanA = clamp((near ? .8 * win.a / win.w + .2 * total.a / total.w : far ? total.a / total.w : 0) + now.prosody + move.tension, 0, 2);
+      let meanV = (near ? .8 * win.v / win.w + .2 * total.v / total.w : far ? total.v / total.w : 0) * .85 ** blank;
+      let meanA = clamp((near ? .8 * win.a / win.w + .2 * total.a / total.w : far ? total.a / total.w : 0) + now.prosody + move.tension, 0, 2);
+      if (j && j.whole) {
+        // The paragraph closes here: what it comes to as a whole gives the table one more push.
+        meanV = .6 * meanV + .4 * j.whole.v;
+        meanA = clamp(.6 * meanA + .4 * j.whole.a, 0, 2);
+        win = {...win, v: .6 * win.v + .4 * j.whole.v * win.w, a: .6 * win.a + .4 * j.whole.a * win.w};
+        if (j.whole.c) win.cats[j.whole.c] += 1;
+      }
       const own = now.w ? now.v / now.w : 0;
       const turn = now.n && hadRead >= 2 && before * own < 0 ? (own - before) / 4 * Math.min(1, Math.abs(before), Math.abs(own)) : 0;
       const eco = buildEcoRecord(meanV, meanA, turn, thorns, words, scored, scored, win.cats, wild.weeds, wild.heat);
@@ -2736,7 +2802,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         eco.depth = Math.max(eco.depth, Math.round(sure * 200) / 200);
       }
       sentences.push({text, chars, kind: rhythm.kind, name: move.name, pace: move.pace, after: move.after,
-        feel: milli(clamp(meanV / 1.5, -1, 1)), tension: milli(meanA / 2), read: now.n, eco});
+        feel: milli(clamp(meanV / 1.5, -1, 1)), tension: milli(meanA / 2), read: now.n, eco,
+        by: j ? 'model' : 'lexicon', type: j ? j.part.reading?.f || 0 : 0, closes: !!(j && j.whole)});
       before = meanV;
     });
     // The path through the piece: where it starts, its lowest and highest points, where it ends.
@@ -2747,7 +2814,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const path = stops.map(x => x.eco.label).filter((label, i, list) => label !== list[i - 1]).join(' → ');
     let swing = 0;
     for (let i = 1; i < sentences.length; i++) swing += Math.abs(sentences[i].feel - sentences[i - 1].feel);
-    return {sentences, lines, lineOf, joins, lineStart, lang, truncated, path,
+    return {sentences, lines, lineOf, joins, lineStart, lang, truncated, path, judged: sentences.filter(x => x.by === 'model').length,
       swing: milli(sentences.length > 1 ? swing / (sentences.length - 1) : 0),
       peak: sentences.reduce((most, x) => Math.max(most, Math.abs(x.feel)), 0)};
   }
@@ -2860,6 +2927,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     pauseMs = 700;
     resetRun();
     lastWordToast = -Infinity;
+    llmSettle(false);
   }
   function retireTag(t, released = false) {
     if (!t.alpha) clearTag(t);
@@ -3116,10 +3184,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       }
     }
   }
-  function feedSolo(word,base,reading,flower,source) {
+  function feedSolo(word,base,reading,flower,source,keyed=true) {
     if (mode!=='solo' || recital) return;
     irrigateSolo(reading, flower, source);
-    let fed=feedObject(plots,word,base,reading,simTime);
+    // A word the model has judged was already written into its object when it was typed.
+    let fed=keyed ? feedObject(plots,word,base,reading,simTime) : null;
     if (!fed && reading && proseState.scored>=4 && proseState.bases.length>=4) {
       const eco=ecologySummary();
       fed=feedObject(plots,word,base,reading,simTime,undefined,eco.companion) ||
@@ -4752,9 +4821,47 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     el('arcWrap').hidden = true;
     el('arcNote').textContent = '';
   }
-  function startArticle(text, quick = false) {
+  // The model reads an article a paragraph at a time, before any of it is written out.
+  let articleAsk = 0;
+  function startArticleJudged(text, quick = false, note = () => {}) {
+    if (mode !== 'solo') return Promise.resolve(false);
+    const {texts} = articleTexts(text);
+    if (!texts.length) return Promise.resolve(false);
+    const para = articleParagraphs(text, texts), batches = [], judged = Array(texts.length).fill(null), token = ++articleAsk;
+    for (let i = 0; i < texts.length; i++) {
+      const last = batches.at(-1);
+      if (last && para[last.from] === para[i] && i - last.from < 8) last.to = i + 1; else batches.push({from: i, to: i + 1});
+    }
+    let done = 0, failed = 0, next = 0, error = '';
+    note(0, batches.length);
+    return new Promise(resolve => {
+      const finish = () => {
+        if (token !== articleAsk) return resolve(false);
+        if (failed) toast(failed === batches.length ? '模型沒有回應（' + error + '），這篇由辭典代讀' : '有 ' + failed + ' 段模型沒有回應，那幾段由辭典代讀');
+        resolve(startArticle(text, quick, judged));
+      };
+      const run = () => {
+        if (token !== articleAsk) return resolve(false);
+        if (next === batches.length) { if (done === batches.length) finish(); return; }
+        const batch = batches[next++], parts = texts.slice(batch.from, batch.to);
+        llmAsk({context: texts.slice(Math.max(0, batch.from - 3), batch.from).join('').slice(-160), state: '', parts}, LLM_WAIT + 2500 * parts.length, (result, problem) => {
+          const got = Array.isArray(result?.parts) && result.parts.length >= parts.length;
+          if (got) {
+            parts.forEach((_, i) => { judged[batch.from + i] = {part: llmPart(result.parts[i]), whole: null, echo: ''}; });
+            // The last sentence of a paragraph carries the paragraph's reading and the bouquet's line about it.
+            if (batch.to === texts.length || para[batch.to] !== para[batch.from]) Object.assign(judged[batch.to - 1], {whole: llmOne(result.whole), echo: String(result.echo || '')});
+          } else { failed++; error = problem || '回應不完整'; llm.failed++; llm.error = error; }
+          done++;
+          note(done, batches.length);
+          run();
+        });
+      };
+      for (let k = 0; k < 4; k++) run();
+    });
+  }
+  function startArticle(text, quick = false, judged = null) {
     if (mode !== 'solo') return false;
-    const read = analyzeArticle(text);
+    const read = analyzeArticle(text, judged);
     if (!read.sentences.length) return false;
     const count = read.sentences.length;
     beginRecital({id: 'article', title: '你的文章', author: count + ' 句', lang: read.lang, kind: '文章', article: true, lines: read.lines});
@@ -4765,6 +4872,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     recital.wait = quick ? .8 : 1.6;
     article = {...read, at: -1, view: null, cursor: -1, progress: 0, since: 0, from: null, mix: null, mixKey: -1, done: false, quick,
       marks: [], unsettled: [], live: null};
+    if (read.judged && llmLive()) llm.script = {parts: judged.map(x => x && x.part), echoes: judged.map(x => x ? x.echo : '')};
     el('arcWrap').hidden = false;
     layoutArc();
     drawArc();
@@ -4892,6 +5000,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (article && !article.done) closeArticle();
     if (plots.focus!==null) focusScene(null);
     recital = null;
+    llm.script = null;
+    if (llm.frag && llm.frag.script !== null) llm.frag = null;
     layoutPlots();
     subtitles.classList.remove('active');
     el('demo').textContent = '示範';
@@ -4903,6 +5013,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const piece = RECITALS.find(p => p.id === id);
     if (!piece) return;
     beginRecital(piece);
+    if (llmLive()) llm.script = llmPreset(piece);
   }
   function beginRecital(piece) {
     const id = piece.id;
@@ -4917,6 +5028,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       wait: 1.6, bits: parseInt(digest(id), 16), resting: false, lapse: 0, done: false,
       touchAt: 0, dripAt: 0, pleaAt: 0
     };
+    let written = 0;
+    recital.scriptIndex = lines.map(item => Array.isArray(item) ? written++ : -1);
     for (const row of [subtitles, el('recitalCaption'), previousLine, el('recitalCurrent')]) row.lang = piece.lang;
     el('recitalCaption').textContent = recitalCaption(piece);
     previousLine.textContent = lineInk.textContent = lastGlyph.textContent = '';
@@ -5005,6 +5118,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       const c = item[d.pos++];
       lineInk.textContent += lastGlyph.textContent;
       lastGlyph.textContent = c;
+      if (llm.script) llmScriptAt(article ? article.lineOf[d.line] : d.scriptIndex[d.line]);
       drop(c, undefined, subtitleOrigin());
       d.typed++;
       d.wait += strokeDelay(d, c);
@@ -5433,6 +5547,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
 
   function emitWord(word, base, sources, reading = wordReadings.get(base) ?? null) {
+    if (llmShadowing(sources.at(-1))) return llmShadow(word, base, sources, reading);
     const weight = pendingWeight;
     pendingWeight = 1;
     const source = sources.at(-1), flower = source.target;
@@ -5459,9 +5574,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (provisional) provisional.undo.push(() => { proseState = prevProse; });
     proseState = stepProse(prevProse, base, reading, weight);
     if (provisional) { provisional.words.push(word); provisional.fed.push([word,base,reading,flower,source]); }
-    else feedSolo(word,base,reading,flower,source);
+    else feedSolo(word,base,reading,flower,source,!llmReplaying);
     const special = Object.hasOwn(discoveries, word.toLowerCase());
-    if (special && /^[a-z]+$/i.test(word)) {
+    if (special && /^[a-z]+$/i.test(word) && !llmReplaying) {
       // A new bud can consume the discovery on the next boundary stroke.
       if (provisional) provisional.discoveries.push(word.toLowerCase());
       else discover(word.toLowerCase());
@@ -5469,6 +5584,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (flower.born !== source.flowerBorn) return;
     const hue = reading?.v && !special ? feelingHue(reading.v) : flower.replacement?.hue ?? flower.hue;
     readWord(flower, word, reading);
+    if (llmReplaying === 'model' && reading) flower.words[flower.words.length - 1].by = 'model';
     feelSound(reading);
     let tag;
     if (word===source.discovery && sources.length===1) {
@@ -5503,12 +5619,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   });
   let zyHeard = '', zyHeardAt = -Infinity, zyCount = 0;
   emitWord.zhuyin = word => {
+    // Keys typed as zhuyin are for the lexicon, which knows the layout.
+    if (llmLive() && !recital && llmCan()) (llm.frag ??= llmFresh()).zhuyin = true;
     zyCount += Array.from(word).length;
     zyHeard = (simTime - zyHeardAt > 2600 ? '' : zyHeard) + word;
     zyHeardAt = simTime;
     toast('聽出注音：' + Array.from(zyHeard).slice(-12).join(''));
   };
   emitWord.noise = (score, heat, text) => {
+    if (llm.frag) llm.frag.noise++;
     const prev = proseState;
     if (provisional) provisional.undo.push(() => { proseState = prev; });
     proseState = roughenProse(prev, score, heat, text);
@@ -5516,6 +5635,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     rustleSound(score, heat);
   };
   emitWord.mood = (reading, base) => {
+    if (llmShadowing()) { llm.frag && llm.frag.known++; return llmHold({kind: 'mood', reading, base}); }
     const prev = proseState, mood = recentReadings;
     if (provisional) provisional.undo.push(() => { proseState = prev; recentReadings = mood; });
     proseState = stepProse(prev, base, reading, 1);
@@ -5523,6 +5643,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     feelSound(reading);
   };
   emitWord.sense = amount => {
+    if (llm.frag) llm.frag.known++;
     const prev = proseState;
     if (!prev.weeds) return;
     if (provisional) provisional.undo.push(() => { proseState = prev; });
@@ -5530,11 +5651,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     shapeDirty = true;
   };
   emitWord.pivot = () => {
+    if (llmShadowing()) return llmHold({kind: 'pivot'});
     const prev = proseState;
     if (provisional) provisional.undo.push(() => { proseState = prev; });
     proseState = {...prev, v:prev.v * .38, weight:prev.weight * .38};
   };
   emitWord.prosody = mark => {
+    if (llmShadowing()) return llmHold({kind: 'prosody', mark});
     const prev = proseState;
     if (provisional) provisional.undo.push(() => { proseState = prev; });
     const cats = prev.cats.slice();
@@ -5549,6 +5672,403 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       scene.kind=sceneKeys.get(word.toLowerCase()); syncPlots();
     }
   };
+  // ---------- 模型判讀 ----------
+  // The lexicon stays the default and never leaves the page. With the model on, what the lexicon
+  // would have read is held back as a shadow; the fragment goes out when the writer breathes (a
+  // stop, a long enough comma, a pause), and the model's own words and its reading of the whole
+  // fragment are played through the path the lexicon uses. When the model cannot answer, the
+  // shadow is played instead, so nothing typed is ever lost. Rooms always use the lexicon.
+  const LLM_MODEL = 'gpt-6-luna', LLM_URL = 'https://api.openai.com/v1/responses', LLM_WAIT = 9000;
+  const LLM_FEEL = ['無', '喜', '愛', '靜', '望', '念', '哀', '怒', '懼', '失', '驚'];
+  const LLM_IMG = ['無', '水', '光火', '草木', '風空', '身體', '時間', '失去'];
+  const llmShape = extra => ({type: 'object', additionalProperties: false, required: [...Object.keys(extra), 'f', 'v', 'a', 'c'],
+    properties: {...extra, f: {type: 'string', enum: LLM_FEEL}, v: {type: 'integer', minimum: -2, maximum: 2},
+      a: {type: 'integer', minimum: 0, maximum: 2}, c: {type: 'string', enum: LLM_IMG}}});
+  const LLM_SCHEMA = {type: 'object', additionalProperties: false, required: ['parts', 'whole', 'echo'], properties: {
+    parts: {type: 'array', items: llmShape({words: {type: 'array', items: llmShape({t: {type: 'string'}})}})},
+    whole: llmShape({}), echo: {type: 'string'}}};
+  const LLM_SYSTEM = `你是「鍵落成花」裡的那束花。有人在你面前寫字，你讀每一句的情感，花束會照你的讀數開花、變色、換季。
+
+輸入有三部分：〔前文〕是先前寫過的句子，只當背景，不要判讀；〔花束〕是你此刻的狀態與記得的事；〔片段〕是這次要讀的句子，每行一個編號。
+
+對每個片段回一筆 parts（順序、數量與片段一致），欄位：
+- f 情感類型：喜（快樂、得意）、愛（親密、溫柔、疼惜）、靜（安寧、放鬆）、望（希望、期待、勇氣）、念（思念、回憶、鄉愁）、哀（悲傷、孤單、疲憊）、怒（憤怒、厭惡、怨）、懼（害怕、焦慮、不安）、失（失去、離別、死亡、遺憾）、驚（驚訝、意外）、無（沒有明顯情感）。
+- v 冷暖：-2 很冷很痛、-1 偏冷、0 中性、1 偏暖、2 很暖很亮。
+- a 張力：0 平靜低語、1 有起伏、2 激烈。
+- c 意象：水、光火、草木、風空、身體（身體與人）、時間（時間與記憶）、失去；沒有就填無。
+- words：這個片段裡真正帶情感的詞或短語，照出現順序，最多六個；t 必須是片段原文裡連續的一段字（一到八個字，英文一到三個詞），不可改寫。每個詞的 f、v、a、c 是它「在這句話裡」的意思：被否定、反諷、轉折、比喻改變的，照改變後的意思給。純虛詞、代名詞、沒有情感的名詞不要列；整句沒有帶情感的詞就給空陣列。
+
+讀的是整句真正的心意，不是字面相加：否定、雙重否定、反問、反諷、讓步後的轉折、典故與意在言外都要讀進去。古文、詩詞、英文、中英夾雜、網路用語都照意思讀。看不懂或只是亂打的片段，f 填無、v 與 a 填 0。
+
+whole 是這次全部片段合起來的整體情感（只有一個片段時與它相同）。
+
+echo 是你身為花束的一句心語：十四個字以內的繁體中文（原文全是英文時用英文，八個詞以內），像自言自語，說你此刻感覺到什麼、注意到什麼或想起什麼，可以呼應〔花束〕裡的狀態與記憶。不說教、不安慰、不發問、不重複原句、不加引號與表情符號。沒有情感可感時給空字串。`;
+  const llm = {on: false, key: '', oracle: null, frag: null, closed: null, queue: [], waiting: [], busy: 0, epoch: 0,
+    cache: new Map(), context: [], script: null, calls: 0, failed: 0, used: {input: 0, cached: 0, output: 0}, error: '',
+    line: {text: '', mark: '', state: '', until: 0}, told: false};
+  let llmReplaying = null;
+  try {
+    llm.on = localStorage.getItem('keyfall.judge') === 'llm';
+    llm.key = String(localStorage.getItem('keyfall.llmKey') || '').trim();
+  } catch {}
+  const LLM_PRESETS = {};
+  // Readings the model made ahead of time for a demonstration piece, one per written line.
+  function llmPreset(piece) {
+    const rows = LLM_PRESETS[piece.id];
+    if (!rows) return null;
+    const unpack = code => { const f = parseInt(code[0], 36), v = +code[1] - 2, a = +code[2], c = +code[3]; return f || v || a ? {f, v, a, c} : null; };
+    return {parts: rows.map(row => row && {reading: unpack(row[0]), words: (row[1] || []).map(([t, code]) => ({t, reading: unpack(code)})).filter(w => w.reading)}),
+      echoes: rows.map(row => row && row[2] || '')};
+  }
+  // What the bouquet is like at this moment, told to the model so that its line can answer from there.
+  function bouquetStateLine() {
+    const eco = ecologySummary();
+    return '此刻的生態：' + (eco.label ? (eco.biomeName && eco.biomeName !== eco.label ? eco.biomeName + '·' + eco.label : eco.label) : '含苞，還沒有情緒');
+  }
+  // Every sentence that has been read, by either reader, passes through here once.
+  function sentenceRead(frag, reading, by) {}
+  const llmLive = () => llm.on && mode === 'solo';
+  const llmCan = () => !!(llm.oracle || llm.key);
+  const llmUserText = req => '〔前文〕\n' + (req.context || '（無）') + '\n\n〔花束〕\n' + (req.state || '（剛醒來，還沒有記憶）') +
+    '\n\n〔片段〕\n' + req.parts.map((text, i) => (i + 1) + '. ' + text).join('\n');
+  // One reading as the page keeps it: the same four numbers a word of the lexicon carries.
+  function llmOne(x) {
+    if (!x) return null;
+    const pick = (value, names, max) => typeof value === 'number' ? clamp(Math.round(value), 0, max) : Math.max(0, names.indexOf(value));
+    const v = clamp(Math.round(+x.v || 0), -2, 2), a = clamp(Math.round(+x.a || 0), 0, 2), c = pick(x.c, LLM_IMG, 7);
+    let f = pick(x.f, LLM_FEEL, 10);
+    if (!f && !v && !a) return null;
+    // A type on the wrong side of its warmth gives way to the one the numbers imply.
+    if (f && FEELINGS[f].sign * v < 0) f = 0;
+    if (!f) f = ruleFeeling({v, a, c});
+    return {v, a, c, f};
+  }
+  function llmPart(raw) {
+    const words = [];
+    for (const w of Array.isArray(raw?.words) ? raw.words.slice(0, 8) : []) {
+      const t = String(w?.t ?? '').trim(), reading = llmOne(w);
+      if (t && t.length <= 40 && reading) words.push({t, reading});
+    }
+    return {reading: llmOne(raw), words};
+  }
+  function llmFresh(script = null, index = -1) {
+    return {chars: [], offsets: [], sources: [], text: '', lower: '', shadow: [], beats: 0, letters: 0, inWord: false, noise: 0, known: 0,
+      zhuyin: false, from: 0, to: 0, at: simTime, script, part: script || null, echo: '', index, wi: 0, cursor: 0, state: 'open', key: '', ctx: '', error: ''};
+  }
+  // Whether what the lexicon reads right now is to be held back for the model.
+  function llmShadowing(source) {
+    if (!llmLive() || llmReplaying || source?.scene) return false;
+    if (!source && plots.focus !== null) return false;
+    if (recital) return !!(llm.frag && llm.frag.script);
+    return llmCan();
+  }
+  function llmHold(entry) {
+    const serial = entry.sources ? entry.sources.at(-1).serial : Infinity, last = llm.closed;
+    if (last && serial <= last.to) {
+      // A word that only finished after its fragment had gone out still belongs to that fragment.
+      if (last.state === 'pending') last.shadow.push(entry);
+      else if (last.state === 'lexicon') llmPlay([entry]);
+      return;
+    }
+    (llm.frag ??= llmFresh()).shadow.push(entry);
+  }
+  function llmShadow(word, base, sources, reading) {
+    const weight = pendingWeight, source = sources.at(-1), flower = source.target;
+    pendingWeight = 1;
+    (llm.frag ??= llmFresh()).known++;
+    if (Object.hasOwn(discoveries, word.toLowerCase()) && /^[a-z]+$/i.test(word)) discover(word.toLowerCase());
+    // What a word is about still reaches the table at once; only what it feels like waits.
+    feedSolo(word, base, null, flower, source);
+    if (reading && flower.born === source.flowerBorn) flower.lexSem = averageReading(flower.lexSem || emptySem(), reading);
+    llmHold({kind: 'word', word, base, sources, reading, weight});
+  }
+  function llmPlay(entries, by = 'lexicon') {
+    const held = provisional, was = llmReplaying;
+    provisional = null;
+    llmReplaying = by;
+    try {
+      for (const e of entries) {
+        if (e.kind === 'word') { pendingWeight = e.weight; emitWord(e.word, e.base, e.sources, e.reading); }
+        else if (e.kind === 'mood') emitWord.mood(e.reading, e.base);
+        else if (e.kind === 'pivot') emitWord.pivot();
+        else if (e.kind === 'prosody') emitWord.prosody(e.mark);
+      }
+    } finally {
+      provisional = held;
+      llmReplaying = was;
+      pendingWeight = 1;
+    }
+  }
+  function llmPush(frag, c, source) {
+    frag.offsets.push(frag.text.length);
+    frag.chars.push(c);
+    frag.sources.push(source);
+    frag.text += c;
+    const lower = c.toLowerCase();
+    frag.lower += lower.length === c.length ? lower : c;
+    frag.at = simTime;
+    if (source) { frag.from ||= source.serial; frag.to = source.serial; }
+    if (/[A-Za-z0-9]/.test(c)) {
+      frag.letters++;
+      if (!frag.inWord) { frag.inWord = true; frag.beats += 1.5; }
+    } else {
+      frag.inWord = false;
+      if (/[\p{L}\p{N}]/u.test(c)) { frag.letters++; frag.beats++; }
+    }
+  }
+  // Every judged word whose characters have all been written is given to its flower.
+  function llmWordsDue(frag, final) {
+    const part = frag.part;
+    if (!part) return;
+    while (frag.wi < part.words.length) {
+      const w = part.words[frag.wi], t = w.t.toLowerCase(), at = frag.lower.indexOf(t, frag.cursor);
+      if (at < 0) {
+        if (!final) return;
+        frag.wi++;
+        continue;
+      }
+      const end = at + t.length;
+      if (!final && end === frag.lower.length && /[a-z0-9]$/i.test(t)) return; // the word may not be finished yet
+      let i0 = 0, i1 = frag.offsets.length;
+      while (i0 < frag.offsets.length && frag.offsets[i0] < at) i0++;
+      while (i1 > i0 && frag.offsets[i1 - 1] >= end) i1--;
+      const sources = frag.sources.slice(i0, i1).filter(Boolean);
+      frag.cursor = end;
+      frag.wi++;
+      if (sources.length) llmPlay([{kind: 'word', word: frag.text.slice(at, end), base: t, sources, reading: w.reading, weight: .6}], 'model');
+    }
+  }
+  // The fragment as a whole moves the ecology: as much as two or three words of the same mind.
+  function llmSentence(frag) {
+    const reading = frag.part.reading, prev = proseState;
+    if (!reading) proseState = {...prev, v: prev.v * .85, a: prev.a * .9, prosody: prev.prosody * .78};
+    else {
+      const k = Math.abs(reading.v) === 2 || reading.a === 2 ? 3 : 2;
+      const d = .88 ** k, g = (1 - d) / .12, dc = .91 ** k, cats = prev.cats.map(score => score * dc);
+      if (reading.c) cats[reading.c] += (1 - dc) / .09;
+      proseState = {...prev, scored: prev.scored + 1, v: prev.v * d + reading.v * g, a: prev.a * d + reading.a * g,
+        weight: prev.weight * d + g, prosody: prev.prosody * .78, cats};
+      recentReadings = [...recentReadings.slice(-11), reading];
+      feelSound(reading);
+    }
+    shapeDirty = true;
+    sentenceRead(frag, reading, 'model');
+  }
+  const llmClip = text => { const cs = Array.from(text.trim()); return cs.length > 30 ? cs.slice(0, 29).join('') + '…' : cs.join(''); };
+  function llmLine(frag) {
+    const line = llm.line, reading = frag.part?.reading;
+    line.text = llmClip(frag.text);
+    line.state = frag.state;
+    line.hue = null;
+    if (frag.state === 'pending') line.mark = '模型判讀中';
+    else if (frag.state === 'lexicon') line.mark = '辭典代讀' + (frag.error ? ' · ' + frag.error : '');
+    else {
+      const lex = analyzeProse(frag.text), sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+      line.mark = (reading ? (FEELINGS[reading.f]?.name || '平') + ' · 冷暖 ' + sign(reading.v) + ' · 張力 ' + reading.a : '沒有明顯的情感') +
+        ' ｜ 辭典 ' + (lex.scored ? sign(Math.round(lex.v * 10) / 10) : '沒有讀數');
+      if (reading) line.hue = reading.f ? FEELINGS[reading.f].hue : reading.v ? feelingHue(reading.v) : null;
+    }
+    line.until = simTime + (frag.state === 'pending' ? 30000 : 7000);
+    llmShowLine();
+  }
+  function llmShowLine() {
+    const line = llm.line, node = el('readLine');
+    const on = !!line.text && simTime < line.until && llmLive();
+    node.classList.toggle('on', on);
+    if (!on) return;
+    node.classList.toggle('pending', line.state === 'pending');
+    node.classList.toggle('lifted', !el('arcWrap').hidden);
+    el('readText').textContent = line.text;
+    el('readMark').textContent = line.mark;
+    el('readText').style.color = line.hue === null || line.hue === undefined ? '' : 'hsl(' + Math.round(line.hue) + ',62%,80%)';
+  }
+  function llmFetch(req, ms, settle) {
+    if (typeof fetch !== 'function') return settle(null, '這個瀏覽器不能連線');
+    const stop = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = setTimeout(() => stop && stop.abort(), ms);
+    const body = {model: LLM_MODEL, reasoning: {effort: 'none'}, store: false, instructions: LLM_SYSTEM, input: llmUserText(req),
+      max_output_tokens: 300 + 260 * req.parts.length,
+      text: {format: {type: 'json_schema', name: 'reading', strict: true, schema: LLM_SCHEMA}}};
+    fetch(LLM_URL, {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + llm.key},
+      body: JSON.stringify(body), signal: stop ? stop.signal : undefined})
+      .then(res => res.ok ? res.json() : Promise.reject(Error(res.status === 401 ? '金鑰無效' : res.status === 429 ? '額度或頻率受限' : res.status === 404 ? '帳號沒有這個模型' : '連線錯誤 ' + res.status)))
+      .then(json => {
+        const usage = json.usage || {};
+        llm.used.input += usage.input_tokens || 0;
+        llm.used.cached += usage.input_tokens_details?.cached_tokens || 0;
+        llm.used.output += usage.output_tokens || 0;
+        const text = (json.output || []).flatMap(item => item.content || []).map(piece => piece.text || '').join('');
+        settle(JSON.parse(text));
+      })
+      .catch(error => settle(null, error?.name === 'AbortError' ? '逾時' : error instanceof SyntaxError ? '回應不完整' : error?.message === 'Failed to fetch' ? '連不上' : String(error?.message || error)))
+      .finally(() => clearTimeout(timer));
+  }
+  function llmAsk(req, ms, settle) {
+    llm.calls++;
+    if (!llm.oracle) return llmFetch(req, ms, settle);
+    let out;
+    try { out = llm.oracle(req); } catch (error) { return settle(null, String(error?.message || error)); }
+    if (out && typeof out.then === 'function') out.then(result => settle(result), error => settle(null, String(error?.message || error)));
+    else settle(out);
+  }
+  function llmRequest(frags) {
+    const epoch = llm.epoch;
+    llm.busy++;
+    llmAsk({context: frags[0].ctx, state: bouquetStateLine(), parts: frags.map(frag => frag.text.trim())}, LLM_WAIT, (result, error) => {
+      llm.busy--;
+      if (epoch !== llm.epoch) return;
+      const parts = Array.isArray(result?.parts) ? result.parts : [];
+      frags.forEach((frag, i) => {
+        if (frag.state !== 'pending') return;
+        if (parts[i]) {
+          frag.part = llmPart(parts[i]);
+          frag.echo = i + 1 === frags.length ? String(result.echo || '') : '';
+          frag.state = 'model';
+          llm.cache.set(frag.key, {part: frag.part, echo: frag.echo});
+          if (llm.cache.size > 400) llm.cache.delete(llm.cache.keys().next().value);
+        } else {
+          frag.state = 'lexicon';
+          frag.error = error || '回應不完整';
+        }
+      });
+      if (error || parts.length < frags.length) { llm.failed++; llm.error = error || '回應不完整'; } else llm.error = '';
+      llmPump();
+    });
+  }
+  function llmPump() {
+    while (llm.busy < 3 && llm.waiting.length) llmRequest(llm.waiting.splice(0, 6));
+  }
+  function llmClose() {
+    const frag = llm.frag;
+    if (!frag) return;
+    llm.frag = null;
+    if (frag.script !== null) {
+      // A sentence read ahead of time: whatever words are left, then the sentence itself.
+      if (frag.part && frag.chars.length) {
+        frag.state = 'model';
+        llmWordsDue(frag, true);
+        llmSentence(frag);
+        llmLine(frag);
+      }
+      return;
+    }
+    if (!frag.letters) {
+      // Marks alone say nothing new; a word that finished late goes to the fragment it belongs to.
+      for (const entry of frag.shadow) if (entry.kind === 'word') llmHold(entry);
+      return;
+    }
+    frag.state = 'pending';
+    frag.ctx = llm.context.join('').slice(-160);
+    frag.key = frag.ctx.slice(-60) + '␞' + frag.text.trim();
+    llm.context.push(frag.text);
+    if (llm.context.length > 3) llm.context.shift();
+    llm.closed = frag;
+    llm.queue.push(frag);
+    frag.sent = performance.now();
+    const known = llm.cache.get(frag.key);
+    if (frag.zhuyin || (frag.noise && !frag.known)) frag.state = 'lexicon';
+    else if (known) { frag.part = known.part; frag.echo = known.echo; frag.state = 'model'; }
+    else {
+      llm.waiting.push(frag);
+      llmPump();
+      if (frag.state === 'pending') llmLine(frag);
+    }
+  }
+  // Called for every character that falls in solo play, after the lexicon has seen it.
+  function llmChar(c, source, held = false) {
+    if (recital) {
+      const frag = llm.frag;
+      if (!frag || frag.script === null) return;
+      if (/[\r\n]/.test(c)) return llmClose();
+      if (!frag.script || !source) return;
+      llmPush(frag, c, source);
+      llmWordsDue(frag, false);
+      return;
+    }
+    if (!llmCan()) return;
+    if (/[\r\n]/.test(c)) return llmClose();
+    if (!source) return;
+    const frag = llm.frag ??= llmFresh(), before = frag.chars.at(-1);
+    llmPush(frag, c, source);
+    const stop = /[。！？!?；;…]/.test(c) || (c === '.' && !/\d/.test(before || ''));
+    // Keys still held as possible zhuyin are not sentence marks yet; if they turn out to be, the next key closes.
+    if (held) { if (stop) frag.stopHeld = true; return; }
+    if (stop || (frag.stopHeld && !frag.zhuyin) || (/[，,、：:—]/.test(c) && frag.beats >= 9) || (frag.beats >= 42 && !frag.inWord)) llmClose();
+  }
+  // A piece written out by the page itself (an article, a demonstration) has been read ahead of
+  // time, sentence by sentence; this names the sentence the next character belongs to.
+  function llmScriptAt(index) {
+    const script = llm.script;
+    if (!script || !llmLive()) return;
+    if (llm.frag && llm.frag.index === index) return;
+    if (llm.frag) llmClose();
+    llm.frag = llmFresh(script.parts[index] || false, index);
+    llm.frag.echo = script.echoes?.[index] || '';
+  }
+  function llmDrain() {
+    const now = performance.now();
+    while (llm.queue.length) {
+      const frag = llm.queue[0];
+      if (frag.state === 'pending') {
+        // The request has its own time limit; this is only for one that never came back at all.
+        if (now - frag.sent < LLM_WAIT + 4000) return;
+        frag.state = 'lexicon';
+        frag.error = '逾時';
+      }
+      llm.queue.shift();
+      const shadow = frag.shadow;
+      frag.shadow = [];
+      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); }
+      else llmPlay(shadow);
+      if (frag.letters && !(frag.noise && !frag.known && frag.state === 'lexicon')) llmLine(frag);
+    }
+  }
+  // Everything still waiting is settled by the lexicon: on a reset, on leaving, on switching back.
+  function llmSettle(play = true) {
+    llm.epoch++;
+    llm.waiting = [];
+    const open = llm.frag;
+    llm.frag = null;
+    for (const frag of llm.queue.splice(0)) {
+      if (!play) continue;
+      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); }
+      else llmPlay(frag.shadow);
+    }
+    if (play && open && open.script === null) llmPlay(open.shadow);
+    llm.closed = null;
+    llm.context = [];
+    llm.line.until = 0;
+    llmShowLine();
+  }
+  function setJudge(next, announce = false) {
+    const on = next === 'llm';
+    if (on !== llm.on) {
+      llmSettle();
+      llm.on = on;
+      try { localStorage.setItem('keyfall.judge', on ? 'llm' : 'lexicon'); } catch {}
+    }
+    judgeUI();
+    if (announce) toast(!on ? '辭典判讀 · 字不離開這一頁' : llmCan() ? '模型判讀 · 寫下的句子會送往 OpenAI' : '模型判讀 · 還沒有金鑰，示範文學以外先由辭典代讀');
+  }
+  function setLlmKey(key) {
+    llm.key = String(key || '').trim();
+    try {
+      if (llm.key) localStorage.setItem('keyfall.llmKey', llm.key); else localStorage.removeItem('keyfall.llmKey');
+    } catch {}
+    judgeUI();
+  }
+  function judgeUI() {
+    const on = llm.on, button = el('judge');
+    button.textContent = on ? '判讀：模型' : '判讀：辭典';
+    button.setAttribute('aria-pressed', String(on));
+    button.hidden = mode !== 'solo';
+    el('judgeLexicon').setAttribute('aria-checked', String(!on));
+    el('judgeModel').setAttribute('aria-checked', String(on));
+    el('privacy').textContent = llmLive() && llmCan() ? '模型判讀開著：寫下的句子會送到 OpenAI 判讀，這一頁不留下。' : '打下去的字不會被留下，只會變成花。';
+    const cost = (llm.used.input - llm.used.cached) * .1e-6 + llm.used.cached * .01e-6 + llm.used.output * .5e-6;
+    el('llmStatus').textContent = (llm.key ? '金鑰已存在這個瀏覽器（末四碼 ' + llm.key.slice(-4) + '）。' : '還沒有金鑰：模型模式下只有示範文學（預先判讀）會用模型的讀數，其餘由辭典代讀。') +
+      (llm.calls ? ' 這次開啟以來送出 ' + llm.calls + ' 次，約 ' + (cost < .0001 ? '不到 0.0001' : cost.toFixed(4)) + ' 美元' + (llm.failed ? '，' + llm.failed + ' 次沒有回應（' + llm.error + '）' : '') + '。' : '');
+  }
   function showDiscovery(source) {
     const word=source.c, f=source.target, hue=f.replacement?.hue ?? f.hue;
     source.discovery=word;
@@ -5817,7 +6337,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       rhythmStroke(c);
       soloBoundary(c);
       const scene=plots.scenes[plots.focus];
-      if (/[\r\n]/.test(c) && (!scene || recitalOrigin)) continue;
+      if (/[\r\n]/.test(c) && (!scene || recitalOrigin)) { if (llmLive()) llmChar(c, null); continue; }
       typed++;
       retainShape = shapeDirty = true;
       rateBins[rateSlot]++;
@@ -5858,6 +6378,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       else lastLetter = -Infinity;
       if (word) showDiscovery(source);
       readerStroke(soloReader, c, source, emitWord);
+      // Keys still held as possible zhuyin are not sentence marks yet.
+      if (llmLive()) llmChar(c, source, !!soloReader.zy?.buf.length);
       recent.push(c);
       if (recent.length > 32) recent.shift();
       // A hesitant hand plucks softer and lets the note ring; a rushing one clips it.
@@ -6050,13 +6572,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     chip.replaceChildren(textSpan(familyNames[c] + ' '), ink);
     return chip;
   }
-  function readingBar(id, label, count, step) {
+  function readingBar(id, label, count, step, lex = -1) {
     const bar = el(id);
     bar.setAttribute('role', 'img');
-    bar.setAttribute('aria-label', label + (step < 0 ? '，尚無讀數' : '，第 ' + (step + 1) + ' 格，共 ' + count + ' 格'));
+    bar.setAttribute('aria-label', label + (step < 0 ? '，尚無讀數' : '，第 ' + (step + 1) + ' 格，共 ' + count + ' 格') + (lex < 0 ? '' : '；辭典讀在第 ' + (lex + 1) + ' 格'));
     bar.replaceChildren(...Array.from({length: count}, (_, i) => {
       const mark = document.createElement('i');
-      if (i === step) mark.className = 'mark';
+      mark.className = (i === step ? 'mark' : '') + (i === lex ? ' lex' : '');
       return mark;
     }));
   }
@@ -6065,11 +6587,21 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const stateLabel = hold > 0 ? ' · 荊棘扣持' : !f.sem.n ? '' : f.sem.v >= .55 ? (eco.flourish >= .3 ? ' · 繁茂盛放' : ' · 暖意舒展') :
       f.sem.v <= -.55 ? (eco.wilt >= .3 ? ' · 黯然微凋' : ' · 清冷低垂') : ' · 靜氣含芳';
     el('cardTitle').textContent = '這朵花讀到的字' + stateLabel;
-    const words = f.words.slice().reverse().map(({ word, reading }) => textSpan(word, reading ? '' : 'dim'));
+    const words = f.words.slice().reverse().map(({ word, reading, by }) => textSpan(by === 'model' && reading.f ? word + '·' + FEELINGS[reading.f].name : word, reading ? '' : 'dim'));
     el('cardWords').replaceChildren(...(words.length ? words :
       [textSpan(f.sem.n ? (inRoom() ? '這次還沒看見這朵花讀到字' : '字不會被保存，只留下讀數') : '還沒有讀到帶意思的字', 'dim')]));
-    readingBar('warmth', '冷暖', 5, f.sem.n ? Math.round(f.sem.v + 2) : -1);
-    readingBar('tension', '張力', 3, f.sem.n ? Math.round(f.sem.a) : -1);
+    // With the model reading, what the lexicon made of the same words is kept beside it.
+    const lex = !inRoom() && f.lexSem?.n ? f.lexSem : null, modelled = !inRoom() && f.words.some(w => w.by === 'model');
+    readingBar('warmth', '冷暖', 5, f.sem.n ? Math.round(f.sem.v + 2) : -1, lex ? Math.round(lex.v + 2) : -1);
+    readingBar('tension', '張力', 3, f.sem.n ? Math.round(f.sem.a) : -1, lex ? Math.round(lex.a) : -1);
+    const judgeNote = el('cardJudge');
+    judgeNote.hidden = !(lex || modelled);
+    if (lex || modelled) {
+      const solid = document.createElement('i'), line = document.createElement('i');
+      solid.style.background = '#f8d7ee';
+      line.style.cssText = 'box-shadow:0 -4px 0 -1px #8fc3e6';
+      judgeNote.replaceChildren(solid, textSpan(modelled ? '模型的判讀' : '辭典的讀數'), ...(lex && modelled ? [line, textSpan('同一批字，辭典讀到的位置')] : lex ? [line, textSpan('辭典（等待模型時記下的）')] : [textSpan(' · 辭典在這些字裡沒有讀數')]));
+    }
     const cats = [1,2,3,4,5,6,7].filter(c => f.sem.cats[c] >= .5)
       .sort((a, b) => f.sem.cats[b] - f.sem.cats[a]).slice(0, 2);
     el('cardChips').replaceChildren(...(cats.length ? cats.map(familyChip) : [textSpan('—', 'dim')]));
@@ -8109,7 +8641,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     pointer = null;
     const choosing = panelMode === 'demo';
     const legend = panelMode === 'meaning';
-    const saving = panelMode === 'export';
+    const saving = panelMode === 'export', judging = panelMode === 'judge';
+    el('judgeBox').hidden = !judging;
+    if (judging) { el('llmKey').value = ''; judgeUI(); }
     el('legend').hidden = !legend;
     if (legend) el('legendFamilies').replaceChildren(...families.slice(1).map((_, i) => familyChip(i + 1)));
     if (legend) el('legendSpecies').replaceChildren(...FEELINGS.slice(1).map(x => {
@@ -8118,7 +8652,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       chip.replaceChildren(textSpan(x.name + ' '), ink);
       return chip;
     }));
-    el('panelTitle').textContent = legend ? '花語' : choosing ? '示範 · 文學、亂打、注音與生態' : '存成圖片';
+    el('panelTitle').textContent = legend ? '花語' : judging ? '判讀 · 辭典或模型' : choosing ? '示範 · 文學、亂打、注音與生態' : '存成圖片';
     el('recitalMenu').hidden = !choosing;
     if (choosing) el('recitalChoices').replaceChildren(...RECITALS.map(piece => {
       const b = button(recitalCaption(piece) + ' · ' + piece.kind, () => startRecital(piece.id));
@@ -8165,15 +8699,45 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     } catch { el('articleNote').textContent = '這個檔案讀不出文字。'; }
     e.target.value = '';
   };
-  el('articleStart').onclick = () => {
-    if (!startArticle(el('articleText').value, articleQuick)) { el('articleNote').textContent = '先貼上或打一段文字。'; el('articleText').focus(); }
+  el('articleStart').onclick = async () => {
+    const text = el('articleText').value, empty = () => { el('articleNote').textContent = '先貼上或打一段文字。'; el('articleText').focus(); };
+    if (!(llmLive() && llmCan())) { if (!startArticle(text, articleQuick)) empty(); return; }
+    if (el('articleStart').disabled) return;
+    el('articleStart').disabled = true;
+    const started = await startArticleJudged(text, articleQuick, (done, all) => { el('articleNote').textContent = '模型判讀中 ' + done + '／' + all + ' 段 · 關閉面板就取消'; });
+    el('articleStart').disabled = false;
+    if (!started && panel.open) { if (articleChars(text.replace(/\s/g, '')).length) articleCount(); else empty(); }
   };
   el('meaning').onclick = () => openPanel('meaning');
+  el('judge').onclick = () => { if (mode === 'solo') openPanel('judge'); };
+  el('judgeLexicon').onclick = () => setJudge('lexicon', true);
+  el('judgeModel').onclick = () => setJudge('llm', true);
+  el('llmSave').onclick = () => {
+    const key = el('llmKey').value.trim();
+    if (!key) { el('llmStatus').textContent = '先貼上金鑰。'; el('llmKey').focus(); return; }
+    setLlmKey(key);
+    el('llmKey').value = '';
+  };
+  el('llmForget').onclick = () => { setLlmKey(''); el('llmKey').value = ''; };
+  el('llmTry').onclick = () => {
+    const typed = el('llmKey').value.trim();
+    if (typed) { setLlmKey(typed); el('llmKey').value = ''; }
+    if (!llmCan()) { el('llmStatus').textContent = '先貼上金鑰。'; return; }
+    const began = performance.now();
+    el('llmStatus').textContent = '連線中…';
+    llmAsk({context: '', state: '', parts: ['今天的風很輕，心也跟著靜了下來。']}, LLM_WAIT, (result, error) => {
+      const reading = llmOne(result?.parts?.[0]);
+      el('llmStatus').textContent = error ? '沒有成功：' + error + '。' : '連上了，' + Math.round(performance.now() - began) + ' 毫秒。讀「今天的風很輕，心也跟著靜了下來。」：' +
+        (reading ? FEELINGS[reading.f]?.name + '，冷暖 ' + reading.v + '，張力 ' + reading.a : '沒有讀數') + (result?.echo ? '。花說：' + result.echo : '');
+    });
+  };
   el('export').onclick = () => openPanel('export');
   el('png').onclick = exportPng;
   el('close').onclick = () => panel.close();
   panel.addEventListener('close', () => {
     clearPreview();
+    // Closing the panel while an article is still with the model calls the reading off.
+    if (!recital?.piece.article || !article) articleAsk++;
     if (recital && !el('recitalMenu').hidden && matchMedia('(pointer:fine)').matches)
       kb.focus({ preventScroll: true });
     else if (previousFocus && previousFocus !== kb) previousFocus.focus({ preventScroll: true });
@@ -8197,7 +8761,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       if (mode === 'solo' && simTime - lastRunStroke >= pauseMs - 1e-6) {
         zhuyinFlush(soloReader, emitWord, 'pause');
         if (soloReader.hanRun) segmentChinese(soloReader, true, emitWord);
-        if (!evaluated && soloReader.run) {
+        if (!evaluated && soloReader.run && !llmShadowing(plots.scenes[plots.focus] ? {scene: true} : undefined)) {
           const scene=plots.scenes[plots.focus], kind=scene?.kind;
           commitRun(false);
           if (scene && scene.kind!==kind && finishSceneStroke(scene)) {
@@ -8205,6 +8769,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
           }
         }
       }
+      if (llmLive()) {
+        // A stop of a second and a half sends what has been written so far.
+        const frag = llm.frag;
+        if (frag && frag.script === null && !recital && !composing && frag.letters && simTime - frag.at >= 1600 && !soloReader.zy?.buf.length) llmClose();
+        if (llm.queue.length) llmDrain();
+      }
+      if (llm.line.until && simTime >= llm.line.until) { llm.line.until = 0; llmShowLine(); }
       if (plots.focus!==null && simTime-plots.focusAt>=20000) focusScene(null);
       if (mode === 'solo' && recital && (!paused || virtual)) updateRecital(dt);
     }
@@ -8290,6 +8861,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       beatWrap.hidden = !beat;
       if (beat) el('sRhythm').textContent = beat;
     }
+    const judgeWrap = el('sJudgeWrap');
+    judgeWrap.hidden = !llmLive();
+    if (llmLive()) el('sJudge').textContent = llm.script ? '模型（預先讀好）' : llmCan() ? (llm.error ? '模型 · 上一句辭典代讀' : '模型') : recital ? '辭典' : '模型未設金鑰 · 辭典代讀';
     el('energy').value = charge;
     const gauge = el('water');
     gauge.hidden = !(dry > 0 || visualDry > 0);
@@ -9401,8 +9975,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       stopRecital();
       if (panel.open && !el('recitalMenu').hidden) panel.close();
     }
-    if (mode !== next) { clearPointerPhrase(); clearHeavy(); }
+    if (mode !== next) { clearPointerPhrase(); clearHeavy(); llmSettle(); }
     mode = next;
+    judgeUI();
     syncDryConstants(next === 'solo' ? soloDryRate : roomDryRate);
     el('demo').hidden=next!=='solo';
     updatePaceButton();
@@ -10479,6 +11054,19 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       return {heard, words, noise: milli(noise)};
     },
     card: openCard,
+    judge: {
+      mode: value => { setJudge(value === true || value === 'llm' ? 'llm' : 'lexicon'); return llm.on; },
+      key: setLlmKey,
+      oracle: fn => { llm.oracle = typeof fn === 'function' ? fn : null; judgeUI(); },
+      article: (text, quick) => startArticleJudged(String(text), !!quick),
+      request: req => ({instructions: LLM_SYSTEM, input: llmUserText(req), schema: LLM_SCHEMA, model: LLM_MODEL}),
+      part: llmPart, one: llmOne,
+      read: () => article ? article.sentences.map(x => ({text: x.text, feel: x.feel, tension: x.tension, by: x.by, type: x.type, closes: x.closes, biome: x.eco.biome, label: x.eco.label})) : null,
+      state: () => ({on: llm.on, live: llmLive(), can: llmCan(), pending: llm.queue.filter(f => f.state === 'pending').length, queued: llm.queue.length,
+        words: flowers.flatMap(f => f.words.filter(w => w.reading).map(w => w.word + (w.by === 'model' ? '*' : ''))),
+        open: llm.frag ? llm.frag.text : '', calls: llm.calls, failed: llm.failed, error: llm.error, scripted: !!llm.script,
+        line: {...llm.line, shown: el('readLine').classList.contains('on')}, cache: llm.cache.size})
+    },
     // Dress every head in one species, to look at its shape. The next word a flower reads undoes it.
     wear: kind => { if (!heads[kind]) return false; for (const f of flowers) { f.look = f.shown = kind; f.turnAt = undefined; f.pose = null; f.poseAt = -1; } return true; },
     feelings: () => FEELINGS.slice(1).map(x => ({...x})),
