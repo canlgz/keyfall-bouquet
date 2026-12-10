@@ -1317,6 +1317,20 @@ async function testJudge() {
   const cards = J().words;
   assert(cards.includes('全毀了*') && cards.includes('沒關係*'), 'the model\'s words were given to the flowers as they were written: ' + cards);
   assert.equal(asked.length, 2, 'playing the article asks nothing more');
+  // 8b. a demonstration carries readings made ahead of time: no key, no request
+  k.judge.oracle(null);
+  const sent = J().calls;
+  k.demo('kangqiao');
+  assert.equal(J().can, false);
+  assert.equal(J().scripted, true, 'the piece comes with its readings');
+  for (let i = 0; i < 60; i++) k.advance(.5);
+  assert(J().words.filter(w => w.endsWith('*')).length >= 5, 'the flowers read the model\'s words: ' + J().words);
+  assert.equal(element('sJudge').textContent, '模型（預先讀好）');
+  assert.equal(J().calls, sent, 'nothing is asked');
+  k.demo('keysmash');
+  assert.equal(J().scripted, false, 'mashing is left to the lexicon');
+  k.demo(null);
+  k.judge.oracle(() => judgeReply(judgePart('無', 0, 0, '無')));
   // 9. nothing written is kept; the key lives only in its own entry
   k.judge.key('sk-test-1234');
   assert.equal(disk.get('keyfall.llmKey'), 'sk-test-1234');
