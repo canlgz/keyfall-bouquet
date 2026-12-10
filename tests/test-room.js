@@ -800,7 +800,31 @@ function testProseEcology() {
   k.advance(2.5);
   assert.equal(k.state().ecology.vitality, 0, 'meaningless typing carries zero ecological vitality');
   assert.equal(k.state().scenes.length, 0, 'meaningless typing spawns no ecological companions');
-  assert.equal(element('sEcoWrap').hidden, true);
+  // Mashing is no longer met with silence: it comes up as weeds, and sense wears them back.
+  const wild = k.state().ecology;
+  assert.equal(wild.biome, 'weeds');
+  assert(wild.weeds >= 3 && wild.depth > .5 && wild.scored === 0, 'six mashed runs raise weeds');
+  assert.equal(element('sEcoWrap').hidden, false);
+  assert(element('sEco').textContent.includes('亂草荒徑'));
+  k.feed('the morning light is warm and gentle, and i love this quiet garden. ');
+  k.advance(2.5);
+  assert(k.state().ecology.weeds < wild.weeds - 2, 'words that mean something wear the weeds back');
+  k.feed('happy and grateful, the warm sun brings hope and joy to every flower in the garden. ');
+  k.advance(2.5);
+  assert.equal(k.state().ecology.weeds, 0);
+  assert.notEqual(k.state().ecology.biome, 'weeds');
+  for (const [text, biome] of [
+    ['asdf jkl; qwer uiop zxcv bnm', 'weeds'], ['lkjhgfdsa poiuytrewq mnbvcxz fjdksla; sdfsdfsdf', 'weeds'],
+    ['ㄚㄚㄚㄚㄚㄚ ㄇㄉㄈㄎ ㄏㄏㄏㄏ', 'weeds'], ['啊啊啊啊啊啊啊啊啊啊啊啊啊啊啊啊啊啊', 'weeds'], ['1234567890-= ////////', 'weeds']
+  ]) assert.equal(k.prose(text).biome, biome, text);
+  assert(k.prose('AAAAAAAAAAAA GGGGGGGG!!!!!!!! HHHHHHHHH').heat > k.prose('asdf jkl; qwer uiop zxcv').heat, 'shouting runs hotter than idle rolling');
+  for (const text of [
+    'The quick brown fox jumps over the lazy dog. I met Ozymandias and Wordsworth in Kangqiao yesterday.',
+    '今天天氣很好，我和朋友去公園散步，看到很多花。政府因為預算問題決定延後計畫。',
+    'I saw a tree, and we were there; the power of every answer is sweet.'
+  ]) assert(k.prose(text).weeds < 1.5 && k.prose(text).biome !== 'weeds', text);
+  assert(k.prose('哈哈哈哈哈哈哈哈 hahahaha lol').v > 0 && k.prose('哈哈哈哈哈哈哈哈 hahahaha lol').weeds === 0, 'typed laughter is warm, not noise');
+  assert(k.prose('嗚嗚嗚嗚嗚嗚嗚嗚').v < 0, 'typed sobbing is cold');
 
   const dryPlain = client(false, true, {benchmark:true, deny:true});
   const dryWarm = client(false, true, {benchmark:true, deny:true});
@@ -1559,7 +1583,10 @@ function testRecitals() {
     'Sonnet 18 · William Shakespeare · 十四行詩',
     '"Hope" is the thing with feathers · Emily Dickinson · 美詩',
     'Ozymandias · Percy Bysshe Shelley · 十四行詩',
-    'Invictus · William Ernest Henley · 英詩'
+    'Invictus · William Ernest Henley · 英詩',
+    '〈亂打一通〉 不知道想說什麼的手 · 亂打',
+    '〈亂打之後，慢慢說〉 某個很累的晚上 · 亂打轉述',
+    'Keysmash, then a breath · anyone, late at night · 亂打轉述'
   ]);
   assert(choices.every(b => b.getAttribute('data-eco')?.length >= 4), 'every recital carries its ecological subtitle');
   choices[0].onclick();

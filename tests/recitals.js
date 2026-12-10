@@ -667,5 +667,86 @@
         "I am the master of my fate,",
         "I am the captain of my soul."
       ]
+    },
+    {
+      "id": "keysmash",
+      "title": "亂打一通",
+      "author": "不知道想說什麼的手",
+      "year": 2026,
+      "kind": "亂打",
+      "eco": "雜草初生 → 荒草沒徑",
+      "lang": "en",
+      "haste": 0.6,
+      "lines": [
+        "asdf jkl; asdf jkl; asdfghjkl",
+        "qwer uiop qwerty zxcv bnm,./",
+        "fjdksla; fjdkslaghf dkslaoeiru",
+        {
+          "rest": 300
+        },
+        "lkjhgfdsa poiuytrewq mnbvcxz",
+        "sdfsdfsdf jkjkjkjk ;lkj;lkj",
+        "AAAAAAAAAAAA GGGGGGGG!!!!!!",
+        {
+          "rest": 560
+        },
+        "dfghjkdfghjk 1234567890-=",
+        "xcvbnm,xcvbnm, hhhhhhhhhh",
+        "qpwoeiruty alskdjfhg zmxncbv"
+      ]
+    },
+    {
+      "id": "mashtea",
+      "title": "亂打之後，慢慢說",
+      "author": "某個很累的晚上",
+      "year": 2026,
+      "kind": "亂打轉述",
+      "eco": "亂草叢生 → 破曉回春",
+      "lang": "zh-Hant",
+      "lines": [
+        "ㄚㄚㄚㄚㄚㄚㄚㄚ ㄇㄉㄈㄎ ㄏㄏㄏㄏ",
+        "asdfjkl; asdfjkl; qwerqwer",
+        "啊啊啊啊啊啊啊啊啊啊！！！！！",
+        "煩死了煩死了，什麼都不想寫。",
+        {
+          "rest": 300
+        },
+        "算了。",
+        "先喝一口茶，慢慢說。",
+        "今天其實很累，被罵了，心裡很委屈。",
+        "可是回家的路上，風很溫柔，",
+        {
+          "rest": 560
+        },
+        "月亮也很亮。",
+        "我想，睡一覺就會好一點。",
+        "明天還是想好好地開花。"
+      ]
+    },
+    {
+      "id": "breath",
+      "title": "Keysmash, then a breath",
+      "author": "anyone, late at night",
+      "year": 2026,
+      "kind": "亂打轉述",
+      "eco": "亂草叢生 → 靜水茶煙",
+      "lang": "en",
+      "lines": [
+        "asdfghjkl asdfghjkl sdkjfhskdjfh lkjhgfdsa",
+        "AAAAAAAAAA GGGGGGGG WHAT IS THIS!!!!!",
+        "qwoeiruty zmxncbv alskdjfhg fjdksla ugh",
+        {
+          "rest": 300
+        },
+        "ok.",
+        "i am tired, and i am angry, and i do not know why.",
+        "nothing i type means anything tonight.",
+        {
+          "rest": 560
+        },
+        "but the window is open, and the rain is soft.",
+        "i breathe. the tea is warm in my hands.",
+        "maybe tomorrow i will write something kind and true."
+      ]
     }
   ];
