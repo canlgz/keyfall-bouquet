@@ -5975,6 +5975,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
 回信三到四句、九十個字以內的繁體中文（原文全是英文時用英文，六十個詞以內）。用第一人稱，說你一路感覺到什麼、哪裡轉了彎、哪個詞留在你身上、你現在是什麼樣子。像一束花在說話：具體、安靜、有畫面，用花、葉、根、水、光、風、刺來說。不說教、不勸告、不分析對方、不發問、不稱讚文筆、不提數字與讀數、不用表情符號。`;
   const LETTER_SCHEMA = {type: 'object', additionalProperties: false, required: ['letter'], properties: {letter: {type: 'string'}}};
   const zhCount = n => n >= 2 && n <= 10 ? '兩三四五六七八九十'[n - 2] : ' ' + n + ' ';
+  const zhOrdinal = n => n >= 1 && n <= 10 ? '一二三四五六七八九十'[n - 1] : ' ' + n + ' ';
   const heardMost = () => [...life.heard].filter(([word, n]) => n >= 2 && Array.from(word).length <= 8).sort((a, b) => b[1] - a[1])[0];
   function letterLocal() {
     const flow = life.flow, n = life.count, eco = ecologySummary();
@@ -5985,7 +5986,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     else out.push(flow.at(-1).v >= flow[0].v ? '字裡的溫度一路沒有降下來。' : '字裡的溫度慢慢降下來了。');
     let turn = 0, most = 0;
     for (let i = 1; i < flow.length; i++) if (Math.abs(flow[i].v - flow[i - 1].v) > most) { most = Math.abs(flow[i].v - flow[i - 1].v); turn = i; }
-    if (most >= 2) out.push('第' + zhCount(n - flow.length + turn + 1) + '句忽然' + (flow[turn].v < flow[turn - 1].v ? '冷下來，我的花瓣跟著收了一下。' : '回暖，我跟著鬆開了。'));
+    if (most >= 2) out.push('第' + zhOrdinal(n - flow.length + turn + 1) + '句忽然' + (flow[turn].v < flow[turn - 1].v ? '冷下來，我的花瓣跟著收了一下。' : '回暖，我跟著鬆開了。'));
     const cold = felt.reduce((low, point) => !low || point.v < low.v ? point : low, null), warm = felt.reduce((high, point) => !high || point.v > high.v ? point : high, null);
     if (cold && warm && cold.v <= -1 && warm.v >= 1 && cold.f !== warm.f) out.push('最冷的地方是' + feelName(cold) + '，最亮的地方是' + feelName(warm) + '。');
     const again = heardMost(), kept = life.strong;

@@ -1421,6 +1421,7 @@ async function testLife() {
   k.life.letter();
   assert.match(L().letter, /^你寫了三句，我一句一句跟著。從「喜」開始，停在「哀」。/, L().letter);
   assert(L().letter.includes('現在我是「'), L().letter);
+  assert(L().letter.includes('第三句忽然冷下來'), 'the turn is counted as an ordinal: ' + L().letter);
   assert.match(L().letterBy, /沒有連網/);
   assert.equal(element('letterCard').hidden, false);
   assert.equal(k.judge.state().calls, calls, 'the lexicon\'s letter never leaves the page');
