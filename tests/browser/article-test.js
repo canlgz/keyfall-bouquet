@@ -27,7 +27,7 @@ const EN = `The morning was bright and I felt calm. Then the phone rang, and eve
     await p.goto(url); await sleep(1600); await p.evaluate(() => window.__kf.solo()); await sleep(300); return p;
   };
   const st = (p) => p.evaluate(() => { const s = window.__kf.state(); const id = (x) => document.getElementById(x); return { art: s.article, eco: s.ecology, tags: s.tags.map((t) => t.word), chars: s.typed,
-    arc: !id('arcWrap').hidden, note: id('arcNote').textContent, caption: id('recitalCaption').textContent, line: id('recitalCurrent').textContent, hud: id('sEco').textContent, demo: id('demo').textContent }; });
+    arc: !id('arcWrap').hidden, count: id('sCount').textContent, flowers: +id('sFlowers').textContent, note: id('arcNote').textContent, caption: id('recitalCaption').textContent, line: id('recitalCurrent').textContent, hud: id('sEco').textContent, demo: id('demo').textContent }; });
   const done = async (p, limit = 90) => { for (let i = 0; i < limit; i++) { await sleep(1000); const s = await p.evaluate(() => window.__kf.state().article); if (!s || s.done) return s; } return null; };
 
   // 1. the box in the 示範 panel
@@ -65,7 +65,9 @@ const EN = `The morning was bright and I felt calm. Then the phone rang, and eve
     ok(labels.size >= 3 && highest > .4 && lowest < -.3, 'the ecology moved both ways while it was read', [[...labels], highest, lowest]);
     await sleep(5000);
     s = await st(p);
-    ok(/起伏 0\.\d\d/.test(s.note) && /→/.test(s.note), 'afterwards the note gives the swing and the path', s.note);
+    ok(/起伏 0\.\d\d/.test(s.note) && /→/.test(s.note) && s.art.ready, 'afterwards the note gives the swing and the path', s.note);
+    const end = { count: s.count, flowers: s.flowers, tags: s.tags.join() };
+    ok(end.count === '159' && end.flowers >= 15, 'the whole piece is in the bouquet', end);
     await p.screenshot({ path: out + 'article-done.png' });
     // look back: click the sixth point, then arrow keys
     const box = await p.locator('#arc').boundingBox();
@@ -73,10 +75,12 @@ const EN = `The morning was bright and I felt calm. Then the phone rang, and eve
     await p.mouse.click(xOf(5), box.y + box.height / 2); await sleep(3200);
     s = await st(p);
     ok(s.art.view === 5 && s.eco.wilt > .4 && /第 6 句/.test(s.note), 'a click on the curve goes back to that sentence, wilted', [s.art.view, s.eco.label, s.eco.wilt, s.note]);
+    ok(s.count === '105' && s.flowers === 14 && s.flowers < end.flowers && !s.tags.includes('開花'), 'with the flowers and the words it had by then', [s.count, s.flowers, s.tags]);
     await p.screenshot({ path: out + 'article-back-low.png' });
     await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await sleep(3200);
     s = await st(p);
     ok(s.art.view === 1 && s.eco.flourish > .5, 'arrow keys walk the sentences; the second one flourishes', [s.art.view, s.eco.label, s.eco.flourish]);
+    ok(s.count === '46' && s.flowers === 9 && s.tags.join() === '茶,開心,陽光,結婚', 'as a bouquet of nine flowers', [s.count, s.flowers, s.tags]);
     await p.screenshot({ path: out + 'article-back-high.png' });
     // the saved picture carries the curve
     await p.click('#export'); await sleep(200);
@@ -88,6 +92,7 @@ const EN = `The morning was bright and I felt calm. Then the phone rang, and eve
     await p.focus('#arc'); await p.keyboard.press('Escape'); await sleep(300);
     s = await st(p);
     ok(s.art && s.art.view === null, 'Escape returns to the end', s.art && s.art.view);
+    ok(s.count === end.count && s.flowers === end.flowers && s.tags.join() === end.tags, 'and the bouquet of the end is back', [s.count, s.flowers]);
     // nothing of the article is kept
     const kept = await p.evaluate(() => JSON.stringify(Object.entries(localStorage)) + JSON.stringify(window.__kf.saved()));
     ok(!/結婚|陽光很好|窗邊/.test(kept), 'no word of the article is in storage', kept.length);
@@ -127,9 +132,11 @@ const EN = `The morning was bright and I felt calm. Then the phone rang, and eve
     await p.evaluate((t) => window.__kf.article(t, true), ZH);
     const s = await done(p);
     ok(s && s.done && s.n === 10, 'with reduced motion it still reads to the end', s);
-    await p.evaluate(() => window.__kf.arcView(5)); await sleep(500);
+    // chosen while the last characters are still falling: honoured once they land
+    await p.evaluate(() => window.__kf.arcView(5)); await sleep(4000);
     const e = (await st(p)).eco;
     ok(e.wilt > .4, 'and looking back changes the ecology at once', [e.label, e.wilt]);
+    ok((await st(p)).flowers === 14, 'and the bouquet with it', (await st(p)).flowers);
     await ctx.close(); }
 
   console.log('console errors', JSON.stringify(errs));

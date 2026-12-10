@@ -227,7 +227,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardImages">意象 <span id="cardChips"></span></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span class="ver" id="sVersion">v1.25 · 2026-12-10</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span class="ver" id="sVersion">v1.26 · 2026-12-10</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -248,7 +248,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>自己玩的時候，狀態列的「節奏」顯示手的狀態：<b>流暢</b>、<b>急促</b>、<b>斷續</b>、<b>徐緩</b>、<b>遲疑</b>（一句話寫到一半停下來，而且不只一次；句號之後的停頓只算換氣）。急促時花的擺動與空中的微景跟著加快；遲疑時慢下來，撥弦變輕、餘音變長。節奏只在頁面開著時存在，不會存檔。</p>
       <h3>讀一篇文章的起伏</h3>
       <p>自己玩的時候，「示範」最上面有「<b>讀我的文章</b>」：貼上一段文字（或選一個文字檔，最多 1,500 字），花會一句一句讀。每一句讀兩件事，一是字面的心意，二是句子的節奏：<b>急促</b>（很短的句子、接連的短句、驚嘆）、<b>層遞</b>（排比與重複的句首）、<b>頓挫</b>（一兩個字就一頓）、<b>綿長</b>（長句一氣呵成）、<b>徘徊</b>（刪節號、破折號、疊字）、<b>收束</b>（結尾忽然變短），其餘是<b>平穩</b>。文字照示範的方式從字幕飛進花束，花的生態跟著最近幾句生長或枯萎，寫得快慢與句間的停頓也照節奏走。</p>
-      <p>畫面下方的曲線一句一點：往上是暖、往下是冷，線越粗越緊繃。讀完後點曲線上的任一點（或用左右方向鍵）可以回看那一句當時的生態；存圖會把曲線一起存下來。文章只留在這一頁的記憶體裡，不存檔也不上傳，重新整理就消失。這是照規則讀的，不是語言模型，冷僻的詞與反諷可能讀不到。</p>
+      <p>畫面下方的曲線一句一點：往上是暖、往下是冷，線越粗越緊繃。讀完後點曲線上的任一點（或用左右方向鍵）可以回到那一句：花的朵數、每朵開到哪裡、荊棘、亂草與生態都是那一句寫完時的樣子，再點一次或按 Esc 回到結尾；存圖會把曲線一起存下來。文章只留在這一頁的記憶體裡，不存檔也不上傳，重新整理就消失。這是照規則讀的，不是語言模型，冷僻的詞與反諷可能讀不到。</p>
       <h3>文章背後的隱藏心意與時光速度</h3>
       <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。右上角可隨時切換「<b>速度：一般</b>」（停筆八分鐘自然漸枯）與「<b>速度：快速</b>」（約二十秒縮時觀察枯榮）。</p>
       <h3>冷暖、張力與意象字元</h3>
@@ -256,7 +256,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <div id="legendFamilies"></div>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v1.25 · 2026-12-10</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v1.26 · 2026-12-10</b></p>
     </section>
     <div id="exports" hidden>
       <div class="choice"><button id="png">下載圖片</button></div>
@@ -268,7 +268,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v1.25', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v1.26', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -1451,13 +1451,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return by[top] / total >= .6 ? top : -1;
   }
   const weedState = () => inRoom() && logic ? logic : proseState;
-  const weedsNow = () => weedState().weeds || 0;
+  const weedsNow = () => articleShot()?.weeds ?? (weedState().weeds || 0);
   let weedBand = 0, weedLevelBefore = 0;
   function growWeeds(dt) {
     const level = weedsNow();
     weedsShown = MOTION < 1 || Math.abs(level - weedsShown) < .01 ? level
       : weedsShown + clamp(level - weedsShown, -dt * 2.2, dt * 3.4);
-    const heat = weedState().heat || 0;
+    const heat = articleShot()?.heat ?? (weedState().heat || 0);
     weedHeat += (heat - weedHeat) * Math.min(1, dt * 2.5);
     // Coming down through a threshold is heard as a clearing. A reseed or a restore is not.
     const band = level >= 9.5 ? 3 : level >= 5 ? 2 : level >= 2.5 ? 1 : level > .05 ? .5 : 0;
@@ -2200,7 +2200,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   const intervals = [];
   let soloReader = newReader();
   let recentReadings = [], bramble = 0;
-  const brambleNow = () => inRoom() && logic ? logic.bramble : bramble;
+  const brambleNow = () => inRoom() && logic ? logic.bramble : articleShot()?.bramble ?? bramble;
   const emptySem = () => ({ n: 0, v: 0, a: 0, cats: Array(8).fill(0) });
   function dominant(sem) {
     let best = 0;
@@ -4463,8 +4463,100 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       y: Number.isFinite(baseline.top - canvas.top) ? (baseline.top - canvas.top) / cw - .5 : undefined
     };
   }
+  // ---- The bouquet as it stood at each sentence ----
+  // When a sentence ends, every flower is noted with how many characters it will hold once those
+  // still in the air have landed. A flower's numbers are taken the moment that count is reached,
+  // so what a later sentence adds does not leak back. Looking back swaps in flowers built from
+  // those numbers; the living ones are set aside untouched and come back as they were.
+  function flowerShot(f) {
+    const bud = f.replacement;
+    return {slot: f.slot, kind: bud?.kind ?? f.kind, special: (bud ? bud.special : f.special) || '', hue: bud?.hue ?? f.targetHue,
+      sat: bud?.sat ?? f.sat, big: bud?.big ?? f.targetBig, steps: bud ? 0 : Math.min(STEPS, f.steps), planted: f.planted,
+      delivered: bud ? 0 : f.delivered, dust: bud ? 0 : f.dust, chars: bud ? [] : f.chars.slice()};
+  }
+  function articleMark(index) {
+    const a = article;
+    if (!a || a.marks[index]) return;
+    const rows = flowers.map(f => ({f, born: f.born, need: f.delivered + f.reserved, sem: {...f.sem, cats: f.sem.cats.slice()},
+      shot: flowerShot(f), final: !f.reserved}));
+    // Everything in the air at this moment belongs to this sentence or one before it.
+    const mark = a.marks[index] = {typed, fed: fed + fallers.length + beads.length, bramble: brambleNow(),
+      weeds: proseState.weeds, heat: proseState.heat, rows};
+    if (rows.some(r => !r.final)) a.unsettled.push(mark);
+  }
+  function articleSettle() {
+    const a = article;
+    let keep = 0;
+    for (const mark of a.unsettled) {
+      let waiting = false;
+      for (const r of mark.rows) {
+        if (r.final) continue;
+        // A stem given a new head since then keeps the numbers noted at the sentence's end.
+        if (r.f.born !== r.born) r.final = true;
+        else if (r.f.delivered >= r.need) { r.shot = flowerShot(r.f); r.final = true; }
+        else waiting = true;
+      }
+      if (waiting) a.unsettled[keep++] = mark;
+    }
+    a.unsettled.length = keep;
+  }
+  function articleReady(a) { return a.done && !a.unsettled.length && a.marks.length === a.sentences.length; }
+  // The record being looked back at, if any.
+  function articleShot() { return article && article.live && article.view !== null ? article.marks[article.view] : null; }
+  function showArticleShot(mark) {
+    const a = article;
+    closeCard();
+    if (!a.live) {
+      // Put the living bouquet away as it is; nothing below touches it.
+      if (shapeDirty) saveShape();
+      a.live = flowers;
+    }
+    let count = mark.rows.length;
+    while (count > 5 && !mark.rows[count - 1].shot.planted) count--;
+    flowers = [];
+    for (let i = 0; i < count; i++) {
+      const r = mark.rows[i], shot = r.shot, was = a.live[i];
+      const f = newFlower({kind: shot.kind, hue: shot.hue, sat: shot.sat, big: shot.big, special: shot.special}, true, shot.slot, i);
+      Object.assign(f, {born: r.born, steps: shot.steps, full: shot.steps >= STEPS, delivered: shot.delivered, dust: shot.dust,
+        chars: shot.chars.slice(), dirty: true, sem: {...r.sem, cats: r.sem.cats.slice()}, words: was.born === r.born ? was.words : []});
+      f.open = f.goal = clamp01(shot.steps / STEPS);
+      if (!shot.planted) { f.planted = false; f.s = 0; }
+      updateFamily(f, true);
+      flowers.push(f);
+    }
+    // Words still hanging at the end are shown only if they already hung on the same head then.
+    for (const t of tags) {
+      if (!t.word) continue;
+      t.home ??= t.flower;
+      const i = a.live.indexOf(t.home), f = flowers[i];
+      t.away = !(f && f.planted && f.born === t.home.born && t.born <= mark.typed);
+      t.flower = t.away ? t.home : f;
+      t.positioned = false;
+    }
+    dustDirty = true;
+  }
+  function leaveArticleShot() {
+    const a = article;
+    if (!a || !a.live) return;
+    closeCard();
+    flowers = a.live;
+    a.live = null;
+    // The looked-at flowers borrowed the same colours and cells; give them back.
+    for (const f of flowers) {
+      dye(f.mat, f.hue, f.sat / 100);
+      updateFamily(f, true);
+      f.grains = null;
+      f.dirty = true;
+    }
+    for (const t of tags) {
+      if (t.home) { t.flower = t.home; t.positioned = false; }
+      t.home = null; t.away = false;
+    }
+    dustDirty = true;
+  }
   function closeArticle() {
     if (!article) return;
+    leaveArticleShot();
     article = null;
     ecoKey = null;
     el('arcWrap').hidden = true;
@@ -4481,7 +4573,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     recital.afters = read.lineOf.map((i, line) => read.joins[line] ? 0 : read.sentences[i].after * speed);
     recital.joins = read.joins;
     recital.wait = quick ? .8 : 1.6;
-    article = {...read, at: -1, view: null, cursor: -1, progress: 0, since: 0, from: null, mix: null, mixKey: -1, done: false, quick};
+    article = {...read, at: -1, view: null, cursor: -1, progress: 0, since: 0, from: null, mix: null, mixKey: -1, done: false, quick,
+      marks: [], unsettled: [], live: null};
     el('arcWrap').hidden = false;
     layoutArc();
     drawArc();
@@ -4504,8 +4597,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   function viewArticle(index) {
     const a = article;
     if (!a || !a.done) return;
+    // Not before the last characters have landed and every sentence has its record: a point
+    // chosen in that second or two is kept and shown the moment they have.
+    if (!articleReady(a)) { a.wanted = index; return; }
+    a.wanted = undefined;
     a.view = Number.isInteger(index) && index >= 0 && index < a.sentences.length && index !== a.view ? index : null;
-    shapeDirty = true;
+    if (a.view === null) leaveArticleShot(); else showArticleShot(a.marks[a.view]);
     drawArc();
     hud();
   }
@@ -4519,7 +4616,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       const x = a.sentences[Math.max(0, a.cursor)];
       return '第 ' + (Math.max(0, a.cursor) + 1) + '／' + n + ' 句 · ' + x.name + (a.at >= 0 && a.sentences[a.at].eco.label ? ' · ' + a.sentences[a.at].eco.label : '');
     }
-    return (a.truncated ? '只讀了前 ' + ARTICLE_LIMIT + ' 字 · ' : '') + '起伏 ' + a.swing.toFixed(2) + (a.path ? ' · ' + a.path : '') + ' · 點曲線回看';
+    return (a.truncated ? '只讀了前 ' + ARTICLE_LIMIT + ' 字 · ' : '') + '起伏 ' + a.swing.toFixed(2) + (a.path ? ' · ' + a.path : '') + (articleReady(a) ? ' · 點曲線回看' : '');
   }
   function layoutArc() {
     // The bar below grows a second row on a phone once it has more to say; stay clear of it.
@@ -4677,7 +4774,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       if (d.pos) {
         previousLine.textContent = d.piece.lines[d.line];
         // A sentence wrapped over several rows is still one sentence to the reader.
-        if (!d.joins || !d.joins[d.line]) drop('\n', undefined, {});
+        if (!d.joins || !d.joins[d.line]) {
+          drop('\n', undefined, {});
+          if (article) articleMark(article.lineOf[d.line]);
+        }
       }
       d.pos = 0;
       d.resting = false;
@@ -4689,7 +4789,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         d.wait += 5;
         lineInk.textContent = d.piece.article ? '讀完了 · 點下方曲線回看每一句' : '寫完了 · 換你';
         if (article) { article.done = true; article.from = articleEco(); article.at = article.sentences.length - 1; article.since = simTime; article.progress = article.sentences.length; drawArc(); }
-        if (grandTime < 0) setEnergy(1);
+        // A recital ends in full bloom. An article ends the way its last sentence left the flowers.
+        if (grandTime < 0 && !d.piece.article) setEnergy(1);
         return;
       }
       item = d.lines[++d.line];
@@ -6953,7 +7054,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const world = unit * cw / SS;
     const loosen = grandTime >= 0 && MOTION === 1 ? Math.sin(Math.PI * grandTime / 6) ** 2 : 0;
     for (const t of tags) {
-      if (!t.word) continue;
+      if (!t.word || t.away) continue;
       t.inkWeight = loadAt(t.load, now, MOTION === 1);
       if (t.breakPose) {
         updateBrokenTag(t, now);
@@ -7782,10 +7883,26 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       status.textContent = '這次無法匯出圖片';
     }
   }
+  // A bar button pressed with a pointer must not stay armed. Left focused, the next space or Enter
+  // typed for the bouquet would press it again: after 重新播種 that wiped the flowers and their turn.
+  // A button reached with the keyboard keeps the focus and still answers to space.
+  let pointerPress = false;
+  const typingFocus = () => matchMedia('(pointer:fine)').matches && (mode === 'solo' || mode === 'seat');
+  addEventListener('click', e => {
+    pointerPress = e.detail > 0 && !!e.target?.closest?.('.bar button');
+  }, true);
+  addEventListener('click', e => {
+    if (!pointerPress) return;
+    pointerPress = false;
+    const pressed = e.target.closest('.bar button');
+    if (document.activeElement !== pressed) return;
+    if (typingFocus()) kb.focus({ preventScroll: true }); else pressed.blur();
+  });
   function openPanel(panelMode) {
     if (panel.open) return;
     closeCard();
-    previousFocus = document.activeElement;
+    // Opened with a pointer, the panel hands the focus back to the typing field, not to its button.
+    previousFocus = pointerPress ? null : document.activeElement;
     kb.blur();
     pointer = null;
     const choosing = panelMode === 'demo';
@@ -7852,6 +7969,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (recital && !el('recitalMenu').hidden && matchMedia('(pointer:fine)').matches)
       kb.focus({ preventScroll: true });
     else if (previousFocus && previousFocus !== kb) previousFocus.focus({ preventScroll: true });
+    else if (!previousFocus && typingFocus()) kb.focus({ preventScroll: true });
   });
 
   let lastT = 0,
@@ -7891,7 +8009,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     }
     const rate = rateCount / 2;
     vigor += (Math.min(1, rate / 7) - vigor) * Math.min(1, dt * (rate / 7 > vigor ? 4 : 0.9));
-    growth += (1 - Math.exp(-fed / 90) - growth) * Math.min(1, dt * 2);
+    // The flowers are changed here, before this frame is drawn, never in the middle of one.
+    if (article && article.wanted !== undefined && articleReady(article)) viewArticle(article.wanted);
+    growth += (1 - Math.exp(-(articleShot()?.fed ?? fed) / 90) - growth) * Math.min(1, dt * 2);
     if (dustDirty) collectGrains();
     drawScene(dt, paint);
     let keep = 0, watered = false;
@@ -7932,6 +8052,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (watered) updateWeather(0);
     updatePetals(dt);
     updateBeads(dt);
+    if (article && article.unsettled.length) articleSettle();
     updateTags(dt, paint);
     if (paint) {
       updateMound();
@@ -7940,7 +8061,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (mode === 'solo' && retainShape && shapeDirty && simTime - shapeSavedAt >= 1000) saveShape();
   }
   function hud() {
-    el('sCount').textContent = typed;
+    el('sCount').textContent = articleShot()?.typed ?? typed;
     el('sFlowers').textContent = flowers.filter((f) => f.planted).length;
     const eco = ecologySummary(), ecoWrap = el('sEcoWrap');
     if (ecoWrap) {
@@ -8022,6 +8143,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   function saveShape(flush = false) {
     if (mode !== 'solo' || !(shapeDirty || (flush && retainShape))) return;
+    // A bouquet being looked back at is not the one to keep.
+    if (article && article.live) return;
     // Only committed, planted geometry can outlive a visit. All leaf values are numbers.
     const snapshot = {
       scenes:plots.scenes.filter(s=>s && !s.seed).map(s=>[s.slot,kindIds.indexOf(s.kind),s.text.length,packScene(s).used,
@@ -9057,6 +9180,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     seenCheckpoint, announcedRelief = 0;
   function setMode(next) {
     if (mode === 'solo' && next !== 'solo') {
+      closeArticle();
       if (shapeDirty) saveShape();
       closeCard();
       stopRecital();
@@ -10170,7 +10294,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       pointerPhrase:loadedPhrase(), pointerIndex, heavyDrops, soundMood:moodNow(), feelSounds, weedSounds, clearings, weedsShown,
       weedBy: inRoom() && logic ? logic.weedBy.join(',') : '', weedShare: weedShare.map(milli).join(','),
       article: article ? {n: article.sentences.length, at: article.at, view: article.view, done: article.done, progress: milli(article.progress),
-        path: article.path, swing: article.swing, truncated: article.truncated, note: el('arcNote').textContent, shown: !el('arcWrap').hidden} : null,
+        path: article.path, swing: article.swing, truncated: article.truncated, note: el('arcNote').textContent, shown: !el('arcWrap').hidden,
+        ready: articleReady(article), looking: !!article.live} : null,
       rhythm: {tempo: milli(rhythm.tempo), hesitation: milli(rhythm.hesitation), reading: rhythmReading(), pace: milli(rhythmPace())},
       heavy:weightedTags(),
       run:soloReader.run, zhuyin:zyCount, held:soloReader.zy?.buf.length || 0, card: cardFlower ? cardFlower.mat - 10 : null,
@@ -10202,7 +10327,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         return {word:p.release.word, hue:p.release.hue, rank:p.rank, x:p.landX, y:TABLE_Y, z:p.landZ, age, opacity:restOpacity(age)};
       }),
       glow: glowAlpha,
-      tags: tags.filter(t => t.word && !t.breakPose && (t.fade < 0 || t.released)).map(t => ({
+      tags: tags.filter(t => t.word && !t.away && !t.breakPose && (t.fade < 0 || t.released)).map(t => ({
         word: t.word, flower: t.flower.mat - 10, alpha: t.alpha, ...(t.seats ? {seats:t.seats.slice()} : {})
       })),
       overlay: panel.open,

@@ -931,16 +931,57 @@ function testArticle() {
   assert(s.typed >= 150 && s.tags.length >= 4, 'every character fell into the bouquet and words hang on it');
   assert.equal(s.ecology.label, '歲月溫存', 'it ends on the last sentence');
   assert(s.ecology.gain > 1, 'an article moves the whole bouquet');
+  assert.equal(s.grand, false, 'an article does not end in a forced full bloom');
+  assert.equal(s.article.ready, false, 'the last characters are still in the air');
+  k.arcView(3);
+  assert.equal(k.state().article.view, null, 'no looking back until they have landed');
   k.advance(6);
+  assert.equal(k.state().article.ready, true);
+  assert.equal(k.state().article.view, 3, 'the point chosen too early is shown once they have');
+  k.arcView(3);
+  assert.equal(k.state().article.view, null);
+  // the living flowers stood still while they were set aside; let the last one finish opening
+  k.advance(3);
   assert.equal(element('arcWrap').hidden, false, 'the curve stays after the reading');
   assert.equal(element('demo').textContent, '示範');
   assert.equal(element('sRhythmWrap').hidden, true, 'no rhythm is shown once the reading is over');
   assert.equal(element('arcNote').textContent, '起伏 0.41 · 靜憶流年 → 心暖花繁 → 寒風激盪 → 歲月溫存 · 點曲線回看');
 
-  // 3. looking back
+  // 3. looking back: the ecology, and the bouquet as it stood at that sentence
+  const shape = () => {
+    const s = k.state(), planted = s.flowers.filter(f => f.planted);
+    return {n: planted.length, steps: planted.reduce((sum, f) => sum + f.steps, 0), tags: s.tags.map(t => t.word),
+      rows: JSON.stringify(s.flowers.map(f => [f.id, f.kind, f.steps, f.open, f.goal, f.planted, f.materialCount, f.sem.n, f.sem.v]))};
+  };
+  const end = shape(), endSaved = JSON.stringify(k.saved());
+  assert(end.n >= 15 && end.steps < end.n * 11, 'the last flower is still opening: ' + end.n + ' ' + end.steps);
+  let before = {n: 5, steps: 55};
+  for (let i = 0; i < 10; i++) {
+    k.arcView(i);
+    const at = shape();
+    assert(at.n >= before.n && at.steps >= before.steps, 'the bouquet only grows from sentence to sentence: ' + i);
+    assert(at.tags.every(word => end.tags.includes(word)), 'no word hangs that did not hang at the end');
+    before = at;
+  }
+  assert.equal(before.rows, end.rows, 'the last sentence is the bouquet at the end');
+  assert.equal(before.tags.join(), end.tags.join());
+  k.arcView(1);
+  let then = shape();
+  assert.equal(String(element('sCount').textContent), '46', 'the count is the characters written by then');
+  assert.equal(then.n, 9, 'five seeded flowers and four grown from 46 characters');
+  assert(then.steps < end.steps - 80);
+  assert.equal(then.tags.join(), '茶,開心,陽光,結婚', 'only the words that already hung');
+  assert.equal(k.state().article.looking, true);
+  assert.equal(JSON.stringify(k.saved()), endSaved, 'what is kept is still the bouquet at the end');
+  k.arcView(1);
+  assert.equal(shape().rows, end.rows, 'letting go puts every flower back as it was');
+  assert.equal(shape().tags.join(), end.tags.join());
+  assert.equal(String(element('sCount').textContent), String(k.state().typed));
+  assert.equal(k.state().article.looking, false);
   k.arcView(5);
   s = k.state();
   assert.equal(s.article.view, 5);
+  assert.equal(shape().n, 14);
   assert.equal(s.ecology.label, '寒風激盪');
   assert(s.ecology.wilt > .6 && s.ecology.flourish === 0);
   assert.equal(element('arcNote').textContent, '第 6 句 · 急促 · 寒風激盪 — 好想哭。');
@@ -959,8 +1000,12 @@ function testArticle() {
   // 4. nothing of it is kept, and typing takes the table back
   const kept = JSON.stringify(k.saved() || '');
   assert(!/結婚|陽光|article|你的文章/.test(kept), 'neither the text nor the reading is saved');
+  k.arcView(2);
+  assert(shape().n < end.n);
   k.feed('a');
   assert.equal(k.state().article, null, 'a typed key closes the reading');
+  assert.equal(shape().n, end.n, 'and the key lands in the bouquet of the end, not the one looked at');
+  assert.equal(k.state().typed, 160);
   assert.equal(element('arcWrap').hidden, true);
   assert(k.state().ecology.gain === undefined, 'and the ecology is the live one again');
 
@@ -983,7 +1028,31 @@ function testArticle() {
   assert.equal(k.state().article, null);
   assert.equal(k.state().demo.id, 'zhuyin');
   k.demo(null);
-  console.log('Passed article reading: sentences, rhythm kinds, the limit, playback, growth and withering, look-back, and nothing kept.');
+
+  // 6. a long piece: stems are given new heads on the way, and looking back still holds together
+  k.reset(8);
+  const longText = '今天陽光很好，我很開心。後來下雨了，我很難過。'.repeat(60);
+  assert.equal(k.article(longText, true), true);
+  for (let i = 0; i < 900 && !k.state().article.ready; i++) k.advance(.5);
+  s = k.state();
+  assert.equal(s.article.ready, true, 'a long piece is read to the end');
+  assert.equal(s.article.n, 120);
+  const longEnd = shape();
+  assert.equal(longEnd.n, 38, 'every stem is in use');
+  const counts = [];
+  for (const i of [0, 9, 30, 31, 60, 90, 119]) {
+    k.arcView(i);
+    const at = shape();
+    counts.push(at.n);
+    assert(at.n >= 5 && at.n <= 38 && k.state().flowers.every(f => Number.isFinite(f.open) && f.open >= 0 && f.open <= 1));
+    assert.equal(String(element('sCount').textContent), String(Math.floor((i + 1) / 2) * 23 + (i % 2 ? 0 : 12)), 'characters by sentence ' + i);
+  }
+  assert(counts[0] < counts[1] && counts[1] < counts[2] && counts[4] === 38, 'fewer flowers early on: ' + counts.join(' '));
+  k.arcView(119);
+  assert.equal(shape().rows, longEnd.rows, 'and the living bouquet comes back whole');
+  k.reset(9);
+  assert.equal(k.state().article, null);
+  console.log('Passed article reading: sentences, rhythm kinds, the limit, playback, growth and withering, look-back to the bouquet of each sentence, and nothing kept.');
 }
 
 async function testBrambleRoom() {
