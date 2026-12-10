@@ -129,6 +129,18 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .swatch{display:inline-block;width:1.1em;height:.8em;border-radius:2px;margin:0 .3em 0 .7em}
 #recitalChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
 #recitalChoices button{text-align:left;line-height:1.45}
+#articleBox{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#articleOpen{width:100%;text-align:left;line-height:1.45}
+#articleOpen::after{content:attr(data-eco);display:block;margin-top:2px;font-size:11px;color:var(--dim);letter-spacing:.05em}
+#articleText{display:block;width:100%;box-sizing:border-box;min-height:9.5em;margin:8px 0;padding:10px;background:#0d0a13;color:var(--fg);border:1px solid var(--line);border-radius:6px;font:inherit;line-height:1.6;resize:vertical}
+#articleRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#articleCount{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums;font-size:12px}
+#articleCount.over{color:#e9aa5b}
+#articleForm p{margin:8px 0 0;font-size:12px;color:var(--dim)}
+#arcWrap{position:absolute;left:50%;transform:translateX(-50%);bottom:52px;width:min(560px,calc(100% - 24px));z-index:1;text-align:center}
+#arcWrap[hidden]{display:none}
+#arc{display:block;width:100%;height:72px;border-radius:6px;cursor:pointer;touch-action:none;outline-offset:2px}
+#arcNote{font-size:12px;line-height:1.5;color:var(--dim);min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
 #recitalChoices button[data-eco]::after{content:attr(data-eco);display:block;margin-top:2px;font-size:11px;color:var(--dim);letter-spacing:.05em}
 .meters{display:grid;grid-template-rows:3px 2px;gap:4px;width:clamp(54px,16vw,126px)}
 #water{width:100%;height:2px;border:0;appearance:none;background:var(--line);color:#86bdd4}
@@ -192,6 +204,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="recitalPrevious" aria-live="polite" aria-atomic="true"></div>
     <div id="recitalCurrent" aria-hidden="true"><span id="recitalInk"></span><span id="recitalGlyph"></span><i id="recitalCaret"></i></div>
   </div>
+  <div id="arcWrap" hidden><canvas id="arc" tabindex="0" role="img" aria-label="文章的情感曲線"></canvas><div id="arcNote" aria-live="polite"></div></div>
   <span id="netStatus" role="status" hidden></span>
   <section id="lobby" hidden role="dialog" aria-modal="true" aria-labelledby="tableTitle"><div class="table-card">
     <h1 id="tableTitle">一起澆花</h1>
@@ -228,12 +241,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardImages">意象 <span id="cardChips"></span></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span class="ver" id="sVersion">v1.24 · 2026-12-10</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span class="ver" id="sVersion">v1.25 · 2026-12-10</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
     <div class="dialog-head"><h2 id="panelTitle">示範</h2><button id="close" autofocus>關閉</button></div>
-    <div id="recitalMenu" hidden><div id="recitalChoices"></div><p>收錄十篇中英文經典文學原典，呈現不同文化語氣在花樹上孕育出的枯榮生態與伴生器物；最後三段是亂打：沒有意義的按鍵會在桌上長成亂草，等到開始好好說話，草才慢慢退去。停筆時時間會快轉；途中你一打字就由你接手。</p></div>
+    <div id="recitalMenu" hidden><div id="articleBox"><button id="articleOpen" data-eco="逐句讀出文字與節奏的起伏，花隨之生長與枯萎">讀我的文章 · 貼上一段文字</button><div id="articleForm" hidden><textarea id="articleText" aria-label="要讀的文章" placeholder="把文章貼在這裡，或直接打字。中文、英文都可以。" spellcheck="false"></textarea><div id="articleRow"><button id="articlePick">選文字檔</button><input type="file" id="articleFile" accept=".txt,text/plain" hidden><button id="articleSpeed" aria-pressed="false">速度：一般</button><span id="articleCount">0 / 1500</span><button id="articleStart">開始</button></div><p id="articleNote">文章只留在這一頁，不存檔也不上傳；重新整理就消失。</p></div></div><div id="recitalChoices"></div><p>收錄十篇中英文經典文學原典，呈現不同文化語氣在花樹上孕育出的枯榮生態與伴生器物；最後三段是亂打：沒有意義的按鍵會在桌上長成亂草，等到開始好好說話，草才慢慢退去。停筆時時間會快轉；途中你一打字就由你接手。</p></div>
     <section id="legend" hidden>
       <h3>生態怎麼定義：五個維度 → 十二種花樹棲地</h3>
       <p>花不只看單一字的正負，而是從整段文章累積五個維度：<b>① 冷暖極性</b>（正負情感與跨句轉折重心）、<b>② 情緒張力</b>（平靜低語或激昂衝突，含！？…語氣）、<b>③ 七大語意意象</b>（水、光火、草木、風空、人心、時間、失去）、<b>④ 情緒轉折</b>（由暗轉亮或由亮轉暗）、<b>⑤ 荊棘度</b>（重度負面詞累積的帶刺藤蔓）。</p>
@@ -247,6 +260,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>輸入法停在英文，手卻照著注音鍵位打（<b>su3cl3</b> 是「你好」、<b>ji3g4</b> 是「我是」），花會把它讀回中文。每個音節最多三個鍵再加聲調鍵（3、4、6、7，一聲按空白鍵）；連續出現兩個英文不會有的音節就認定是注音，接下來照中文的詞義、否定與轉折來讀，畫面會短暫顯示聽出來的字。同音字只取最常見的一個，重點是讀出語氣，不是當輸入法用。單獨一個音節、一般的英文與亂打都維持原來的讀法。</p>
       <h3>打字的節奏也是語氣</h3>
       <p>自己玩的時候，狀態列的「節奏」顯示手的狀態：<b>流暢</b>、<b>急促</b>、<b>斷續</b>、<b>徐緩</b>、<b>遲疑</b>（一句話寫到一半停下來，而且不只一次；句號之後的停頓只算換氣）。急促時花的擺動與空中的微景跟著加快；遲疑時慢下來，撥弦變輕、餘音變長。節奏只在頁面開著時存在，不會存檔。</p>
+      <h3>讀一篇文章的起伏</h3>
+      <p>自己玩的時候，「示範」最上面有「<b>讀我的文章</b>」：貼上一段文字（或選一個文字檔，最多 1,500 字），花會一句一句讀。每一句讀兩件事，一是字面的心意，二是句子的節奏：<b>急促</b>（很短的句子、接連的短句、驚嘆）、<b>層遞</b>（排比與重複的句首）、<b>頓挫</b>（一兩個字就一頓）、<b>綿長</b>（長句一氣呵成）、<b>徘徊</b>（刪節號、破折號、疊字）、<b>收束</b>（結尾忽然變短），其餘是<b>平穩</b>。文字照示範的方式從字幕飛進花束，花的生態跟著最近幾句生長或枯萎，寫得快慢與句間的停頓也照節奏走。</p>
+      <p>畫面下方的曲線一句一點：往上是暖、往下是冷，線越粗越緊繃。讀完後點曲線上的任一點（或用左右方向鍵）可以回看那一句當時的生態；存圖會把曲線一起存下來。文章只留在這一頁的記憶體裡，不存檔也不上傳，重新整理就消失。這是照規則讀的，不是語言模型，冷僻的詞與反諷可能讀不到。</p>
       <h3>文章背後的隱藏心意與時光速度</h3>
       <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。右上角可隨時切換「<b>速度：一般</b>」（停筆八分鐘自然漸枯）與「<b>速度：快速</b>」（約二十秒縮時觀察枯榮）。</p>
       <h3>冷暖、張力與意象字元</h3>
@@ -254,7 +270,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <div id="legendFamilies"></div>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v1.24 · 2026-12-10</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v1.25 · 2026-12-10</b></p>
     </section>
     <div id="exports" hidden>
       <div class="choice"><button id="png">下載圖片</button></div>
@@ -266,7 +282,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v1.24', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v1.25', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -945,7 +961,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   let foliagePose = -99;
   function poseFoliage() {
     const eco = ecologySummary();
-    const droop = Math.round(clamp(visualDry + .56 * eco.wilt - .18 * eco.flourish * (1 - visualDry), -.18, 1) * 200) / 200;
+    const gain = eco.gain || 1;
+    const droop = Math.round(clamp(visualDry + .56 * eco.wilt * gain - .18 * eco.flourish * gain * (1 - visualDry), -.26, 1) * 200) / 200;
     if (foliagePose === droop) return;
     foliagePose = droop;
     for (let i = 0; i < foliage.leafEnd; i += 7) {
@@ -2374,7 +2391,213 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const turn = split >= 2 && before * after < 0 ? (after - before) / 4 * Math.min(1, Math.abs(before), Math.abs(after)) : 0;
     return {...summarizeProse(p, turn, thorns), bramble: thorns};
   }
+  // ---- An article of the reader's own ----
+  // The whole text is read once before anything is written: sentence by sentence,
+  // what the words say and how the sentence moves. The ecology then follows the
+  // last few sentences rather than the whole piece, so the swing from one
+  // sentence to the next shows on the table. The text is kept in memory only.
+  const ARTICLE_LIMIT = 1500;
+  const articleWide = c => /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/.test(c);
+  const articleChars = text => segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
+  function articleSentences(text) {
+    const chars = articleChars(text), out = [];
+    let cur = '';
+    const push = () => {
+      const t = cur.trim();
+      cur = '';
+      if (!t) return;
+      // A line of nothing but marks belongs to the sentence before it.
+      if (!/[\p{L}\p{N}]/u.test(t) && out.length) out[out.length - 1] += t; else out.push(t);
+    };
+    for (let i = 0; i < chars.length; i++) {
+      const c = chars[i];
+      if (/[\r\n]/.test(c)) { push(); continue; }
+      if (/\s/.test(c)) { if (cur && !cur.endsWith(' ')) cur += ' '; continue; }
+      cur += c;
+      const stop = /[。！？!?；;…]/.test(c) || (c === '.' && (i + 1 === chars.length || /[\s"'”’）)」』]/.test(chars[i + 1])));
+      if (!stop) continue;
+      while (i + 1 < chars.length && /[。！？!?…."'”’）)」』]/.test(chars[i + 1])) cur += chars[++i];
+      push();
+    }
+    push();
+    return out;
+  }
+  function articleLines(sentence, max) {
+    const width = text => { let n = 0; for (const c of text) n += articleWide(c) ? 2 : 1; return n; };
+    const lines = [];
+    let line = '';
+    for (let piece of sentence.match(/[^，、,：:；;]+[，、,：:；;]*\s*|[，、,：:；;]+\s*/g) || [sentence]) {
+      if (width(line + piece) <= max) { line += piece; continue; }
+      if (line) { lines.push(line); line = ''; }
+      while (width(piece) > max) {
+        // A clause too long for one row breaks after a space where it has one.
+        const cs = Array.from(piece);
+        let cut = 0, w = 0, space = -1;
+        for (; cut < cs.length; cut++) {
+          const step = articleWide(cs[cut]) ? 2 : 1;
+          if (w + step > max) break;
+          w += step;
+          if (cs[cut] === ' ') space = cut;
+        }
+        const at = space > 0 ? space + 1 : cut;
+        lines.push(cs.slice(0, at).join(''));
+        piece = cs.slice(at).join('');
+      }
+      line = piece;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  // How a sentence moves, read from its length, its clauses and its marks alone.
+  const ARTICLE_RHYTHM = {
+    even:     {name: '平穩', tension: 0,    pace: 1,    after: .6},
+    rush:     {name: '急促', tension: .35,  pace: .6,   after: .15},
+    build:    {name: '層遞', tension: .25,  pace: .8,   after: .3},
+    staccato: {name: '頓挫', tension: .15,  pace: .92,  after: .5},
+    flow:     {name: '綿長', tension: -.12, pace: 1.1,  after: .8},
+    linger:   {name: '徘徊', tension: -.05, pace: 1.4,  after: 1.5},
+    close:    {name: '收束', tension: -.1,  pace: 1.25, after: 1.6}
+  };
+  function articleRhythm(text, prev, usual, last) {
+    const beat = part => (part.match(/\p{Script=Han}/gu) || []).length + (part.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g) || []).length * 1.5;
+    const clauses = text.split(/[，、,：:；;—–]+/).map(part => part.trim()).filter(part => /[\p{L}\p{N}]/u.test(part));
+    const sizes = clauses.map(beat), beats = beat(text), mean = sizes.reduce((a, b) => a + b, 0) / (sizes.length || 1);
+    const trail = /…|\.{3,}|——|--/.test(text), cry = /[!！]/.test(text);
+    const doubled = (text.match(/(\p{Script=Han})\1/gu) || []).length + (text.match(/\b([A-Za-z]{2,})\b[\s,]+\1\b/gi) || []).length;
+    const heads = clauses.map(part => (part.match(/^\p{Script=Han}{1,2}|^[A-Za-z]+/u) || [''])[0].toLowerCase());
+    const sameHead = heads.filter((head, i) => head && i && head === heads[i - 1]).length;
+    // Parallel clauses: three short ones of one length, or the same opening said again and again.
+    const level = sizes.length >= 3 && mean <= 7 && sizes.every(n => Math.abs(n - mean) <= 1);
+    const refrain = heads.some(head => /^\p{Script=Han}{2}$/u.test(head) && text.split(head).length > 3);
+    const echo = !!prev && !!heads[0] && prev.head === heads[0];
+    let kind = 'even';
+    if (trail || doubled >= 2) kind = 'linger';
+    // Clauses of a word or two each are struck one by one, however few beats they add up to.
+    else if (sizes.length >= 3 && mean <= 2.5) kind = 'staccato';
+    else if (beats <= 3 || (beats <= 7 && (cry || (prev && prev.beats <= 9)))) kind = 'rush';
+    else if (level || refrain || sameHead >= 2 || (sameHead && sizes.length >= 3) || (echo && sizes.length <= 2)) kind = 'build';
+    else if (sizes.length >= 3 && mean <= 4.5) kind = 'staccato';
+    else if (beats >= 24 && mean >= 11) kind = 'flow';
+    // A last sentence much shorter than what came before closes the piece.
+    if (last && kind !== 'linger' && usual >= 10 && beats <= usual * .5) kind = 'close';
+    return {kind, beats, head: heads[0] || '', clauses: sizes.length};
+  }
+  function analyzeArticle(source) {
+    const all = articleSentences(String(source || '').replace(/\r\n?/g, '\n')), texts = [];
+    let used = 0, truncated = false;
+    for (const sentence of all) {
+      const n = articleChars(sentence).length;
+      if (used + n > ARTICLE_LIMIT) {
+        truncated = true;
+        if (!texts.length) texts.push(articleChars(sentence).slice(0, ARTICLE_LIMIT).join(''));
+        break;
+      }
+      texts.push(sentence);
+      used += n;
+    }
+    const joined = texts.join('');
+    const lang = (joined.match(/\p{Script=Han}/gu) || []).length * 3 >= (joined.match(/[A-Za-z]/g) || []).length ? 'zh-Hant' : 'en';
+    const max = lang === 'en' ? 50 : 42;
+    const r = newReader();
+    let now, w = 1, thorns = 0, wild = {weeds: 0, heat: 0, chaff: ''};
+    const take = (reading, weight) => {
+      now.v += reading.v * weight; now.a += reading.a * weight; now.w += weight; now.n++;
+      if (reading.c) now.cats[reading.c] += weight;
+    };
+    const emit = (word, base, sources, reading) => {
+      const weight = w;
+      w = 1;
+      now.words++;
+      wild = {...wild, ...calmed(wild, wordCalm(reading))};
+      if (reading) { take(reading, weight); thorns = brambleStep(thorns, reading); }
+    };
+    emit.discourse = weight => { w = weight; };
+    emit.noise = (score, heat, text) => { wild = {...wild, ...roughened(wild, score, heat, text)}; };
+    emit.sense = amount => { wild = {...wild, ...calmed(wild, amount)}; };
+    emit.mood = reading => { take(reading, 1); };
+    emit.pivot = () => {};
+    emit.prosody = mark => {
+      now.prosody = Math.min(1.2, now.prosody + (mark === '!' ? .28 : .08));
+      if (mark === '…') now.cats[6] += .25; else if (mark === '?') now.cats[4] += .18;
+    };
+    const sentences = [], lines = [], lineOf = [], joins = [], lineStart = [];
+    let win = {v: 0, a: 0, w: 0, cats: Array(8).fill(0)}, total = {v: 0, a: 0, w: 0}, scored = 0, words = 0, blank = 0;
+    let before = 0, rhythm = null, beatSum = 0;
+    texts.forEach((text, index) => {
+      now = {v: 0, a: 0, w: 0, n: 0, words: 0, cats: Array(8).fill(0), prosody: 0};
+      const rows = articleLines(text, max);
+      let chars = 0;
+      rows.forEach((row, i) => {
+        lineStart.push(chars);
+        lines.push(row); lineOf.push(index); joins.push(i + 1 < rows.length);
+        for (const c of articleChars(row)) { chars++; readerBoundary(r, c, emit); readerStroke(r, c, {c}, emit); }
+      });
+      readerBoundary(r, '\n', emit); readerStroke(r, '\n', {c: '\n'}, emit);
+      if (index + 1 === texts.length) finishReader(r, emit);
+      rhythm = articleRhythm(text, rhythm, index ? beatSum / index : 0, index > 1 && index + 1 === texts.length);
+      beatSum += rhythm.beats;
+      const move = ARTICLE_RHYTHM[rhythm.kind];
+      // Each sentence speaks with one voice however many words it has, a single read word a little
+      // more quietly. The window: this sentence in full, the one before at under half, and so on down.
+      const say = now.n ? Math.min(1, .5 + .25 * now.n) : 0, ownV = now.w ? now.v / now.w : 0, ownA = now.w ? now.a / now.w : 0;
+      win = {v: win.v * .45 + ownV * say, a: win.a * .45 + ownA * say, w: win.w * .45 + say, cats: win.cats.map((x, c) => x * .6 + now.cats[c])};
+      total = {v: total.v + ownV * say, a: total.a + ownA * say, w: total.w + say};
+      const hadRead = scored;
+      scored += now.n; words += now.words;
+      blank = now.n ? 0 : blank + 1;
+      const near = win.w > .02, far = total.w > 0;
+      // A sentence with nothing to read lets the feeling before it fade rather than hold.
+      const meanV = (near ? .8 * win.v / win.w + .2 * total.v / total.w : far ? total.v / total.w : 0) * .85 ** blank;
+      const meanA = clamp((near ? .8 * win.a / win.w + .2 * total.a / total.w : far ? total.a / total.w : 0) + now.prosody + move.tension, 0, 2);
+      const own = now.w ? now.v / now.w : 0;
+      const turn = now.n && hadRead >= 2 && before * own < 0 ? (own - before) / 4 * Math.min(1, Math.abs(before), Math.abs(own)) : 0;
+      const eco = buildEcoRecord(meanV, meanA, turn, thorns, words, scored, scored, win.cats, wild.weeds, wild.heat);
+      // A read article moves the whole bouquet, not only the heads that own a word.
+      eco.gain = 1.45;
+      // Live typing waits for several words before the garden commits; a piece read whole need not.
+      const sure = smooth(clamp01(scored / 2.5));
+      if (eco.biome !== 'weeds') {
+        eco.vitality = Math.round(clamp(meanV / 1.55 * sure, -1, 1) * 200) / 200;
+        eco.flourish = Math.max(0, eco.vitality); eco.wilt = Math.max(0, -eco.vitality);
+        eco.depth = Math.max(eco.depth, Math.round(sure * 200) / 200);
+      }
+      sentences.push({text, chars, kind: rhythm.kind, name: move.name, pace: move.pace, after: move.after,
+        feel: milli(clamp(meanV / 1.5, -1, 1)), tension: milli(meanA / 2), read: now.n, eco});
+      before = meanV;
+    });
+    // The path through the piece: where it starts, its lowest and highest points, where it ends.
+    const told = sentences.filter(x => x.eco.label);
+    let low = told[0], high = told[0];
+    for (const x of told) { if (x.feel < low.feel) low = x; if (x.feel > high.feel) high = x; }
+    const stops = told.length ? [told[0], ...[low, high].sort((a, b) => sentences.indexOf(a) - sentences.indexOf(b)), told.at(-1)] : [];
+    const path = stops.map(x => x.eco.label).filter((label, i, list) => label !== list[i - 1]).join(' → ');
+    let swing = 0;
+    for (let i = 1; i < sentences.length; i++) swing += Math.abs(sentences[i].feel - sentences[i - 1].feel);
+    return {sentences, lines, lineOf, joins, lineStart, lang, truncated, path,
+      swing: milli(sentences.length > 1 ? swing / (sentences.length - 1) : 0),
+      peak: sentences.reduce((most, x) => Math.max(most, Math.abs(x.feel)), 0)};
+  }
+  let article = null;
+  // The ecology in force while an article is being read, or one of its sentences looked back at.
+  function articleEco() {
+    const a = article;
+    if (!a || inRoom()) return null;
+    if (a.view !== null) return a.sentences[a.view].eco;
+    if (a.at < 0) return null;
+    const target = a.sentences[a.at].eco;
+    const step = MOTION < 1 || !a.from ? 16 : Math.round(clamp01((simTime - a.since) / 2400) * 16);
+    if (step >= 16) return target;
+    if (a.mixKey === a.at * 17 + step) return a.mix;
+    // Ease the numbers across; the name and the weather change over at the halfway mark.
+    const e = smooth(step / 16), mix = {...(step >= 8 ? target : a.from)};
+    for (const key of ['v', 'a', 'depth', 'vitality']) mix[key] = a.from[key] + (target[key] - a.from[key]) * e;
+    mix.flourish = Math.max(0, mix.vitality); mix.wilt = Math.max(0, -mix.vitality);
+    a.mixKey = a.at * 17 + step;
+    return a.mix = mix;
+  }
   function ecologySummary() {
+    const reading = articleEco();
+    if (reading) return reading;
     const shared = inRoom(), thorns = brambleNow();
     const restoredOnly = !shared && !proseState.words && (thorns > 0 || flowers.some(f => f.sem?.n));
     const key = shared ? recentReadings : (restoredOnly ? flowers : proseState);
@@ -4254,8 +4477,146 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       y: Number.isFinite(baseline.top - canvas.top) ? (baseline.top - canvas.top) / cw - .5 : undefined
     };
   }
+  function closeArticle() {
+    if (!article) return;
+    article = null;
+    ecoKey = null;
+    el('arcWrap').hidden = true;
+    el('arcNote').textContent = '';
+  }
+  function startArticle(text, quick = false) {
+    if (mode !== 'solo') return false;
+    const read = analyzeArticle(text);
+    if (!read.sentences.length) return false;
+    const count = read.sentences.length;
+    beginRecital({id: 'article', title: '你的文章', author: count + ' 句', lang: read.lang, kind: '文章', article: true, lines: read.lines});
+    const speed = quick ? .42 : 1;
+    recital.paces = read.lineOf.map(i => read.sentences[i].pace * speed);
+    recital.afters = read.lineOf.map((i, line) => read.joins[line] ? 0 : read.sentences[i].after * speed);
+    recital.joins = read.joins;
+    recital.wait = quick ? .8 : 1.6;
+    article = {...read, at: -1, view: null, cursor: -1, progress: 0, since: 0, from: null, mix: null, mixKey: -1, done: false, quick};
+    el('arcWrap').hidden = false;
+    layoutArc();
+    drawArc();
+    return true;
+  }
+  function articleStep(d) {
+    const a = article, index = a.lineOf[d.line], sentence = a.sentences[index];
+    const written = a.lineStart[d.line] + d.pos;
+    a.progress = index + written / sentence.chars;
+    if (a.cursor !== index) {
+      a.cursor = index;
+      el('recitalCaption').textContent = '〈你的文章〉 第 ' + (index + 1) + '／' + a.sentences.length + ' 句 · ' + sentence.name;
+    }
+    // The table answers once most of the sentence has been written.
+    if (index > a.at && written >= sentence.chars * .6) {
+      a.from = articleEco();
+      a.at = index; a.since = simTime;
+    }
+  }
+  function viewArticle(index) {
+    const a = article;
+    if (!a || !a.done) return;
+    a.view = Number.isInteger(index) && index >= 0 && index < a.sentences.length && index !== a.view ? index : null;
+    shapeDirty = true;
+    drawArc();
+    hud();
+  }
+  function articleNote() {
+    const a = article, n = a.sentences.length;
+    if (a.view !== null) {
+      const x = a.sentences[a.view], text = articleChars(x.text);
+      return '第 ' + (a.view + 1) + ' 句 · ' + x.name + (x.eco.label ? ' · ' + x.eco.label : '') + ' — ' + text.slice(0, 22).join('') + (text.length > 22 ? '…' : '');
+    }
+    if (!a.done) {
+      const x = a.sentences[Math.max(0, a.cursor)];
+      return '第 ' + (Math.max(0, a.cursor) + 1) + '／' + n + ' 句 · ' + x.name + (a.at >= 0 && a.sentences[a.at].eco.label ? ' · ' + a.sentences[a.at].eco.label : '');
+    }
+    return (a.truncated ? '只讀了前 ' + ARTICLE_LIMIT + ' 字 · ' : '') + '起伏 ' + a.swing.toFixed(2) + (a.path ? ' · ' + a.path : '') + ' · 點曲線回看';
+  }
+  function layoutArc() {
+    // The bar below grows a second row on a phone once it has more to say; stay clear of it.
+    const bar = el('bottomBar').getBoundingClientRect(), gap = Math.round(bar.height + 6) + 'px';
+    if (bar.height && el('arcWrap').style.bottom !== gap) el('arcWrap').style.bottom = gap;
+  }
+  // One point a sentence: up is warm, down is cold, and a thicker line is a tenser one.
+  function paintArc(g, w, h, live) {
+    const a = article, n = a.sentences.length, pad = 12, mid = h / 2, amp = (h / 2 - 9) / Math.max(.5, a.peak);
+    const x = i => n === 1 ? w / 2 : pad + (w - 2 * pad) * i / (n - 1), y = feel => mid - feel * amp;
+    const tint = feel => feel > .08 ? '#e9aa5b' : feel < -.08 ? '#7f9bd0' : '#b9b0c9';
+    const shown = live && !a.done ? a.at : n - 1;
+    g.fillStyle = 'rgba(12,9,18,.62)';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.16)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(pad, mid); g.lineTo(w - pad, mid); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.22)';
+    for (let i = shown + 1; i < n; i++) g.fillRect(x(i) - .5, mid - 2, 1, 4);
+    g.lineCap = 'round';
+    // The ground between the line and the middle: warm above, cool below.
+    for (const side of [1, -1]) {
+      g.fillStyle = side > 0 ? 'rgba(233,170,91,.16)' : 'rgba(127,155,208,.18)';
+      g.beginPath(); g.moveTo(x(0), mid);
+      for (let i = 0; i <= shown; i++) g.lineTo(x(i), y(side > 0 ? Math.max(0, a.sentences[i].feel) : Math.min(0, a.sentences[i].feel)));
+      g.lineTo(x(Math.max(0, shown)), mid); g.closePath(); g.fill();
+    }
+    for (let i = 1; i <= shown; i++) {
+      const p = a.sentences[i - 1], q = a.sentences[i];
+      g.strokeStyle = tint((p.feel + q.feel) / 2);
+      g.lineWidth = 1.2 + 3 * q.tension;
+      g.beginPath(); g.moveTo(x(i - 1), y(p.feel)); g.lineTo(x(i), y(q.feel)); g.stroke();
+    }
+    for (let i = 0; i <= shown; i++) {
+      const s = a.sentences[i];
+      g.fillStyle = tint(s.feel);
+      g.beginPath(); g.arc(x(i), y(s.feel), 2 + 2.4 * s.tension, 0, TAU); g.fill();
+      if (i === a.view || (a.view === null && live && !a.done && i === shown)) {
+        g.strokeStyle = '#fff'; g.lineWidth = 1.2;
+        g.beginPath(); g.arc(x(i), y(s.feel), 5.2 + 2.4 * s.tension, 0, TAU); g.stroke();
+      }
+    }
+    if (live && !a.done) {
+      const at = Math.min(n - 1, a.progress);
+      g.strokeStyle = 'rgba(255,134,220,.7)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x(at), 4); g.lineTo(x(at), h - 4); g.stroke();
+    }
+  }
+  function drawArc() {
+    if (!article) return;
+    if (mode !== 'solo') return closeArticle();
+    const c = el('arc'), g = c.getContext && c.getContext('2d');
+    el('arcNote').textContent = articleNote();
+    layoutArc();
+    if (!g) return;
+    const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.max(120, Math.round(c.getBoundingClientRect().width)), h = 72;
+    if (c.width !== w * ratio || c.height !== h * ratio) { c.width = w * ratio; c.height = h * ratio; }
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.clearRect(0, 0, w, h);
+    paintArc(g, w, h, true);
+  }
+  function arcIndex(e) {
+    const rect = el('arc').getBoundingClientRect(), n = article.sentences.length;
+    return n === 1 ? 0 : clamp(Math.round((e.clientX - rect.left - 12) / Math.max(1, rect.width - 24) * (n - 1)), 0, n - 1);
+  }
+  el('arc').addEventListener('pointerdown', e => {
+    if (!article || !article.done) return;
+    e.preventDefault(); e.stopPropagation();
+    // Keep the focus here so the arrow keys walk the sentences instead of falling as characters.
+    el('arc').focus({preventScroll: true});
+    viewArticle(arcIndex(e));
+  });
+  el('arc').addEventListener('keydown', e => {
+    if (!article || !article.done || !['ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const n = article.sentences.length, at = article.view;
+    const next = e.key === 'Escape' ? null : at === null ? (e.key === 'ArrowLeft' ? n - 1 : 0) : clamp(at + (e.key === 'ArrowLeft' ? -1 : 1), 0, n - 1);
+    if (next !== at) viewArticle(next);
+  });
   function stopRecital() {
     if (!recital) return;
+    // An article that was read to the end leaves its curve up; one that was cut short does not.
+    if (article && !article.done) closeArticle();
     if (plots.focus!==null) focusScene(null);
     recital = null;
     layoutPlots();
@@ -4268,6 +4629,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (id === null) return stopRecital();
     const piece = RECITALS.find(p => p.id === id);
     if (!piece) return;
+    beginRecital(piece);
+  }
+  function beginRecital(piece) {
+    const id = piece.id;
     if (panel.open) panel.close();
     requestReset();
     optedSolo = true;
@@ -4299,7 +4664,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     else if (/[；：;:]/.test(c)) delay += en ? .35 : .42;
     else if (/[。？！.!?]/.test(c)) delay += en ? .55 : .65;
     else if (c === ' ') delay += .04;
-    return jitter(writer, delay * (writer.piece.haste || 1));
+    return jitter(writer, delay * (writer.paces ? writer.paces[writer.line] : writer.piece.haste || 1));
   }
   function restCaption(seconds) {
     return '停筆 · 過了 ' + Math.floor(seconds / 60) + ' 分 ' + Math.floor(seconds % 60) + ' 秒';
@@ -4325,7 +4690,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (d.resting || d.pos === item.length) {
       if (d.pos) {
         previousLine.textContent = d.piece.lines[d.line];
-        drop('\n', undefined, {});
+        // A sentence wrapped over several rows is still one sentence to the reader.
+        if (!d.joins || !d.joins[d.line]) drop('\n', undefined, {});
       }
       d.pos = 0;
       d.resting = false;
@@ -4335,7 +4701,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         if (plots.focus!==null) focusScene(null);
         d.done = true;
         d.wait += 5;
-        lineInk.textContent = '寫完了 · 換你';
+        lineInk.textContent = d.piece.article ? '讀完了 · 點下方曲線回看每一句' : '寫完了 · 換你';
+        if (article) { article.done = true; article.from = articleEco(); article.at = article.sentences.length - 1; article.since = simTime; article.progress = article.sentences.length; drawArc(); }
         if (grandTime < 0) setEnergy(1);
         return;
       }
@@ -4364,7 +4731,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       drop(c, undefined, subtitleOrigin());
       d.typed++;
       d.wait += strokeDelay(d, c);
-      if (d.pos === item.length) d.wait += jitter(d, .38);
+      if (d.pos === item.length) d.wait += jitter(d, .38) + (d.afters ? d.afters[d.line] : 0);
+      if (article) articleStep(d);
     }
   }
   let beads, petals, charge, grandTime, cooldown, quiet, shedClock, secrets, cool, rain;
@@ -4993,7 +5361,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     }
     rhythm.ended = /[.!?。！？…\r\n]/.test(c) || (rhythm.ended && /\s/.test(c));
   }
+  // While an article is up the rhythm shown is the sentence's own, not the hand that is writing it out.
+  function articleBeat() {
+    const a = article;
+    if (!a || inRoom()) return null;
+    return a.view !== null ? a.sentences[a.view] : !a.done && a.cursor >= 0 ? a.sentences[a.cursor] : false;
+  }
   function rhythmReading() {
+    const sentence = articleBeat();
+    if (sentence !== null) return sentence ? sentence.name : '';
     if (inRoom() || rhythm.strokes < 12 || simTime - rhythm.last > 6000) return '';
     if (rhythm.hesitation >= .5) return '遲疑';
     if (rhythm.tempo >= 8) return '急促';
@@ -5002,6 +5378,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   // 1 is an even hand. A rush quickens the sway and the weather, a doubt holds them back.
   function rhythmPace() {
+    const sentence = articleBeat();
+    // A rushed sentence quickens the sway, a lingering one slows it: half of what it does to the writing.
+    if (sentence !== null) return sentence && MOTION === 1 ? 1 + .5 * (1 / sentence.pace - 1) : 1;
     if (inRoom() || MOTION < 1 || rhythm.strokes < 12) return 1;
     const fresh = clamp01(1 - (simTime - rhythm.last - 2500) / 5000);
     return 1 + fresh * (.55 * clamp01((rhythm.tempo - 4) / 6) - .45 * rhythm.hesitation);
@@ -5148,7 +5527,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   function drop(text, column, recitalOrigin, origin) {
     if ((!recitalOrigin && panel.open) || el('confirmReset').open || !text) return;
     if (cardFlower || headPress) closeCard();
-    if (!recitalOrigin) stopRecital();
+    if (!recitalOrigin) { stopRecital(); closeArticle(); }
     const keyboard = column === undefined && !recitalOrigin;
     if (keyboard && (pour.length || hintUntil)) interruptPour();
     if (mode !== 'solo') return queueText(text,keyboard,origin ?? (column === undefined ? undefined : {x:column}));
@@ -5815,8 +6194,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     // A held cup stays open and strains slowly against its cane.
     const strain=hook && MOTION===1 ? .018*Math.sin(TAU*(inRoom() ? roomClock : simTime)/5000+f.slot) : 0;
     const eco = ecologySummary();
-    const localWilt = eco.wilt ? Math.round(eco.wilt * (.55 + .45 * clamp01(-f.sem.v / 1.5)) * 200) / 200 : 0;
-    const localLush = eco.flourish ? Math.round(eco.flourish * (.55 + .45 * clamp01(f.sem.v / 1.5)) * 200) / 200 : 0;
+    const gain = eco.gain || 1, base = eco.gain ? .78 : .55;
+    const localWilt = eco.wilt ? Math.round(eco.wilt * gain * (base + (1 - base) * clamp01(-f.sem.v / 1.5)) * 200) / 200 : 0;
+    const localLush = eco.flourish ? Math.round(eco.flourish * gain * (base + (1 - base) * clamp01(f.sem.v / 1.5)) * 200) / 200 : 0;
     const free = 1 - clamp01(hook);
     const bend = Math.round(clamp(visualDry + .52 * localWilt * free - .16 * localLush * free * (1 - visualDry), -.16, 1.15) * 250) / 250;
     const pitch=f.sem.n ? .087*f.sem.v*(.75+.125*f.sem.a)*(1-visualDry) : 0;
@@ -5850,8 +6230,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     f.spread = 1 + .05*(f.shared || 0);
     const eco = ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
     if (f.sem.n) f.spread += .1 * (f.sem.a / 2);
-    if (eco.flourish) f.spread *= 1 + .08 * eco.flourish * (.5 + .5 * clamp01(f.sem.v / 2));
-    else if (eco.wilt && free > 0) f.spread *= 1 - .13 * eco.wilt * free * (.5 + .5 * clamp01(-f.sem.v / 2));
+    const gain = eco.gain || 1, least = eco.gain ? .75 : .5;
+    if (eco.flourish) f.spread *= 1 + .08 * eco.flourish * gain * (least + (1 - least) * clamp01(f.sem.v / 2));
+    else if (eco.wilt && free > 0) f.spread *= 1 - .13 * eco.wilt * gain * free * (least + (1 - least) * clamp01(-f.sem.v / 2));
     // A thicket jostles every head, read or not, each to its own irregular beat.
     const wild = MOTION < 1 ? 0 : clamp01((weedsShown - WEED_SHOWS) / 8) * (1 - visualDry);
     if (!f.sem.n && !wild) return;
@@ -7386,7 +7767,20 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   function exportPng() {
     clearPreview();
     try {
-      const url = cv.toDataURL('image/png');
+      let url = cv.toDataURL('image/png');
+      if (article) {
+        // A read article is saved with its curve and the path it took.
+        const shot = document.createElement('canvas'), g = shot.getContext('2d');
+        const scale = cv.width / Math.max(1, cv.getBoundingClientRect().width), w = Math.min(560, cv.width / scale - 24);
+        shot.width = cv.width; shot.height = cv.height;
+        g.drawImage(cv, 0, 0);
+        g.translate((cv.width - w * scale) / 2, cv.height - (72 + 64) * scale);
+        g.scale(scale, scale);
+        paintArc(g, w, 72, false);
+        g.fillStyle = '#cfc6dc'; g.textAlign = 'center'; g.font = '12px system-ui, sans-serif';
+        g.fillText('起伏 ' + article.swing.toFixed(2) + (article.path ? ' · ' + article.path : ''), w / 2, 72 + 16, w);
+        url = shot.toDataURL('image/png');
+      }
       const media = document.createElement('img');
       media.alt = '目前的花束';
       media.src = url;
@@ -7430,6 +7824,38 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (mode !== 'solo') return;
     if (recital) stopRecital();
     else openPanel('demo');
+  };
+  let articleQuick = false;
+  function articleCount() {
+    const n = articleChars(el('articleText').value.replace(/\s/g, '')).length, node = el('articleCount');
+    node.textContent = n + ' / ' + ARTICLE_LIMIT;
+    node.classList.toggle('over', n > ARTICLE_LIMIT);
+    el('articleNote').textContent = n > ARTICLE_LIMIT ? '超過 ' + ARTICLE_LIMIT + ' 字的部分不會讀；會在最後一個完整的句子停下。' : '文章只留在這一頁，不存檔也不上傳；重新整理就消失。';
+  }
+  el('articleOpen').onclick = () => {
+    const form = el('articleForm');
+    form.hidden = !form.hidden;
+    if (!form.hidden) { articleCount(); el('articleText').focus(); }
+  };
+  el('articleText').oninput = articleCount;
+  el('articleSpeed').onclick = () => {
+    articleQuick = !articleQuick;
+    el('articleSpeed').textContent = articleQuick ? '速度：快讀' : '速度：一般';
+    el('articleSpeed').setAttribute('aria-pressed', String(articleQuick));
+  };
+  el('articlePick').onclick = () => el('articleFile').click();
+  el('articleFile').onchange = async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      // Read here in the page; nothing is sent anywhere.
+      el('articleText').value = (await file.slice(0, 60000).text()).replace(/\u0000/g, '');
+      articleCount();
+    } catch { el('articleNote').textContent = '這個檔案讀不出文字。'; }
+    e.target.value = '';
+  };
+  el('articleStart').onclick = () => {
+    if (!startArticle(el('articleText').value, articleQuick)) { el('articleNote').textContent = '先貼上或打一段文字。'; el('articleText').focus(); }
   };
   el('meaning').onclick = () => openPanel('meaning');
   el('export').onclick = () => openPanel('export');
@@ -7541,6 +7967,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         node.style.color = eco.color || '';
       }
     }
+    drawArc();
     const beat = rhythmReading(), beatWrap = el('sRhythmWrap');
     if (beatWrap) {
       beatWrap.hidden = !beat;
@@ -7687,6 +8114,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   });
 
   function resetScene(randomSeed, restore = false) {
+    closeArticle();
     seed(randomSeed);
     if (restore) {
       restoreShape();
@@ -9710,6 +10138,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       return results;
     },
     prose: analyzeProse,
+    analyze: text => {
+      const a = analyzeArticle(text);
+      return {...a, sentences: a.sentences.map(x => ({text: x.text, kind: x.kind, name: x.name, feel: x.feel, tension: x.tension, read: x.read, biome: x.eco.biome, label: x.eco.label, vitality: x.eco.vitality}))};
+    },
+    article: (text, quick) => startArticle(String(text), !!quick),
+    arcView: viewArticle,
     zhuyin: text => {
       let heard = '', noise = 0;
       const words = [], emit = (word, base, sources, reading) => { words.push(reading ? word + (reading.v > 0 ? '+' : reading.v < 0 ? '-' : '0') : word); };
@@ -9749,6 +10183,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       bouquetCells:countBouquetCells(), stage:{unit, cols, rows, cw, ch},
       pointerPhrase:loadedPhrase(), pointerIndex, heavyDrops, soundMood:moodNow(), feelSounds, weedSounds, clearings, weedsShown,
       weedBy: inRoom() && logic ? logic.weedBy.join(',') : '', weedShare: weedShare.map(milli).join(','),
+      article: article ? {n: article.sentences.length, at: article.at, view: article.view, done: article.done, progress: milli(article.progress),
+        path: article.path, swing: article.swing, truncated: article.truncated, note: el('arcNote').textContent, shown: !el('arcWrap').hidden} : null,
       rhythm: {tempo: milli(rhythm.tempo), hesitation: milli(rhythm.hesitation), reading: rhythmReading(), pace: milli(rhythmPace())},
       heavy:weightedTags(),
       run:soloReader.run, zhuyin:zyCount, held:soloReader.zy?.buf.length || 0, card: cardFlower ? cardFlower.mat - 10 : null,

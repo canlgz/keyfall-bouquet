@@ -849,6 +849,143 @@ function testRhythm() {
   console.log('Passed typing rhythm: even, rushed, hesitant and slow hands, fading, and nothing saved.');
 }
 
+function testArticle() {
+  const {k, element} = client(false, true, {benchmark:true});
+  const ZH = `今天早上陽光很好，我泡了一杯茶，坐在窗邊看書。
+朋友傳訊息來，說她要結婚了，我真的很替她開心！
+可是掛上電話之後，房間忽然變得很安靜……
+我想起去年冬天，想起那些沒有說出口的話，想起一個人走回家的夜晚。
+好累。好想哭。
+為什麼總是這樣？
+後來雨停了，風很溫柔，月亮從雲後面出來。
+我告訴自己，慢慢來，沒關係。
+明天，還是要好好地開花。`;
+  const names = text => k.analyze(text).sentences.map(x => x.name).join(',');
+  k.reset(5);
+  // 1. the reading itself: sentences, their rhythm, and a feeling that goes down and comes back
+  const read = k.analyze(ZH);
+  assert.equal(read.sentences.length, 10, 'one record a sentence; 好累。好想哭。 is two');
+  assert.equal(read.lang, 'zh-Hant');
+  assert.equal(names(ZH), '平穩,平穩,徘徊,層遞,急促,急促,急促,平穩,頓挫,平穩');
+  const feel = read.sentences.map(x => x.feel);
+  assert(feel[1] > .9 && feel[5] < -.6 && feel[9] > .5, 'up, down, and up again: ' + feel.join(' '));
+  assert(feel[4] < feel[3] && feel[5] < feel[4], 'the fall takes more than one sentence');
+  assert(feel[6] < -.4 && read.sentences[6].read === 0, 'a sentence with nothing to read keeps most of the feeling before it');
+  assert.equal(read.sentences[1].label, '心暖花繁');
+  assert.equal(read.sentences[5].label, '寒風激盪');
+  assert(read.sentences[1].vitality > .9 && read.sentences[5].vitality < -.6, 'growth and withering follow the curve');
+  assert(read.sentences[5].tension > read.sentences[0].tension + .4, 'short cries are tenser than a calm opening');
+  assert.equal(read.path, '靜憶流年 → 心暖花繁 → 寒風激盪 → 歲月溫存');
+  assert(read.swing > .3 && read.peak === 1);
+  assert(read.lines.length > 10 && read.lines.every(line => line.length <= 22), 'long sentences are wrapped for the subtitles');
+  // rhythm kinds one by one
+  assert.equal(names('快跑！快！不要停！'), '急促,急促,急促');
+  assert.equal(names('風，雨，雷，電，夜。'), '頓挫');
+  assert.equal(names('我一直在想——也許，也許那天不該走……'), '徘徊');
+  assert.equal(names('那年夏天的午後我們沿著河岸慢慢走了很久很久一直走到天色暗下來，誰也沒有先開口說要回家這件事。'), '綿長');
+  assert.equal(names('我想起去年冬天，想起那些沒有說出口的話，想起一個人走回家的夜晚。'), '層遞');
+  // splitting: marks alone join the sentence before; a decimal point is not a stop; blank text is nothing
+  assert.equal(k.analyze('真的嗎？！\n……\n好。').sentences.map(x => x.text).join('|'), '真的嗎？！……|好。');
+  assert.equal(k.analyze('It cost 3.5 dollars. Fine.').sentences.length, 2);
+  assert.equal(k.analyze('   \n\n ').sentences.length, 0);
+  const en = k.analyze('The morning was bright and I felt calm. Then the phone rang, and everything broke. I cried. I was so tired, so alone, so afraid... But the rain stopped. A friend came with warm bread and a gentle smile. We laughed again.');
+  assert.equal(en.lang, 'en');
+  assert.equal(en.sentences.length, 7);
+  assert(en.sentences[0].feel > .5 && en.sentences[3].feel < -.3 && en.sentences[6].feel > .5, 'English swings too');
+  assert.equal(en.sentences[3].name, '徘徊');
+  // a short cold piece withers at once instead of waiting for more words
+  const cold = k.analyze('我很難過。\n\n\n我很害怕。我恨這一切。');
+  assert(cold.sentences[0].vitality < -.3 && cold.sentences[2].vitality === -1, 'a read piece commits early');
+  // mashing inside an article is still weeds
+  assert.equal(k.analyze('asdf jkl; qwer uiop zxcv. I am happy.').sentences.at(-1).biome, 'weeds');
+  // the limit: 1,500 characters, stopping at a whole sentence
+  const long = k.analyze('我今天很開心。'.repeat(300));
+  assert.equal(long.truncated, true);
+  assert.equal(long.sentences.length, 214, '214 sentences of seven characters fit in 1,500');
+  assert.equal(k.analyze('好'.repeat(1600)).sentences[0].text.length, 1500, 'one endless sentence is cut at the limit');
+
+  // 2. playback: subtitles, the caption, the ecology following sentence by sentence
+  assert.equal(k.article('  ', true), false, 'nothing to read, nothing starts');
+  assert.equal(k.state().article, null);
+  assert.equal(k.article(ZH, true), true);
+  assert.equal(element('arcWrap').hidden, false);
+  assert.equal(element('demo').textContent, '停止示範');
+  assert.equal(k.state().demo.id, 'article');
+  let seen = new Set(), low = 1, high = -1, captions = new Set(), lines = new Set(), beats = new Set();
+  for (let i = 0; i < 400 && !k.state().article.done; i++) {
+    k.advance(.25);
+    const s = k.state();
+    if (s.ecology.label) seen.add(s.ecology.label);
+    low = Math.min(low, s.ecology.vitality); high = Math.max(high, s.ecology.vitality);
+    captions.add(element('recitalCaption').textContent);
+    if (!s.article.done) beats.add(element('sRhythmWrap').hidden ? '' : element('sRhythm').textContent);
+    lines.add(String(element('recitalPrevious').textContent || ''));
+  }
+  let s = k.state();
+  assert.equal(s.article.done, true, 'quick reading ends well inside 100 seconds');
+  assert(captions.has('〈你的文章〉 第 1／10 句 · 平穩') && captions.has('〈你的文章〉 第 6／10 句 · 急促') && captions.has('〈你的文章〉 第 10／10 句 · 平穩'), [...captions].join(' | '));
+  assert([...lines].some(line => line.includes('好想哭')), 'the sentences are written as subtitles');
+  assert.equal([...beats].filter(Boolean).sort().join(','), '層遞,平穩,徘徊,急促,頓挫'.split(',').sort().join(','), 'the status line names the sentence rhythm, not the writing hand');
+  assert(seen.has('心暖花繁') && seen.has('寒風激盪') && seen.has('歲月溫存'), 'the table passed through ' + [...seen].join(' '));
+  assert(high === 1 && low < -.5, 'it flourished and withered on the way: ' + high + ' ' + low);
+  assert(s.typed >= 150 && s.tags.length >= 4, 'every character fell into the bouquet and words hang on it');
+  assert.equal(s.ecology.label, '歲月溫存', 'it ends on the last sentence');
+  assert(s.ecology.gain > 1, 'an article moves the whole bouquet');
+  k.advance(6);
+  assert.equal(element('arcWrap').hidden, false, 'the curve stays after the reading');
+  assert.equal(element('demo').textContent, '示範');
+  assert.equal(element('sRhythmWrap').hidden, true, 'no rhythm is shown once the reading is over');
+  assert.equal(element('arcNote').textContent, '起伏 0.41 · 靜憶流年 → 心暖花繁 → 寒風激盪 → 歲月溫存 · 點曲線回看');
+
+  // 3. looking back
+  k.arcView(5);
+  s = k.state();
+  assert.equal(s.article.view, 5);
+  assert.equal(s.ecology.label, '寒風激盪');
+  assert(s.ecology.wilt > .6 && s.ecology.flourish === 0);
+  assert.equal(element('arcNote').textContent, '第 6 句 · 急促 · 寒風激盪 — 好想哭。');
+  assert.equal(element('sEco').textContent.includes('寒風激盪'), true, 'the status line follows');
+  assert.equal(element('sRhythm').textContent, '急促');
+  assert(k.state().rhythm.pace > 1.2, 'a rushed sentence quickens the sway');
+  k.arcView(1);
+  assert.equal(k.state().ecology.label, '心暖花繁');
+  assert.equal(k.state().ecology.flourish, 1);
+  k.arcView(1);
+  assert.equal(k.state().article.view, null, 'the same point again lets go');
+  assert.equal(k.state().ecology.label, '歲月溫存');
+  k.arcView(99);
+  assert.equal(k.state().article.view, null, 'a point that is not there is ignored');
+
+  // 4. nothing of it is kept, and typing takes the table back
+  const kept = JSON.stringify(k.saved() || '');
+  assert(!/結婚|陽光|article|你的文章/.test(kept), 'neither the text nor the reading is saved');
+  k.feed('a');
+  assert.equal(k.state().article, null, 'a typed key closes the reading');
+  assert.equal(element('arcWrap').hidden, true);
+  assert(k.state().ecology.gain === undefined, 'and the ecology is the live one again');
+
+  // 5. stopping midway takes the curve down; a new seed too; ordinary speed is slower
+  k.article(ZH, false);
+  k.advance(10);
+  s = k.state();
+  assert(!s.article.done && s.article.at <= 1, 'ten seconds at ordinary speed is still the opening');
+  k.demo(null);
+  assert.equal(k.state().article, null, 'stopping a reading midway removes it');
+  assert.equal(element('arcWrap').hidden, true);
+  k.article(ZH, true);
+  k.advance(3);
+  k.reset(6);
+  assert.equal(k.state().article, null, 'a new seed ends it');
+  // a recital chosen afterwards is an ordinary recital
+  k.article(ZH, true);
+  k.advance(2);
+  k.demo('zhuyin');
+  assert.equal(k.state().article, null);
+  assert.equal(k.state().demo.id, 'zhuyin');
+  k.demo(null);
+  console.log('Passed article reading: sentences, rhythm kinds, the limit, playback, growth and withering, look-back, and nothing kept.');
+}
+
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
   assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
@@ -2332,6 +2469,7 @@ async function main() {
   await testWeedsRoom();
   await testZhuyin();
   testRhythm();
+  testArticle();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
