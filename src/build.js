@@ -1,8 +1,27 @@
-// Run with node src/build.js. The fragment supplies the entire interface and runtime.
+// Run with node src/build.js (or node src/build.js --bump / --date to update version & date).
 const fs = require('node:fs');
 const path = require('node:path');
-const read = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
-const fragment = read('keyfall-bouquet.html');
+const fragmentPath = path.join(__dirname, 'keyfall-bouquet.html');
+let fragment = fs.readFileSync(fragmentPath, 'utf8');
+if (process.argv.includes('--bump') || process.argv.includes('--date')) {
+  const now = new Date();
+  const date = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')
+  ].join('-');
+  const match = fragment.match(/const BUILD_VERSION = '(v\d+\.(\d+))', BUILD_DATE = '([^']+)'/);
+  if (!match) throw new Error('Missing BUILD_VERSION / BUILD_DATE in fragment');
+  const ver = process.argv.includes('--bump')
+    ? match[1].replace(/\.\d+$/, '.' + (Number(match[2]) + 1))
+    : match[1];
+  const label = `${ver} · ${date}`;
+  fragment = fragment
+    .replace(/const BUILD_VERSION = 'v\d+\.\d+', BUILD_DATE = '[^']+'/, `const BUILD_VERSION = '${ver}', BUILD_DATE = '${date}'`)
+    .replace(/(id="sVersion">)[^<]+(<\/span>)/, `$1${label}$2`)
+    .replace(/(id="legendVer">)[^<]+(<\/b>)/, `$1${label}$2`);
+  fs.writeFileSync(fragmentPath, fragment);
+}
 const start = fragment.indexOf('<div id="stage">');
 if (start < 0) throw new Error('Missing stage in fragment');
 const app = path.join(__dirname, '..');

@@ -37,8 +37,10 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--mono);overf
 .bar.top{top:0}
 .bar.bottom{bottom:0}
 .brand{font-weight:700;font-size:13px;letter-spacing:.3em}
-.stats{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-variant-numeric:tabular-nums}
+.stats{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline;color:var(--dim);font-variant-numeric:tabular-nums}
 .stats b{color:var(--fg);font-weight:700}
+.stats .ver{font-size:11px;color:#736884;letter-spacing:.03em}
+.buildMeta{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:#8f84a0}
 button{
   pointer-events:auto;font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);
   padding:6px 12px;border-radius:2px;cursor:pointer;letter-spacing:.1em;
@@ -221,7 +223,7 @@ figure button{margin:4px 4px 0 0}
     <div id="cardImages">意象 <span id="cardChips"></span></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span class="ver" id="sVersion">v1.20 · 2026-12-10</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -229,18 +231,19 @@ figure button{margin:4px 4px 0 0}
     <div id="entries"></div>
     <div id="recitalMenu" hidden><div id="recitalChoices"></div><p>會重新播種一束花，由示範的人把整篇打完。停筆的時候時間會快轉。你一打字就由你接手。</p></div>
     <section id="legend" hidden>
-      <h3>冷暖 → 花色</h3>
-      <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色。</p>
-      <h3>張力 → 擺動與開合</h3><p>平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開，帶一點顫動。</p>
-      <h3>意象 → 組成花瓣的字元</h3><div id="legendFamilies"></div>
-      <h3>造景</h3><p>按「造景」選一件物品，再點桌上的光圈。你寫的字會一行行填滿它的表面。選「隨字」的話，由你寫下的字決定它長成什麼。寫滿就完成；按 Esc 或點花束可以隨時回去澆花。</p>
-      <p>花讀完整的字：英文以空格、標點或停頓收尾，中文照詞表從左到右斷詞，正體與簡體都讀。</p>
-      <p>否定會把冷暖反過來：not happy、不開心都算偏冷；很、非常、very 這類加強語氣的字會把張力往上推一級。</p>
-      <p>that、with、their 這類只用來串起句子的字不算在內，不會留下標籤，也不會改變花。</p>
-      <p>讀到的詞會隨三片花瓣落下。溫暖的詞稍稍揚起，清冷的詞落得直一些。選擇減少動態效果時，詞與花瓣會在原處停留。一朵花上已有帶意思的標籤時，不帶意思的字不會把它換掉。</p>
-      <p>隨手打的字也會澆花，花朵會保留原來的花語。</p>
-      <p>這些讀數來自網頁內附的詞表，只是粗略的對照，無法理解上下文。</p>
-      <h3>共感</h3><p>一起澆花時，花會分別讀每個人的字。兩個人在十幾秒內寫下同一個字、同一種意象，或同樣冷暖的字，就算一次共感：花束多得到一些水，兩朵花開得更滿，四周浮起同色的微光。席次旁的小點是那個人最近的字的冷暖。</p>
+      <h3>生態怎麼定義：五個維度 → 十二種花樹棲地</h3>
+      <p>花不只看單一字的正負，而是從整段文章累積五個維度：<b>① 冷暖極性</b>（正負情感與跨句轉折重心）、<b>② 情緒張力</b>（平靜低語或激昂衝突，含！？…語氣）、<b>③ 七大語意意象</b>（水、光火、草木、風空、人心、時間、失去）、<b>④ 情緒轉折</b>（由暗轉亮或由亮轉暗）、<b>⑤ 荊棘度</b>（重度負面詞累積的帶刺藤蔓）。</p>
+      <p>五個維度會讓花束、枝葉色譜、大氣微景與桌邊伴生器物進入十二種不同的生態系：</p>
+      <p><b>晨曦春園</b>（溫暖生機 · 春翠枝葉與上升花粉 · 盆栽／紙蝶）· <b>熾焰盛夏</b>（熱烈激昂 · 濃金枝葉與躍動火星 · 燭臺／心盒）· <b>靜水茶煙</b>（平靜溫柔 · 竹青枝葉與水平薄霧 · 茶盞／坐貓）· <b>星夜幻夢</b>（夜色遠方 · 靛青枝葉與呼吸星塵 · 月燈／紙星）· <b>流年書齋</b>（回憶哲思 · 古銅枝葉與盤旋時塵 · 書冊／沙漏）· <b>破曉回春</b>（由悲轉喜 · 雙色曙光與荊棘退縮）</p>
+      <p><b>煙雨迷濛</b>（淚水離愁 · 青灰柳色與斜落雨絲 · 細口瓶／紙船）· <b>秋霜落木</b>（失落傷逝 · 楓紅赭黃與飄搖秋屑 · 落葉／沙漏）· <b>荒原寒雪</b>（孤寂空虛 · 銀白霜葉與慢落雪晶 · 山石／月燈）· <b>狂風驟雨</b>（憤怒焦躁 · 暗墨枝葉與橫掠風暴 · 山石／沙漏）· <b>荊棘幽谷</b>（重度傷痛 · 暗紅荊棘扣花 · 心盒／細口瓶）· <b>暮色轉涼</b>（由喜轉悲 · 餘暉沉降 · 桌燈／緞帶）</p>
+      <h3>文章背後的隱藏心意</h3>
+      <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。</p>
+      <h3>冷暖、張力與意象字元</h3>
+      <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。</p>
+      <div id="legendFamilies"></div>
+      <h3>造景與共感</h3>
+      <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
+      <p class="buildMeta">版本 <b id="legendVer">v1.20 · 2026-12-10</b></p>
     </section>
     <div id="exports" hidden>
       <div class="choice"><button id="png">匯出圖片</button><button id="clip" hidden>錄製五秒短片</button></div>
@@ -252,6 +255,9 @@ figure button{margin:4px 4px 0 0}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
+  const BUILD_VERSION = 'v1.20', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
+  if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
   const STEPS = 11,
     STEP_TIME = 0.6,
@@ -769,7 +775,9 @@ figure button{margin:4px 4px 0 0}
   }
 
   function posedHead(f, spread) {
-    const open = f.open * (1 - .78 * visualDry);
+    const eco = ecologySummary(), hold = brambleHooks[f.slot];
+    const wiltCurl = eco.wilt && !hold ? Math.round(eco.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5)) * 100) / 100 : 0;
+    const open = f.open * (1 - .78 * visualDry) * (1 - .34 * wiltCurl);
     const model = (f.size < 0.4 ? smallHeads : heads)[f.kind];
     if (open >= 1 && spread === 1) return model;
     if (f.poseAt === open && f.poseWidth === spread && f.pose) return f.pose;
@@ -914,15 +922,18 @@ figure button{margin:4px 4px 0 0}
   const smallHeads = Object.fromEntries(Object.keys(heads).map((kind) => [kind, flowerModel(kind, true)]));
   const foliage = binding();
   const freshFoliage = foliage.vertices.slice();
-  let foliagePose = -1;
+  let foliagePose = -99;
   function poseFoliage() {
-    if (foliagePose === visualDry) return;
-    foliagePose = visualDry;
+    const eco = ecologySummary();
+    const droop = Math.round(clamp(visualDry + .56 * eco.wilt - .18 * eco.flourish * (1 - visualDry), -.18, 1) * 200) / 200;
+    if (foliagePose === droop) return;
+    foliagePose = droop;
     for (let i = 0; i < foliage.leafEnd; i += 7) {
       const x=freshFoliage[i], y=freshFoliage[i+1], z=freshFoliage[i+2];
       const bend=(x*x+z*z)*.42;
-      foliage.vertices[i+1]=y-bend*visualDry;
-      foliage.vertices[i]=x*(1-.24*visualDry*bend);
+      foliage.vertices[i+1]=y-bend*droop;
+      foliage.vertices[i]=x*(1-.24*droop*bend);
+      foliage.vertices[i+2]=z*(1-.12*droop*bend);
     }
   }
   function hsl(h, s, l) {
@@ -960,20 +971,36 @@ figure button{margin:4px 4px 0 0}
   const reflectingMaterials=[GLAZE,WOOD_BEAD].map(mat=>({
     mat, original:palette.slice(mat*PALETTE_SIZE,(mat+1)*PALETTE_SIZE)
   }));
-  let reflectedLight, reflectedShade;
+  let reflectedLight, reflectedShade, reflectedEcoStamp = 'seed/0';
   function reflectReadings() {
     const {v,turn}=bouquetMood();
     const light=clamp(v/2+turn,-1,1), shade=-turn;
-    if (light===reflectedLight && shade===reflectedShade) return;
-    reflectedLight=light; reflectedShade=shade;
-    for (const {mat,original} of reflectingMaterials) {
-      for (let k=0;k<PALETTE_SIZE;k++) {
-        const t=k/(PALETTE_SIZE-1), face=smooth(clamp01((t-.24)/.54));
-        const tint=light*face+shade*(1-face);
-        const weight=Math.abs(tint)*(mat===GLAZE ? .42 : .56);
-        const rgb=original[k], pigment=hsl(tint<0 ? 222 : 38,.58,.10+.74*t);
-        const mix = shift => Math.round((rgb>>>shift&255)*(1-weight)+(pigment>>>shift&255)*weight);
-        palette[mat*PALETTE_SIZE+k]=mix(0)|(mix(8)<<8)|(mix(16)<<16);
+    if (light!==reflectedLight || shade!==reflectedShade) {
+      reflectedLight=light; reflectedShade=shade;
+      for (const {mat,original} of reflectingMaterials) {
+        for (let k=0;k<PALETTE_SIZE;k++) {
+          const t=k/(PALETTE_SIZE-1), face=smooth(clamp01((t-.24)/.54));
+          const tint=light*face+shade*(1-face);
+          const weight=Math.abs(tint)*(mat===GLAZE ? .42 : .56);
+          const rgb=original[k], pigment=hsl(tint<0 ? 222 : 38,.58,.10+.74*t);
+          const mix = shift => Math.round((rgb>>>shift&255)*(1-weight)+(pigment>>>shift&255)*weight);
+          palette[mat*PALETTE_SIZE+k]=mix(0)|(mix(8)<<8)|(mix(16)<<16);
+        }
+      }
+    }
+    const eco = ecologySummary();
+    const stamp = eco.biome + '/' + eco.depth;
+    if (stamp !== reflectedEcoStamp) {
+      reflectedEcoStamp = stamp;
+      const spec = BIOMES[eco.biome] || BIOMES.spring, d = eco.depth;
+      if (!d) {
+        dye(LEAF, 153, .48, 1);
+        dye(VEIN, 94, .58, 1);
+        dye(STEM, 104, .42, 1);
+      } else {
+        dye(LEAF, lerpHue(153, spec.leaf[0], d), .48 + (spec.leaf[1] - .48) * d, 1 + (spec.leaf[2] - 1) * d);
+        dye(VEIN, lerpHue(94, spec.vein[0], d), .58 + (spec.vein[1] - .58) * d, 1 + (spec.vein[2] - 1) * d);
+        dye(STEM, lerpHue(104, spec.stem[0], d), .42 + (spec.stem[1] - .42) * d, 1 + (spec.stem[2] - 1) * d);
       }
     }
   }
@@ -1388,7 +1415,13 @@ figure button{margin:4px 4px 0 0}
       if (base.length >= 3 && soloWords.has(base)) return base;
     }
   }
-  function evaluateRun(text) {
+  function collapseElongation(text) {
+    if (text.length > 24 || !/(.)\1{2,}/i.test(text)) return null;
+    const single = text.replace(/(.)\1{2,}/gi, '$1');
+    const pair = text.replace(/(.)\1{2,}/gi, '$1$1');
+    return single === pair ? [single] : [single, pair];
+  }
+  function evaluateRun(text, allowStretch = true) {
     if (text.length > 47 || !/^[A-Za-z]+(?:['’][A-Za-z]+)*$/.test(text)) return null;
     const word = text.toLowerCase().replaceAll('’', "'");
     if (word.replaceAll("'", '').length > 24) return null;
@@ -1399,7 +1432,7 @@ figure button{margin:4px 4px 0 0}
     }
     if (word.includes("'")) {
       const contraction = word.match(/^([a-z]+)'(?:s|d|ll|re|ve|m)$/);
-      return contraction && evaluateRun(contraction[1]);
+      return contraction && evaluateRun(contraction[1], false);
     }
     const base = inflectionBase(word);
     if (base) return { base, repeats: 1 };
@@ -1407,6 +1440,13 @@ figure button{margin:4px 4px 0 0}
       if (word.length % repeats) continue;
       const part = word.slice(0, word.length / repeats);
       if (part.repeat(repeats) === word && soloWords.has(part)) return { base: part, repeats };
+    }
+    if (allowStretch) {
+      const stretched = collapseElongation(word);
+      if (stretched) for (const candidate of stretched) {
+        const hit = candidate !== word && evaluateRun(candidate, false);
+        if (hit && hit.repeats === 1) return { base: hit.base, repeats: 1, stretched: true };
+      }
     }
     return null;
   }
@@ -1435,9 +1475,13 @@ figure button{margin:4px 4px 0 0}
     registerChinese(word, 'base', word);
   }
   for (const [role, words] of Object.entries({
-    neg: '不 沒 沒有 別 無 未 非 不再 不是 不會 不能 不想 不要',
-    degree: '很 太 那麼 這麼 怎麼 再 夠',
-    emphasis: '很 太 好 超 非常 十分 特別 真 最 極 多麼'
+    neg: '不 沒 沒有 別 無 未 非 不再 不是 不會 不能 不想 不要 未必 並非',
+    degree: '很 太 那麼 這麼 怎麼 再 夠 真 真的 挺 蠻 甚',
+    emphasis: '很 太 好 超 非常 十分 特別 真 真的 最 極 多麼',
+    concede: '雖然 雖說 儘管 縱使 固然 就算 即使 哪怕',
+    pivot: '但是 可是 然而 卻 只是 其實 反而 但 不過',
+    doubt: '難道 莫非 豈非',
+    question: '好不好 對不對 行不行 是不是 能不能 可不可以 開不開心 快不快樂 喜不喜歡 愛不愛 想不想 要不要 會不會 難不難'
   })) for (const word of words.split(' ')) registerChinese(word, role, true);
   const zhPrefixes = new Set();
   for (const spelling of zhTable.keys()) {
@@ -1445,58 +1489,99 @@ figure button{margin:4px 4px 0 0}
     for (const c of spelling) { zhPrefixes.add(prefix); prefix += c; }
   }
   const enNeg = /^(?:not|no|never|without|cannot)$|n['’]t$/i;
+  const enSoftNeg = /^(?:hardly|barely|scarcely|seldom|rarely)$/i;
   const enEmphasis = /^(?:very|so|too|really|truly|deeply|utterly)$/i;
+  const enConcede = /^(?:although|though|despite|albeit)$/i;
+  const enPivot = /^(?:but|yet|however|instead|nevertheless|nonetheless)$/i;
   // Limit cancellation to adjacent, named constructions. A negative word
   // elsewhere in the three-run window does not establish a double negative.
-  const englishPairs = new Map([["not only","additive"],["can't not","necessity"],["cannot not","necessity"],["not not","qualified"]]);
+  const englishPairs = new Map([["not only","additive"],["can't not","necessity"],["cannot not","necessity"],["not not","qualified"],["not hardly","qualified"],["not barely","qualified"]]);
   const pairKind = prefix => englishPairs.get(prefix.toLowerCase().replaceAll('’',"'"));
-  function scopedValence(value,prefix) {
+  function scopedValence(value,prefix,soft=false) {
     if (!prefix) return value;
     const pair=pairKind(prefix);
     if (pair==='qualified') return Math.sign(value);
+    if (soft) return -Math.sign(value) || 0;
     return pair ? value : -value || 0;
+  }
+  function applyDiscourse(r, reading, emit) {
+    if (!reading) return null;
+    let {v, a, c} = reading, weight = 1;
+    if (r.doubt > 0) {
+      if (v > 0) v = -1;
+      r.doubt--;
+    }
+    if (r.concede) {
+      if (Math.abs(v) > 1) v = Math.sign(v);
+      weight = 0.45;
+    } else if (r.pivot > 0) {
+      weight = 1.9;
+      r.pivot--;
+    }
+    if (emit.discourse) emit.discourse(weight);
+    return v === reading.v && a === reading.a && c === reading.c ? reading : {v, a, c};
   }
   function newReader() {
     return {run:'', sources:[], quote:null, overflow:false, zh:[], hanRun:false, modifier:null,
-      neg:'', negLeft:0, emphLeft:0, last:null};
+      neg:'', negSoft:false, negLeft:0, emphLeft:0, concede:false, pivot:0, doubt:0, afterPos:0, last:null};
   }
   function finishLatin(r, emit) {
     const text = r.run, sources = r.sources;
     if (!text) return;
     if (!r.overflow && emit.keyword) emit.keyword(text, sources.at(-1));
+    const stretched = !r.overflow && collapseElongation(text);
+    const norm = stretched ? (stretched.find(s => enNeg.test(s) || enSoftNeg.test(s) || enEmphasis.test(s)) || text) : text;
+    if (!r.overflow && enConcede.test(norm)) {
+      r.concede = true; r.pivot = 0;
+      r.run = ''; r.sources = []; r.quote = null; r.overflow = false;
+      return;
+    }
+    if (!r.overflow && enPivot.test(norm)) {
+      r.concede = false; r.pivot = 2;
+      r.negLeft = r.emphLeft = 0; r.neg = ''; r.negSoft = false;
+      if (emit.pivot) emit.pivot();
+      r.run = ''; r.sources = []; r.quote = null; r.overflow = false;
+      return;
+    }
     const match = !r.overflow && evaluateRun(text);
-    const neg = r.negLeft > 0 ? r.neg : '', emphasis = r.emphLeft > 0;
+    const neg = r.negLeft > 0 ? r.neg : '', negSoft = r.negLeft > 0 && !!r.negSoft;
+    const shouted = text.length >= 3 && /^[A-Z]+$/.test(text);
+    const emphasis = r.emphLeft > 0 || !!match?.stretched || shouted;
     const adjacent = r.negLeft===3 && !r.overflow;
     r.negLeft = Math.max(0, r.negLeft - 1);
     r.emphLeft = Math.max(0, r.emphLeft - 1);
-    const prefix=neg+' '+text, pair=adjacent && pairKind(prefix);
-    if (pair || (!r.overflow && enNeg.test(text))) {
-      r.neg=pair ? prefix : text;
+    const prefix=neg+' '+norm, pair=adjacent && pairKind(prefix);
+    if (pair || (!r.overflow && (enNeg.test(norm) || enSoftNeg.test(norm)))) {
+      r.neg=pair ? prefix : norm;
+      r.negSoft=!pair && enSoftNeg.test(norm);
       r.negLeft=3;
     }
-    else if (!r.overflow && enEmphasis.test(text)) r.emphLeft = 3;
+    else if (!r.overflow && enEmphasis.test(norm)) r.emphLeft = 3;
     else if (match && !functionWords.has(match.base) && !functionWords.has(text.toLowerCase())) {
       const size = text.length / match.repeats;
       const raw = wordReadings.get(match.base);
       for (let i = 0; i < match.repeats; i++) {
         let word = text.slice(i*size, (i+1)*size), reading = raw;
         if (raw && !i && (neg || emphasis)) {
-          reading = {v: scopedValence(raw.v,neg), a: Math.min(2, raw.a + Number(emphasis)), c:raw.c};
+          reading = {v: scopedValence(raw.v,neg,negSoft), a: Math.min(2, raw.a + Number(emphasis)), c:raw.c};
           if (neg) word = neg + ' ' + word;
-          r.negLeft = r.emphLeft = 0;
+          r.negLeft = r.emphLeft = 0; r.negSoft = false;
         }
+        reading = applyDiscourse(r, reading, emit);
         emit(word, match.base, sources.slice(i*size, (i+1)*size), reading || null);
       }
     }
     r.run = ''; r.sources = []; r.quote = null; r.overflow = false;
-    if (!r.negLeft) r.neg = '';
+    if (!r.negLeft) { r.neg = ''; r.negSoft = false; }
   }
   function emitChinese(r,word,base,sources,reading,emit) {
     if (r.negLeft || r.emphLeft) {
       if (r.negLeft) word=r.neg+' '+word;
-      reading={v:scopedValence(reading.v,r.negLeft ? r.neg : ''), a:Math.min(2,reading.a+Number(r.emphLeft>0)), c:reading.c};
-      r.negLeft=r.emphLeft=0; r.neg='';
+      reading={v:scopedValence(reading.v,r.negLeft ? r.neg : '',!!r.negSoft), a:Math.min(2,reading.a+Number(r.emphLeft>0)), c:reading.c};
+      r.negLeft=r.emphLeft=0; r.neg=''; r.negSoft=false;
     }
+    reading = applyDiscourse(r, reading, emit);
+    r.afterPos = reading && reading.v > 0 ? 2 : 0;
     emit(word,base,sources,reading);
   }
   function flushModifier(r, emit) {
@@ -1528,6 +1613,38 @@ figure button{margin:4px 4px 0 0}
       }
       const sources = r.zh.splice(0, size), text = sources.map(s => s.c).join('');
       const m = r.modifier, raw = wordReadings.get(token?.base);
+      if (r.afterPos > 0) {
+        if (/^[得到地]$/.test(text)) { r.afterPos = 1; if (emit.plain) emit.plain(text, sources); continue; }
+        if (/^(?:要死|要命|死)$/.test(text) && !m?.neg) {
+          r.afterPos = 0;
+          if (emit.prosody) emit.prosody('!');
+          if (emit.plain) emit.plain(text, sources);
+          continue;
+        }
+        r.afterPos = 0;
+      }
+      if (token?.question && !m?.neg) {
+        flushModifier(r, emit);
+        if (emit.prosody) emit.prosody('?');
+        if (emit.plain) emit.plain(text, sources);
+        continue;
+      }
+      if (token?.concede && !m?.neg) {
+        flushModifier(r, emit);
+        r.concede = true; r.pivot = 0;
+        continue;
+      }
+      if (token?.pivot && !m?.neg) {
+        flushModifier(r, emit);
+        r.concede = false; r.pivot = 2;
+        if (emit.pivot) emit.pivot();
+        continue;
+      }
+      if (token?.doubt && !m?.neg) {
+        flushModifier(r, emit);
+        r.doubt = 2;
+        continue;
+      }
       if (m?.neg && /^(不是|沒有|没有|不會|不会)$/.test(m.text) && text==='不') {
         m.text+=text; m.sources.push(...sources); m.qualified=true;
         continue;
@@ -1544,13 +1661,16 @@ figure button{margin:4px 4px 0 0}
       flushModifier(r, emit);
       if (token?.neg || token?.emphasis) r.modifier = {text, sources, base:token.base, neg:!!token.neg};
       else if (raw) emitChinese(r,text,token.base,sources,raw,emit);
-      else if (emit.plain) emit.plain(text,sources); // unread Han still reaches the table
+      else {
+        if (/^[嗎吗呢吧啊呀嘆]$/.test(text) && emit.prosody) emit.prosody(/^[嗎吗呢]$/.test(text) ? '?' : '!');
+        if (emit.plain) emit.plain(text,sources); // unread Han still reaches the table
+      }
     }
     if (final && r.hanRun) {
       flushModifier(r,emit);
       r.hanRun=false;
       r.negLeft=Math.max(0,r.negLeft-1); r.emphLeft=Math.max(0,r.emphLeft-1);
-      if (!r.negLeft) r.neg='';
+      if (!r.negLeft) { r.neg=''; r.negSoft=false; }
     }
   }
   function finishReader(r, emit) {
@@ -1560,7 +1680,11 @@ figure button{margin:4px 4px 0 0}
   function readerBoundary(r, c, emit) {
     if (!hanChar.test(c)) segmentChinese(r, true, emit);
     if (!/^[a-z]$/i.test(c) && !((c === "'" || c === '’') && r.run && !r.quote)) finishLatin(r, emit);
-    if (/[.,;:!?\r\n，。；：！？…↵]/.test(c)) { r.negLeft = r.emphLeft = 0; r.neg = ''; }
+    if (/[.,;:!?\r\n，。；：！？…↵]/.test(c)) {
+      r.negLeft = r.emphLeft = 0; r.neg = ''; r.negSoft = false; r.afterPos = 0;
+      if (/[.!?;:\r\n。！？；…↵]/.test(c)) { r.concede = false; r.pivot = 0; r.doubt = 0; }
+      if (emit.prosody && /[!?！？…]/.test(c)) emit.prosody(/[?？]/.test(c) ? '?' : /…/.test(c) ? '…' : '!');
+    }
   }
   function readerStroke(r, c, source, emit) {
     if (hanChar.test(c)) {
@@ -1667,6 +1791,165 @@ figure button{margin:4px 4px 0 0}
     readingMood={v:v/(n || 1),a:a/(n || 1),turn,swing:swing/(4*Math.max(1,n-1))};
     return readingMood;
   }
+  const freshProse = () => ({words:0, scored:0, v:0, a:0, weight:0, prosody:0, cats:Array(8).fill(0), bases:[]});
+  let proseState = freshProse(), pendingWeight = 1, ecoKey = null, ecoBramble = -1, ecoCache = null;
+  function stepProse(prev, base, reading, w = 1) {
+    const key = String(base || '').toLowerCase();
+    const bases = !key || prev.bases.includes(key) ? prev.bases : [...prev.bases.slice(-23), key];
+    const words = prev.words + 1;
+    if (!reading) return {...prev, words, bases, prosody:prev.prosody * .88};
+    const decay = .88, cats = prev.cats.map(score => score * .91);
+    if (reading.c) cats[reading.c] += w;
+    return {
+      words, scored:prev.scored + 1,
+      v:prev.v * decay + reading.v * w,
+      a:prev.a * decay + reading.a * w,
+      weight:prev.weight * decay + w,
+      prosody:prev.prosody * .78,
+      cats, bases
+    };
+  }
+  const BIOMES = {
+    seed:   {name:'',         color:'',        weather:'none',   props:['hourglass','house'], leaf:[153,.48,1],    vein:[94,.58,1],     stem:[104,.42,1]},
+    breeze: {name:'清風含苞', color:'#b9b0c9', weather:'dust',   props:['wave','bird'],       leaf:[150,.46,1],    vein:[96,.55,1],     stem:[106,.42,1]},
+    spring: {name:'晨曦春園', color:'#e8cb82', weather:'pollen', props:['tree','butterfly'],  leaf:[136,.64,1.08], vein:[78,.74,1.10],  stem:[112,.54,1.06]},
+    blaze:  {name:'熾焰盛夏', color:'#f49f78', weather:'ember',  props:['sun','heart'],       leaf:[118,.68,1.10], vein:[44,.82,1.14],  stem:[92,.56,1.06]},
+    mist:   {name:'靜水茶煙', color:'#9ad9c9', weather:'mist',   props:['wave','cat'],        leaf:[166,.52,1.03], vein:[138,.56,1.04], stem:[142,.44,1.01]},
+    star:   {name:'星夜幻夢', color:'#bba8f2', weather:'star',   props:['moon','star'],       leaf:[198,.54,.94],  vein:[226,.62,1.04], stem:[186,.44,.92]},
+    study:  {name:'流年書齋', color:'#d6bc8c', weather:'dust',   props:['house','hourglass'], leaf:[124,.36,.95],  vein:[54,.48,.98],   stem:[84,.34,.93]},
+    dawn:   {name:'破曉回春', color:'#f0be8a', weather:'dawn',   props:['sun','bird'],        leaf:[140,.58,1.06], vein:[58,.72,1.10],  stem:[108,.48,1.04]},
+    dusk:   {name:'暮色轉涼', color:'#a79ac9', weather:'dusk',   props:['lamp','ribbon'],     leaf:[184,.34,.88],  vein:[34,.48,.90],   stem:[146,.30,.86]},
+    rain:   {name:'煙雨迷濛', color:'#8fb6d8', weather:'rain',   props:['rain','boat'],       leaf:[186,.34,.84],  vein:[196,.42,.88],  stem:[172,.30,.82]},
+    autumn: {name:'秋霜落木', color:'#d9986c', weather:'leaf',   props:['leaf','hourglass'],  leaf:[34,.54,.84],   vein:[22,.64,.88],   stem:[38,.42,.80]},
+    frost:  {name:'荒原寒雪', color:'#c3d2e2', weather:'frost',  props:['mountain','moon'],   leaf:[206,.18,.92],  vein:[212,.22,.98],  stem:[200,.16,.86]},
+    storm:  {name:'狂風驟雨', color:'#9d95c4', weather:'storm',  props:['mountain','hourglass'], leaf:[228,.32,.78], vein:[252,.38,.84], stem:[216,.28,.76]},
+    thorn:  {name:'荊棘幽谷', color:'#c97b8e', weather:'thorn',  props:['leaf','rain'],       leaf:[318,.28,.78],  vein:[342,.46,.84],  stem:[292,.26,.76]}
+  };
+  function resolveBiome(v, a, cat, turn, thorns = 0, words = 0, scored = 0) {
+    if (!words && !thorns) return {biome:'seed', label:''};
+    if (!scored && !thorns) return {biome:'breeze', label:'清風含苞'};
+    if (turn >= .28) return {biome:'dawn', label:thorns >= BRAMBLE_SHOWS ? '荊退回春' : cat === 1 ? '雨過回春' : '破曉回暖'};
+    if (turn <= -.28) return {biome:'dusk', label:cat === 2 ? '殘陽漸晚' : '暮色轉涼'};
+    if (v <= -.20 && a >= 1.25 && thorns < 14) return {biome:'storm', label:cat === 1 ? '疾風驟雨' : cat === 2 ? '驚雷暗火' : '寒風激盪'};
+    if (thorns >= 14 && v <= -.15) {
+      return {biome:'thorn', label:thorns >= 18 ? '荊棘纏花' : a >= 1.2 ? '暗荊激盪' : '暗荊低垂'};
+    }
+    if (v <= -.30 && cat !== 7 && (a <= .22 || (a <= .48 && cat !== 1))) {
+      return {biome:'frost', label:cat === 2 ? '冷月凝霜' : cat === 3 ? '孤原靜雪' : '寒霜凝雪'};
+    }
+    if (v < -.15 && (cat === 1 || cat === 4)) return {biome:'rain', label:cat === 4 ? '孤舟聽雨' : v <= -.8 ? '冷雨微凋' : '煙雨迷濛'};
+    if (v < -.15) {
+      const label = thorns >= BRAMBLE_SHOWS ? '荊生微凋' : cat === 7 ? '秋葉凋零' : cat === 6 ? '舊憶微凋' :
+        cat === 3 ? '霜楓低垂' : cat === 5 ? '心事成秋' : cat === 2 ? '殘燭幽微' : (v <= -.85 ? '寒秋凋斂' : '幽思微垂');
+      return {biome:'autumn', label};
+    }
+    if (v >= .22 && (a >= 1.22 || (cat === 2 && a >= .92))) {
+      return {biome:'blaze', label:cat === 5 ? '心火燦爛' : cat === 2 ? '暖陽盛放' : '熾焰盛放'};
+    }
+    if (v >= -.15 && (cat === 4 || (cat === 2 && a < .92))) {
+      return {biome:'star', label:cat === 2 ? '星夜微光' : (v >= .25 ? '晴風舒展' : '微風星夢')};
+    }
+    if (v >= -.15 && cat === 6 && a <= .58 && v <= .95) {
+      return {biome:'study', label:'靜憶流年'};
+    }
+    if (v >= -.12 && a <= .68 && (cat === 1 || ((cat === 0 || cat === 5) && a <= .36 && v >= .15 && v <= 1.35))) {
+      return {biome:'mist', label:cat === 1 ? '春水滋榮' : cat === 5 ? '溫語茶煙' : '靜水茶煙'};
+    }
+    if (v >= .18) {
+      const label = cat === 1 ? '春水滋榮' : cat === 3 ? '草木欣榮' : cat === 5 ? '心暖花繁' :
+        cat === 6 ? '歲月溫存' : cat === 7 ? '釋懷輕揚' : (v >= .85 ? '春園繁茂' : '暖意舒展');
+      return {biome:'spring', label};
+    }
+    if (thorns >= BRAMBLE_SHOWS) return {biome:'thorn', label:'帶刺含芳'};
+    if (cat === 1) return {biome:'mist', label:'靜水微瀾'};
+    if (cat === 2 || cat === 4) return {biome:'star', label:'幽光星靜'};
+    return {biome:'study', label:cat === 6 ? '靜憶流年' : cat === 3 ? '林間靜思' : '書齋靜氣'};
+  }
+  function ecologicalKind(v, a, cat, alt = false, thorns = 0, turn = 0) {
+    const {biome} = resolveBiome(v, a, cat, turn, thorns, 4, 4);
+    if (biome === 'spring' && cat === 5) return alt ? 'cat' : 'heart';
+    if (biome === 'spring' && cat === 1) return alt ? 'fish' : 'wave';
+    if (biome === 'autumn' && cat === 5) return alt ? 'leaf' : 'house';
+    if (biome === 'thorn' && cat === 5) return alt ? 'rain' : 'heart';
+    const pair = (BIOMES[biome] || BIOMES.study).props;
+    return pair[alt ? 1 : 0];
+  }
+  function buildEcoRecord(meanV, meanA, turn, thorns, words, scored, distinct, cats) {
+    const depth = Math.round(smooth(clamp01((scored - 1.5) / 3)) * 200) / 200;
+    const vitality = Math.round(clamp((meanV / 1.55) * depth, -1, 1) * 200) / 200;
+    let cat = 0;
+    for (let c = 1; c < 8; c++) if (cats[c] >= .72 && cats[c] > cats[cat]) cat = c;
+    const {biome, label} = resolveBiome(meanV, meanA, cat, turn, thorns, words, scored);
+    const spec = BIOMES[biome] || BIOMES.seed;
+    return {
+      v: +meanV.toFixed(3), a: +meanA.toFixed(3), depth, vitality,
+      flourish: Math.max(0, vitality), wilt: Math.max(0, -vitality),
+      cat, biome, biomeName: spec.name, color: spec.color,
+      companion: scored ? ecologicalKind(meanV, meanA, cat, false, thorns, turn) : null,
+      secondary: scored ? ecologicalKind(meanV, meanA, cat, true, thorns, turn) : null,
+      label, words, scored, distinct
+    };
+  }
+  function summarizeProse(prose, turn = 0, thorns = 0) {
+    const meanV = prose.weight > 0 ? prose.v / prose.weight : 0;
+    const meanA = clamp((prose.weight > 0 ? prose.a / prose.weight : 0) + prose.prosody, 0, 2);
+    return buildEcoRecord(meanV, meanA, turn, thorns, prose.words, prose.scored, prose.bases.length, prose.cats);
+  }
+  function analyzeProse(text) {
+    let p = freshProse(), w = 1, readings = [], thorns = 0;
+    const emit = (word, base, sources, reading) => {
+      p = stepProse(p, base, reading, w);
+      w = 1;
+      if (reading) {
+        thorns = brambleStep(thorns, reading);
+        readings = [...readings.slice(-11), reading];
+      }
+    };
+    emit.discourse = weight => { w = weight; };
+    emit.pivot = () => { p = {...p, v:p.v * .38, weight:p.weight * .38}; };
+    emit.prosody = mark => {
+      const cats = p.cats.slice();
+      if (mark === '…') cats[6] += .25;
+      else if (mark === '?') cats[4] += .18;
+      p = {...p, prosody:clamp(p.prosody + (mark === '!' ? .28 : .08), 0, 1.2), cats};
+    };
+    readPhrase(String(text), emit);
+    const n = readings.length, split = Math.max(0, n - 3);
+    let sum = 0, older = 0;
+    for (let i = 0; i < n; i++) { sum += readings[i].v; if (i < split) older += readings[i].v; }
+    const before = older / (split || 1), after = (sum - older) / (n - split || 1);
+    const turn = split >= 2 && before * after < 0 ? (after - before) / 4 * Math.min(1, Math.abs(before), Math.abs(after)) : 0;
+    return {...summarizeProse(p, turn, thorns), bramble: thorns};
+  }
+  function ecologySummary() {
+    const shared = inRoom(), thorns = brambleNow();
+    const restoredOnly = !shared && !proseState.words && (thorns > 0 || flowers.some(f => f.sem?.n));
+    const key = shared ? recentReadings : (restoredOnly ? flowers : proseState);
+    if (key === ecoKey && thorns === ecoBramble && ecoCache) return ecoCache;
+    ecoKey = key; ecoBramble = thorns;
+    const {v:moodV, a:moodA, turn} = bouquetMood();
+    if (!shared && !restoredOnly) {
+      ecoCache = summarizeProse(proseState, turn, thorns);
+      return ecoCache;
+    }
+    const cats = Array(8).fill(0);
+    let flowerN = 0, sumV = 0, sumA = 0, marked = 0;
+    for (const f of flowers) if (f.sem?.n) {
+      marked++; flowerN += f.sem.n; sumV += f.sem.v * f.sem.n; sumA += f.sem.a * f.sem.n;
+      for (let c = 1; c < 8; c++) cats[c] += f.sem.cats[c];
+    }
+    const p = activePlots();
+    if (p?.scenes) for (const s of p.scenes) if (s?.sem?.n) {
+      for (let c = 1; c < 8; c++) cats[c] += s.sem.cats[c] * .6;
+    }
+    const scored = recentReadings.length || flowerN;
+    const meanV = recentReadings.length ? moodV : (flowerN ? sumV / flowerN : 0);
+    const meanA = recentReadings.length ? moodA : (flowerN ? sumA / flowerN : 0);
+    const distinct = shared && logic ? new Set(logic.tags.map(t => t.word.toLowerCase())).size : marked;
+    const words = Math.max(scored, distinct);
+    ecoCache = buildEcoRecord(meanV, meanA, turn, thorns, words, scored, distinct, cats);
+    return ecoCache;
+  }
   function readWord(flower, word, reading) {
     const before = flower.sem, history = flower.words;
     if (provisional) {
@@ -1714,6 +1997,11 @@ figure button{margin:4px 4px 0 0}
     }
     recentReadings = [];
     bramble = brambleShown = 0;
+    proseState = freshProse();
+    pendingWeight = 1;
+    ecoKey = ecoCache = null;
+    ecoBramble = -1;
+    ecoTold = false;
     intervals.length = 0;
     pauseMs = 700;
     resetRun();
@@ -1904,13 +2192,14 @@ figure button{margin:4px 4px 0 0}
   }
   function rootSeed(scene) { if (scene?.seed) { delete scene.seed; delete scene.fedAt; } }
   // Returns {slot, grown, done} or null.
-  function feedObject(p,word,base,reading,at,born) {
-    const kind=feedKind(word,base);
+  function feedObject(p,word,base,reading,at,born,explicitKind=null) {
+    const kind=explicitKind || feedKind(word,base);
     if (!kind) return null;
     sweepSeeds(p,at);
     let scene=p.scenes.find(s=>s && s.kind===kind && !s.done), grown=false;
     if (!scene) {
       if (p.scenes.some(s=>s && s.kind===kind)) return null;
+      if (explicitKind && p.scenes.filter(Boolean).length>=4) return null;
       const seeds=p.scenes.filter(s=>s && s.seed);
       if (seeds.length>=SEED_MAX) {
         const oldest=seeds.reduce((a,b)=>a.fedAt<=b.fedAt?a:b);
@@ -1934,20 +2223,68 @@ figure button{margin:4px 4px 0 0}
     if (reading) scene.sem=averageReading(scene.sem,reading);
     const done=finishSceneStroke(scene);
     if (done) { rootSeed(scene); if (p.focus===scene.slot) p.focus=null; }
-    return {slot:scene.slot,grown,done,kind};
+    return {slot:scene.slot,grown,done,kind,ecological:!!explicitKind};
   }
-  function feedSolo(word,base,reading,flower) {
+  let seedTold=false, ecoTold=false;
+  function irrigateSolo(reading, flower, source) {
+    if (!reading || mode !== 'solo' || recital) return;
+    if (reading.v > 0) {
+      const bonus = Math.round(WATER_STEP * .65 * reading.v);
+      if (source && !source.bead) source.waterBonus = (source.waterBonus || 0) + bonus;
+      else {
+        const now = Math.round(soloClock), cur = dryness(soloWater, now);
+        if (cur > 0) {
+          waterLanding(soloWater, now);
+          soloWater.base = Math.max(0, soloWater.base + WATER_STEP - bonus);
+          if (!soloWater.base) soloWater.cleared = now;
+          updateWeather(0);
+        }
+      }
+      if (flower && !flower.replacement && flower.delivered > 1 && flower.steps < STEPS) {
+        flower.steps = Math.min(STEPS, flower.steps + reading.v);
+        openTo(flower, flower.steps / STEPS);
+        shapeDirty = true;
+      }
+      if (flower && !flower.replacement && !flower.special) {
+        flower.targetBig = clamp(flower.targetBig + .014 * reading.v, 1, 1.42);
+      }
+      if (grandTime < 0 && cooldown === 0) setEnergy(charge + .008 * reading.v);
+    } else if (reading.v < 0) {
+      if (grandTime < 0) charge = Math.max(0, charge - .016 * Math.abs(reading.v));
+      const eco = ecologySummary();
+      if (eco.wilt >= .15 && MOTION === 1 && flower && !flower.replacement) {
+        const count = 1 + Math.round(eco.wilt * 3);
+        const tint = `hsl(${Math.round(lerpHue(flower.hue, 222, .55))},46%,68%)`;
+        for (let i = 0; i < count; i++) {
+          shed(flower, false, (typed + i * 3) % 32);
+          petals[petals.length - 1].color = tint;
+        }
+      }
+    }
+  }
+  function feedSolo(word,base,reading,flower,source) {
     if (mode!=='solo' || recital) return;
-    const fed=feedObject(plots,word,base,reading,simTime);
+    irrigateSolo(reading, flower, source);
+    let fed=feedObject(plots,word,base,reading,simTime);
+    if (!fed && reading && proseState.scored>=4 && proseState.bases.length>=4) {
+      const eco=ecologySummary();
+      fed=feedObject(plots,word,base,reading,simTime,undefined,eco.companion) ||
+        (proseState.scored>=7 && eco.secondary ? feedObject(plots,word,base,reading,simTime,undefined,eco.secondary) : null);
+    }
     if (!fed) return;
     shapeDirty=true;
     if (fed.grown) retainShape=true;
     gatherWord(fed.slot,word,flower);
     if (fed.done) toast(sceneKinds.get(fed.kind).label+' 寫成了');
-    else if (fed.grown && !seedTold) { seedTold=true; toast('桌上長出了'+sceneKinds.get(fed.kind).label+' · 繼續寫到它，它就長實'); }
+    else if (fed.grown && fed.ecological && !ecoTold) {
+      ecoTold=true;
+      toast('字裡的情意在桌邊凝成了'+sceneKinds.get(fed.kind).label);
+    } else if (fed.grown && !fed.ecological && !seedTold) {
+      seedTold=true;
+      toast('桌上長出了'+sceneKinds.get(fed.kind).label+' · 繼續寫到它，它就長實');
+    }
     syncPlots();
   }
-  let seedTold=false;
   const roomPlotView={scenes:Array(6).fill(null),focus:null,focusAt:0};
   const sceneRects = Array.from({length:6}, () => ({x:0,y:0,w:0,h:0}));
   const sceneViews = Array(6).fill(null);
@@ -2606,6 +2943,7 @@ figure button{margin:4px 4px 0 0}
     setGlazeFamilies(p.scenes);
     pickDepth.fill(0);
     const seedClock=p===plots?simTime:roomClock, frameClock=performance.now();
+    const eco=ecologySummary();
     for (let i=0;i<6;i++) {
       const place=places[i], s=p.scenes[i], r=sceneRects[i];
       project(place.x,TABLE_Y+.012,place.z,place.screen);
@@ -2620,26 +2958,37 @@ figure button{margin:4px 4px 0 0}
       }
       view.source=s.text;
       view.dim=s.seed ? clamp01((SEED_LIFE-(seedClock-s.fedAt))/7000) : 1;
-      const hue=Math.round(lerpHue(glazeHues[i],feelingHue(s.sem.v),Math.min(.065,Math.abs(s.sem.v)*.06)));
-      if (hue!==view.hue) { dye(view.mat,hue,.57,.96); view.hue=hue; }
+      const symV=s.sem.n ? s.sem.v*.65+eco.v*.55 : eco.v;
+      const symA=Math.max(s.sem.a,eco.a*.75);
+      const hue=Math.round(lerpHue(glazeHues[i],feelingHue(symV),Math.min(.068,Math.abs(symV)*.052)));
+      const satQ=Math.round((.57+.09*eco.flourish-.16*eco.wilt)*100);
+      const lightQ=Math.round((.96+.04*eco.flourish-.14*eco.wilt)*100);
+      const glazeKey=hue*10000+satQ*100+lightQ;
+      if (glazeKey!==view.glazeKey) {
+        dye(view.mat,hue,satQ/100,lightQ/100);
+        view.hue=hue;
+        view.glazeKey=glazeKey;
+      }
       const motion=MOTION===1 ? (1-.84*visualDry)*(s.text.length?1:0) : 0;
       const phase=yaw*(s.kind==='sun'?38:8)+i;
-      view.flicker=motion*(.016+.025*s.sem.a)*Math.sin(phase);
+      view.flicker=motion*(.016+.025*symA*(1+.25*eco.flourish-.22*eco.wilt))*Math.sin(phase);
       const model=view.model;
       if (model.flame) {
+        const flameLift=1-.32*eco.wilt;
         for (let n=0,j=model.flameStart;n<model.flame.length;n+=7,j+=7) {
-          const sway=(model.flame[n+1]-.663)*view.flicker;
+          const rise=model.flame[n+1]-.663, sway=rise*view.flicker;
           model.vertices[j]=model.flame[n]+sway;
-          model.vertices[j+1]=model.flame[n+1]+2*sway;
+          model.vertices[j+1]=.663+rise*flameLift+2*sway;
         }
       }
       const taken=frameClock-gatherPulse[i];
-      raster(view.model,model.basis,place.x,TABLE_Y,place.z,PROP_SCALE,0,view.flicker*.45+(taken<900?.3*Math.exp(-taken/260):0),view);
-      if (s.kind==='wave' && motion && view.used>=TEXTURE_COLS) {
-        const angle=phase*(.8+.2*s.sem.a);
+      const glowKind=(s.kind==='moon' || s.kind==='lamp' || s.kind==='star' || s.kind==='sun') ? .04*eco.flourish-.03*eco.wilt : -.025*eco.wilt;
+      raster(view.model,model.basis,place.x,TABLE_Y,place.z,PROP_SCALE,0,view.flicker*.45+glowKind+(taken<900?.3*Math.exp(-taken/260):0),view);
+      if ((s.kind==='wave' || s.kind==='cloud') && motion && view.used>=TEXTURE_COLS && eco.wilt<.74) {
+        const angle=phase*(.8+.2*symA);
         steamBasis[0]=steamBasis[8]=Math.cos(angle);
         steamBasis[6]=Math.sin(angle); steamBasis[2]=-steamBasis[6];
-        raster(steam,steamBasis,place.x,TABLE_Y,place.z,PROP_SCALE,0,view.flicker);
+        raster(steam,steamBasis,place.x,TABLE_Y,place.z,PROP_SCALE*(.92+.18*eco.flourish-.22*eco.wilt),0,view.flicker);
       }
       if (paletteOpen) removeButtons[i].style.transform='translate('+Math.round(r.x+r.w-12)+'px,'+Math.round(r.y-10)+'px)';
     }
@@ -3382,6 +3731,8 @@ figure button{margin:4px 4px 0 0}
   }
 
   function emitWord(word, base, sources, reading = wordReadings.get(base) ?? null) {
+    const weight = pendingWeight;
+    pendingWeight = 1;
     const source = sources.at(-1), flower = source.target;
     if (reading) {
       // Counted once per read word, wherever it lands. A paused preview restores it from its journal.
@@ -3402,8 +3753,11 @@ figure button{margin:4px 4px 0 0}
       shapeDirty=true;
       return;
     }
-    if (provisional) { provisional.words.push(word); provisional.fed.push([word,base,reading,flower]); }
-    else feedSolo(word,base,reading,flower);
+    const prevProse = proseState;
+    if (provisional) provisional.undo.push(() => { proseState = prevProse; });
+    proseState = stepProse(prevProse, base, reading, weight);
+    if (provisional) { provisional.words.push(word); provisional.fed.push([word,base,reading,flower,source]); }
+    else feedSolo(word,base,reading,flower,source);
     const special = Object.hasOwn(discoveries, word.toLowerCase());
     if (special && /^[a-z]+$/i.test(word)) {
       // A new bud can consume the discovery on the next boundary stroke.
@@ -3438,6 +3792,20 @@ figure button{margin:4px 4px 0 0}
     if (sources.at(-1).scene || !feedKind(text,text)) return;
     if (provisional) provisional.fed.push([text,text,null,sources.at(-1).target]);
     else feedSolo(text,text,null,sources.at(-1).target);
+  };
+  emitWord.discourse = weight => { pendingWeight = weight; };
+  emitWord.pivot = () => {
+    const prev = proseState;
+    if (provisional) provisional.undo.push(() => { proseState = prev; });
+    proseState = {...prev, v:prev.v * .38, weight:prev.weight * .38};
+  };
+  emitWord.prosody = mark => {
+    const prev = proseState;
+    if (provisional) provisional.undo.push(() => { proseState = prev; });
+    const cats = prev.cats.slice();
+    if (mark === '…') cats[6] += .25;
+    else if (mark === '?') cats[4] += .18;
+    proseState = {...prev, prosody:clamp(prev.prosody + (mark === '!' ? .28 : .08), 0, 1.2), cats};
   };
   emitWord.keyword = (word,source) => {
     const scene=source?.scene;
@@ -3599,7 +3967,7 @@ figure button{margin:4px 4px 0 0}
   let pour = [], pointerIndex = 0, pourColumn = 0, nextPour = Infinity, hintUntil = 0;
   const pourHint = el('pourHint');
   function candidatePhrase() {
-    if (!token || tooLong || (tokenScript === 'latin' && (enNeg.test(token) || enEmphasis.test(token)))) return '';
+    if (!token || tooLong || (tokenScript === 'latin' && (enNeg.test(token) || enSoftNeg.test(token) || enEmphasis.test(token)))) return '';
     const spelling = token.replace(/['’]$/, '');
     let usable = false;
     const accept = () => { usable = true; };
@@ -3610,7 +3978,7 @@ figure button{margin:4px 4px 0 0}
   function finishPointerToken() {
     if (!token) return;
     remembered = candidatePhrase() || remembered;
-    if (!tooLong && tokenScript === 'latin' && (prefixes.length || enNeg.test(token) || enEmphasis.test(token))) {
+    if (!tooLong && tokenScript === 'latin' && (prefixes.length || enNeg.test(token) || enSoftNeg.test(token) || enEmphasis.test(token))) {
       const words = [...prefixes, token];
       const r = readPhrase(words.join(' '), silentRead);
       // Keep the original words back to the earliest modifier still in range.
@@ -3912,6 +4280,10 @@ figure button{margin:4px 4px 0 0}
     }));
   }
   function drawCard(f) {
+    const eco = ecologySummary(), hold = brambleHooks[f.slot];
+    const stateLabel = hold > 0 ? ' · 荊棘扣持' : !f.sem.n ? '' : f.sem.v >= .55 ? (eco.flourish >= .3 ? ' · 繁茂盛放' : ' · 暖意舒展') :
+      f.sem.v <= -.55 ? (eco.wilt >= .3 ? ' · 黯然微凋' : ' · 清冷低垂') : ' · 靜氣含芳';
+    el('cardTitle').textContent = '這朵花讀到的字' + stateLabel;
     const words = f.words.slice().reverse().map(({ word, reading }) => textSpan(word, reading ? '' : 'dim'));
     el('cardWords').replaceChildren(...(words.length ? words :
       [textSpan(f.sem.n ? (inRoom() ? '這次還沒看見這朵花讀到字' : '字不會被保存，只留下讀數') : '還沒有讀到帶意思的字', 'dim')]));
@@ -4124,7 +4496,8 @@ figure button{margin:4px 4px 0 0}
       if (f.special === 'moon') cool = 8;
       if (f.special === '雨') rain = 8;
     }
-    f.steps = Math.max(f.steps, Math.min(STEPS, f.delivered - 1));
+    const extra = !recital && f.sem.n && f.sem.v > .35 ? Math.round(f.sem.v * Math.min(3, Math.max(0, f.delivered - 1)) * .55) : 0;
+    f.steps = Math.max(f.steps, Math.min(STEPS, f.delivered - 1 + extra));
     openTo(f, f.steps / STEPS);
   }
   function updateBeads(dt) {
@@ -4278,13 +4651,19 @@ figure button{margin:4px 4px 0 0}
     const hook=brambleHooks[f.slot];
     // A held cup stays open and strains slowly against its cane.
     const strain=hook && MOTION===1 ? .018*Math.sin(TAU*(inRoom() ? roomClock : simTime)/5000+f.slot) : 0;
+    const eco = ecologySummary();
+    const localWilt = eco.wilt ? Math.round(eco.wilt * (.55 + .45 * clamp01(-f.sem.v / 1.5)) * 200) / 200 : 0;
+    const localLush = eco.flourish ? Math.round(eco.flourish * (.55 + .45 * clamp01(f.sem.v / 1.5)) * 200) / 200 : 0;
+    const free = 1 - clamp01(hook);
+    const bend = Math.round(clamp(visualDry + .52 * localWilt * free - .16 * localLush * free * (1 - visualDry), -.16, 1.15) * 250) / 250;
     const pitch=f.sem.n ? .087*f.sem.v*(.75+.125*f.sem.a)*(1-visualDry) : 0;
-    const drying=f.bendAt!==visualDry || f.hookAt!==hook;
-    if (!drying && pitch===f.cupPitch && strain===f.strain) return;
-    f.cupPitch=pitch; f.strain=strain;
+    const tiltBias = (localLush * .11 * (1 - visualDry) - localWilt * .44) * free;
+    const drying=f.bendAt!==bend || f.hookAt!==hook;
+    if (!drying && pitch===f.cupPitch && strain===f.strain && tiltBias===f.ecoTilt) return;
+    f.cupPitch=pitch; f.strain=strain; f.ecoTilt=tiltBias;
     if (drying) {
-      f.bendAt = visualDry; f.hookAt = hook;
-      const drop = visualDry * (.30 + .28 * Math.hypot(f.wx, f.wz)) + HOOK_DROP * hook * (1 - visualDry);
+      f.bendAt = bend; f.hookAt = hook;
+      const drop = bend * (.30 + .28 * Math.hypot(f.wx, f.wz)) + HOOK_DROP * hook * (1 - visualDry);
       f.tipY = f.wy - drop;
       const src = f.stem.vertices, dst = f.bentStem.vertices;
       for (let i = 1; i < src.length; i += 7) {
@@ -4295,7 +4674,7 @@ figure button{margin:4px 4px 0 0}
     // Tilt the cup outward about its horizontal tangent.
     const n = f.basis, out = f.posedBasis, r = Math.hypot(n[6], n[8]) || 1;
     const ax = -n[8]/r, az = n[6]/r;
-    const angle=pitch-hook*(.34+strain)-visualDry*1.02, c=Math.cos(angle), s=Math.sin(angle);
+    const angle=pitch+tiltBias-hook*(.34+strain)-visualDry*1.02, c=Math.cos(angle), s=Math.sin(angle);
     for (let i = 0; i < 9; i += 3) {
       const x = n[i], y = n[i+1], z = n[i+2], dot = ax*x + az*z;
       out[i] = x*c - az*y*s + ax*dot*(1-c);
@@ -4306,9 +4685,12 @@ figure button{margin:4px 4px 0 0}
   function poseSway(f, dt) {
     f.headBasis = f.posedBasis;
     f.spread = 1 + .05*(f.shared || 0);
+    const eco = ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
+    if (f.sem.n) f.spread += .1 * (f.sem.a / 2);
+    if (eco.flourish) f.spread *= 1 + .08 * eco.flourish * (.5 + .5 * clamp01(f.sem.v / 2));
+    else if (eco.wilt && free > 0) f.spread *= 1 - .13 * eco.wilt * free * (.5 + .5 * clamp01(-f.sem.v / 2));
     if (!f.sem.n) return;
     const intensity = f.sem.a / 2;
-    f.spread += .1 * intensity;
     if (MOTION < 1) return;
     f.swayPhase += dt * 1.4 * (.8 + .7 * intensity);
     const amplitude = .04 * (.75 + .6 * intensity);
@@ -4327,13 +4709,16 @@ figure button{margin:4px 4px 0 0}
   const headDepth = new Float32Array(MAXF);
   function updateFlowerColor(f, ease) {
     let targetHue = f.targetHue, targetSat = f.sat, targetLight = 1;
-    const v = f.sem.v, strength = Math.abs(v);
-    if (f.sem.n && strength >= .15) {
+    const eco = ecologySummary();
+    const v = f.sem.n ? f.sem.v : eco.v * .45, strength = Math.abs(v);
+    if ((f.sem.n || eco.scored >= 3) && strength >= .15) {
       const offset = Math.sin(f.targetHue * Math.PI / 180);
       const feelHue = v > 0 ? 44 - 18 * (v - 1) + 20 * offset : 215 + 12 * (strength - 1) + 16 * offset;
-      targetHue = lerpHue(f.targetHue, feelHue, Math.min(1, strength));
-      targetSat = v > 0 ? Math.min(96, f.sat + 10) : f.sat * (1 - .22 * strength);
-      if (v < 0) targetLight -= .05 * strength;
+      const pull = f.sem.n ? Math.min(1, strength) : Math.min(.42, strength * .45);
+      targetHue = lerpHue(f.targetHue, feelHue, pull);
+      targetSat = v > 0 ? Math.min(96, f.sat + 10 + 6 * eco.flourish) : f.sat * (1 - (.22 + .12 * eco.wilt) * Math.min(1.5, strength));
+      if (v < 0) targetLight -= (.05 + .04 * eco.wilt) * Math.min(1.5, strength);
+      else targetLight += .04 * eco.flourish;
     }
     const hue = lerpHue(f.hue, targetHue, ease);
     const sat = f.displaySat + (targetSat - f.displaySat) * ease;
@@ -5776,6 +6161,7 @@ figure button{margin:4px 4px 0 0}
       ctx.fillText(f.display, (f.x + 0.5) * cw, (f.y + 0.5) * cw);
     }
     drawResonance();
+    drawEcology();
     drawGlow();
     drawWeather();
     const clipped = !focusChip.hidden || ime.classList.contains('on');
@@ -6090,6 +6476,10 @@ figure button{margin:4px 4px 0 0}
         if (f.seat === undefined) {
           f.bead = startBead(f.target, f.c, f.info.hue);
           if (waterLanding(soloWater, Math.round(soloClock))) soundRelief();
+          if (f.waterBonus && soloWater.base > 0) {
+            soloWater.base = Math.max(0, soloWater.base - f.waterBonus);
+            if (!soloWater.base) soloWater.cleared = Math.round(soloClock);
+          }
           watered = shapeDirty = true;
         } else if (simTime < f.flashUntil) fallers[keep++] = f;
         continue;
@@ -6110,6 +6500,15 @@ figure button{margin:4px 4px 0 0}
   function hud() {
     el('sCount').textContent = typed;
     el('sFlowers').textContent = flowers.filter((f) => f.planted).length;
+    const eco = ecologySummary(), ecoWrap = el('sEcoWrap');
+    if (ecoWrap) {
+      ecoWrap.hidden = !eco.label;
+      if (eco.label) {
+        const node = el('sEco');
+        node.textContent = eco.biomeName && eco.biomeName !== eco.label ? eco.biomeName + '·' + eco.label : eco.label;
+        node.style.color = eco.color || '';
+      }
+    }
     el('energy').value = charge;
     const gauge = el('water');
     gauge.hidden = !(dry > 0 || visualDry > 0);
@@ -6502,7 +6901,20 @@ figure button{margin:4px 4px 0 0}
           if (!b.flowers.some(f=>f.special===key && f.steps<STEPS) && !b.waiting.includes(key)) b.waiting.push(key);
         }
         if (rememberRoomTag(b,h,at)) result.words.push(h);
-        const fed=feedObject(b,word,base,reading,at,event.key);
+        if (reading && reading.v>0 && f && f.chars.length && f.steps<STEPS) {
+          f.steps=Math.min(STEPS,f.steps+reading.v);
+        }
+        let fed=feedObject(b,word,base,reading,at,event.key);
+        if (!fed && reading && b.readings.length>=6 && new Set(b.tags.map(t=>t.word.toLowerCase())).size>=5) {
+          let sumV=0, sumA=0;
+          for (const w of b.readings) { sumV+=w.v; sumA+=w.a; }
+          const cats=Array(8).fill(0);
+          for (const fl of b.flowers) if (fl.sem?.n) for (let c=1;c<8;c++) cats[c]+=fl.sem.cats[c];
+          let cat=0;
+          for (let c=1;c<8;c++) if (cats[c]>=.72 && cats[c]>cats[cat]) cat=c;
+          const kind=ecologicalKind(sumV/b.readings.length,sumA/b.readings.length,cat,false,b.bramble);
+          fed=feedObject(b,word,base,reading,at,event.key,kind);
+        }
         if (fed) (result.fed ??= []).push({slot:fed.slot,word,flower:last.slot});
         if (fed?.done) result.notice=sceneKinds.get(fed.kind).label+' 寫成了';
         else if (fed?.grown) result.grown=fed.kind;
@@ -7432,6 +7844,95 @@ figure button{margin:4px 4px 0 0}
     size:.7+(i%4)*.24,rate:.017+.002*(i%5)}));
   const linkStart={}, linkEnd={};
   let auraHue=-1,auraColor='',feelHold=0;
+  function drawEcology() {
+    if (MOTION < 1 || visualDry >= .92) return;
+    const eco = ecologySummary(), spec = BIOMES[eco.biome];
+    if (!spec || spec.weather === 'none') return;
+    const level = Math.max(eco.depth * .72, eco.flourish, eco.wilt) * (1 - .75 * visualDry);
+    if (level < .10) return;
+    const w = spec.weather, time = (inRoom() ? roomClock : simTime) / 1000;
+    const spanX = Math.min(W * .78, H * .80), spanY = Math.min(H * .68, W * .72);
+    const count = Math.round(level * (W <= 620 ? 15 : 28));
+    ctx.fillStyle = ctx.strokeStyle = spec.color || '#d8cbe8';
+    ctx.lineWidth = w === 'storm' ? 1.35 : 1.05;
+    for (let i = 0; i < count; i++) {
+      const seed = moteSeeds[i], sz = seed.size;
+      if (w === 'rain') {
+        const phase = (time * (.42 + seed.rate * 7) + seed.y) % 1;
+        const x = W * .5 + spanX * (seed.x - .5) - phase * 26, y = H * .20 + spanY * phase;
+        ctx.globalAlpha = .28 * level * Math.sin(Math.PI * phase);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3.2, y + 9.5 * sz); ctx.stroke();
+      } else if (w === 'storm') {
+        const phase = (time * (.65 + seed.rate * 10) + seed.y) % 1;
+        const x = W * .5 + spanX * (seed.x - .5) + (phase - .5) * 90, y = H * .26 + spanY * .85 * phase;
+        ctx.globalAlpha = .30 * level * Math.sin(Math.PI * phase);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8.5 * sz, y + 3.6 * sz); ctx.stroke();
+      } else if (w === 'frost') {
+        const phase = (time * seed.rate * .45 + seed.y) % 1;
+        const x = W * .5 + spanX * (seed.x - .5) + 4 * Math.sin(TAU * phase + i), y = H * .24 + spanY * phase;
+        ctx.globalAlpha = .34 * level * Math.sin(Math.PI * phase) * (.65 + .35 * Math.sin(time * 3 + i));
+        ctx.fillRect(x, y, sz * 1.8, sz * 1.8);
+      } else if (w === 'leaf') {
+        const phase = (time * seed.rate * .78 + seed.y) % 1;
+        const x = W * .5 + spanX * (seed.x - .5) + 16 * Math.sin(TAU * phase * 1.4 + seed.y * 9);
+        const y = H * .26 + spanY * phase;
+        ctx.globalAlpha = .32 * level * Math.sin(Math.PI * phase);
+        ctx.fillRect(x, y, sz * 2.3, sz * 1.15);
+      } else if (w === 'mist') {
+        const phase = (time * seed.rate * .55 + seed.x) % 1;
+        const x = W * .5 + spanX * (phase - .5), y = H * (.40 + .34 * seed.y) + 5 * Math.sin(TAU * phase + i);
+        ctx.globalAlpha = .20 * level * Math.sin(Math.PI * phase);
+        ctx.fillRect(x, y, sz * 4.2, sz * .95);
+      } else if (w === 'star') {
+        const pulse = .5 + .5 * Math.sin(time * (1.8 + (i % 4) * .45) + i * 2.3);
+        const x = W * .5 + spanX * (seed.x - .5) + 4 * Math.cos(time * .4 + i);
+        const y = H * (.22 + .54 * seed.y) + 4 * Math.sin(time * .35 + i);
+        ctx.globalAlpha = .38 * level * pulse * pulse;
+        ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
+      } else if (w === 'ember') {
+        const phase = (time * seed.rate * 1.75 + seed.y) % 1;
+        const x = W * .5 + spanX * .82 * (seed.x - .5) + 11 * Math.sin(TAU * phase * 1.6 + i);
+        const y = H * .62 - spanY * phase;
+        ctx.globalAlpha = .38 * level * Math.sin(Math.PI * phase);
+        ctx.fillRect(x, y, sz * 2.0, sz * 2.2);
+      } else if (w === 'thorn') {
+        const phase = (time * seed.rate * .70 + seed.y) % 1;
+        const x = W * .5 + spanX * .72 * (seed.x - .5) + 8 * Math.cos(TAU * phase + i);
+        const y = H * .34 + spanY * .78 * phase;
+        ctx.globalAlpha = .28 * level * Math.sin(Math.PI * phase);
+        ctx.fillRect(x, y, sz * 1.7, sz * 1.7);
+      } else if (w === 'dawn' || w === 'dusk') {
+        const rising = w === 'dawn', phase = (time * seed.rate * (rising ? 1.1 : .75) + seed.y) % 1;
+        ctx.fillStyle = (i & 1) ? '#f0be8a' : '#8fb6d8';
+        const x = W * .5 + spanX * (seed.x - .5) + 8 * Math.sin(TAU * phase + i);
+        const y = rising ? H * .58 - spanY * phase : H * .28 + spanY * phase;
+        ctx.globalAlpha = .32 * level * Math.sin(Math.PI * phase);
+        ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
+      } else {
+        // 'pollen' (spring) or 'dust' (study / breeze)
+        const rising = w === 'pollen', phase = (time * seed.rate * (rising ? 1.1 : .52) + seed.y) % 1;
+        const x = W * .5 + spanX * (seed.x - .5) + (rising ? 9 : 13) * Math.sin(TAU * phase + seed.y * 9);
+        const y = rising ? H * .56 - spanY * (phase - .12) : H * (.28 + .46 * seed.y) + 8 * Math.cos(TAU * phase + i);
+        ctx.globalAlpha = (rising ? .34 : .24) * level * Math.sin(Math.PI * phase);
+        ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
+      }
+    }
+    const p = activePlots();
+    if (p?.scenes && level >= .22) {
+      ctx.strokeStyle = spec.color || '#d8cbe8';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const s = p.scenes[i];
+        if (!s || !places[i].screen.x) continue;
+        const pulse = .5 + .5 * Math.sin(time * (eco.flourish >= eco.wilt ? 2.1 : 1.2) + i * 1.7);
+        ctx.globalAlpha = .14 * level * pulse * (s.seed ? .6 : 1);
+        ctx.beginPath();
+        ctx.ellipse(places[i].screen.x, places[i].screen.y + 2, 16 + 8 * pulse, 6 + 3 * pulse, 0, 0, TAU);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
   function drawResonance() {
     if (!inRoom() || MOTION<1) return;
     const res=logic.res, level=resonanceAt(res,roomClock);
@@ -8099,6 +8600,7 @@ figure button{margin:4px 4px 0 0}
     }));
   }
   window.__kf = Object.freeze({
+    version: BUILD_LABEL,
     tap, scene:placeScene, focus:focusScene, unscene:removeScene,
     saved: readShape,
     sem(text) {
@@ -8115,6 +8617,7 @@ figure button{margin:4px 4px 0 0}
       });
       return results;
     },
+    prose: analyzeProse,
     card: openCard,
     feed: (text) => drop(String(text)),
     join, leave: () => leaveMode(available ? 'lobby' : 'solo'), watch:watchRoom, solo:() => leaveMode('solo'),
@@ -8148,7 +8651,9 @@ figure button{margin:4px 4px 0 0}
       res:inRoom()?{level:resonanceAt(logic.res,timeNow()),hue:logic.res.hue}:{level:0,hue:48},
       moods:inRoom()?logic.moods.map(list=>seatMood(list,timeNow())):[null,null,null],
       scenes:sceneState(), focus:activePlots().focus, gathers:gathers.length, objectSounds, audio:audio?.state ?? null,
+      version: BUILD_LABEL,
       mood: {...bouquetMood()},
+      ecology: {...ecologySummary()},
       bramble: {value:brambleNow(), shown:brambleShown, canes:brambleCanes.filter(c=>brambleShown>c.from).length,
         held:brambleCanes.filter(c=>brambleHooks[c.slot]>0).map(c=>c.slot),
         sound:[...brambleCache.values()].every(m=>m.vertices.every(Number.isFinite)),

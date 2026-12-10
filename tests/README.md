@@ -9,7 +9,7 @@ node src/build.js
 node tests/test-room.js
 ```
 
-印出十一行 `Passed` 就是全過。它在 Node 的 VM 裡執行整個頁面，檢查讀字、房間同步、落花、加重關鍵字、荊棘、桌上物件、乾旱與示範文本。加上 `--bench` 會另外量繪圖時間。
+印出十二行 `Passed` 就是全過。它在 Node 的 VM 裡執行整個頁面，檢查讀字、跨句語境與文章生態、房間同步、落花、加重關鍵字、荊棘、桌上伴生物件、版本標記、乾旱與示範文本。加上 `--bench` 會另外量繪圖時間。
 
 ## 瀏覽器測試（需要 Playwright 與 Chromium）
 

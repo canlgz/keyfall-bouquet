@@ -264,7 +264,10 @@ function client(local = true, fast = true, options = {}) {
         },
         posture(slot) {
           const f=flowers.find(f=>f.slot===slot);
-          return {normalY:f.posedBasis[7], naturalY:f.basis[7], spread:f.spread, pitch:f.cupPitch};
+          return {normalY:f.posedBasis[7], naturalY:f.basis[7], spread:f.spread, pitch:f.cupPitch, tipY:f.tipY, wy:f.wy, poseAt:f.poseAt};
+        },
+        foliageState() {
+          return {pose:foliagePose, leaf:palette[LEAF*PALETTE_SIZE+72], vein:palette[VEIN*PALETTE_SIZE+72], stem:palette[STEM*PALETTE_SIZE+72]};
         },
         releases() {
           return petals.filter(p=>p.release && !p.rank).map(p=>{
@@ -765,6 +768,127 @@ function testReadingTurns() {
     }
     assert.deepEqual(read('').reflection,neutral.reflection,'reset restores the original glazes');
   }
+}
+
+function testProseEcology() {
+  const c = client(false, true, {benchmark:true, inspect:true, deny:true, width:1280, height:760, dpr:2});
+  const {k, element, inspect} = c;
+  assert(/^v\d+\.\d+ · \d{4}-\d{2}-\d{2}$/.test(k.version), 'build version and date format');
+  assert.equal(k.state().version, k.version);
+  assert.equal(element('sVersion').textContent, k.version);
+
+  // 1. Discourse pivots, concessions, idioms, choice questions, rhetorical doubt, elongation and bramble synergy.
+  assert(k.prose('雖然今天陽光很溫暖也很開心，但是夜裡想起過去還是覺得孤單又難過。').v < 0, 'Chinese pivot lets post-但是 sadness dominate');
+  const relieved = k.prose('雖然曾經那麼孤單又痛苦，可是現在終於遇見溫暖與希望！');
+  assert(relieved.v > 0 && relieved.bramble === 0, 'conceded sadness before 可是 does not leave thorny bramble');
+  assert(k.prose('happy but afraid').v < 0, 'English but weights the landing clause');
+  assert(k.prose('afraid but happy').v > 0, 'English but weights the landing relief');
+  assert(k.prose('although lonely and bleak, yet warm and hopeful').v > 0, 'paired English concession and pivot');
+  assert.equal(k.sem('我不是真的快樂').v, -1, 'qualified denial of happiness');
+  assert.equal(k.sem('難道我快樂嗎？').v, -1, 'rhetorical challenge flips positive claim');
+  assert.equal(k.read('好不好').length, 0, 'A-不-A question emits no false negative');
+  assert.equal(k.read('開不開心').length, 0, 'two-character A-不-A question emits no false negative');
+  assert(k.sem('我高興得要死').v > 0 && k.prose('我高興得要死').v > 0, 'idiomatic extreme complement preserves delight');
+  assert.equal(k.sem('hardly happy').v, -1, 'English soft negator');
+  assert.equal(k.sem('sooooo happy').a, 2, 'elongated intensifier boosts arousal');
+  assert.equal(k.sem('loooove').v, k.sem('love').v, 'elongated content word resolves to base');
+
+  // 2. Gibberish vs positive flourishing vs negative emotional withering + bramble coordination.
+  k.reset(42);
+  const baseFoliage = inspect.foliageState();
+  k.feed('qzxvjklm '.repeat(6));
+  k.advance(2.5);
+  assert.equal(k.state().ecology.vitality, 0, 'meaningless typing carries zero ecological vitality');
+  assert.equal(k.state().scenes.length, 0, 'meaningless typing spawns no ecological companions');
+  assert.equal(element('sEcoWrap').hidden, true);
+
+  const dryPlain = client(false, true, {benchmark:true, deny:true});
+  const dryWarm = client(false, true, {benchmark:true, deny:true});
+  dryPlain.k.reset(42); dryWarm.k.reset(42);
+  dryPlain.k.advance(24); dryWarm.k.advance(24);
+  assert.equal(dryPlain.k.state().dry, 1);
+  dryPlain.k.feed('qzxv '); dryWarm.k.feed('love ');
+  dryPlain.k.advance(2); dryWarm.k.advance(2);
+  assert(dryWarm.k.state().dry < dryPlain.k.state().dry, 'warm meaningful word hydrates deeper than gibberish');
+
+  const growPlain = client(false, false, {benchmark:true, deny:true});
+  const growWarm = client(false, false, {benchmark:true, deny:true});
+  growPlain.k.reset(42); growWarm.k.reset(42);
+  growPlain.k.feed('qzxvj '); growWarm.k.feed('happy ');
+  growPlain.k.advance(2.5); growWarm.k.advance(2.5);
+  assert(growWarm.k.state().flowers[5].steps > growPlain.k.state().flowers[5].steps,
+    'positive meaningful word accelerates bud growth steps');
+
+  k.reset(42);
+  k.feed('心中充滿溫柔、喜悅、幸福、希望與美好的感動！');
+  k.advance(2.4);
+  const warmState = k.state(), warmFoliage = inspect.foliageState();
+  assert(warmState.ecology.flourish > .4 && warmState.ecology.vitality > .4);
+  assert(!element('sEcoWrap').hidden && element('sEco').textContent.length >= 4);
+  assert(warmFoliage.pose < 0 && warmFoliage.leaf !== baseFoliage.leaf, 'flourishing prose lifts and brightens foliage');
+  assert(warmState.scenes.length >= 1, 'warm prose without object nouns sprouts an ecological tabletop companion');
+  const warmSlot = inspect.readersOf('希望')[0] ?? 5;
+  assert(inspect.posture(warmSlot).tipY > inspect.posture(warmSlot).wy, 'flourishing flower stem stands taller');
+
+  k.reset(42);
+  k.feed('失去之後只剩下孤單、遺憾、悲傷、痛苦與絕望的嘆息。');
+  k.advance(3.2);
+  const sadState = k.state(), sadFoliage = inspect.foliageState();
+  assert.equal(sadState.dry, 0, 'still actively watered by typing');
+  assert(sadState.ecology.wilt > .45 && sadState.ecology.vitality < -.45);
+  assert(sadState.bramble.value >= 8 && sadState.bramble.canes >= 1, 'heavy grief prose also grows thorny bramble canes');
+  assert(sadFoliage.pose > .2 && sadFoliage.leaf !== baseFoliage.leaf && sadFoliage.leaf !== warmFoliage.leaf,
+    'sorrowful prose bows foliage and shifts it to autumn tone');
+  const sadSlot = inspect.readersOf('絕望').find(s => !sadState.bramble.held.includes(s)) ?? 3;
+  const sadPose = inspect.posture(sadSlot);
+  assert(sadPose.tipY < sadPose.wy, 'emotionally withered unheld stem bows downward even when wet');
+  assert(sadPose.poseAt > 0 && sadPose.poseAt < 1, 'emotionally withered unheld head curls outer petals partially inward');
+  assert(sadState.scenes.some(s => ['leaf', 'hourglass', 'rain', 'mountain'].includes(s.kind)),
+    'sorrow/loss prose sprouts a matching melancholic companion on the table');
+
+  k.feed('可是如今終於迎來溫暖、希望、喜悅、幸福與光明的新生！');
+  k.advance(3.2);
+  assert(k.state().ecology.flourish > 0 && k.state().ecology.wilt === 0, 'pivot to hope lifts bouquet out of emotional wilt');
+  assert.equal(k.state().bramble.value, 0, 'warm turnaround completely retracts the thorny bramble');
+
+  // 3. Twelve distinct literary & botanical biomes across the 5 defining dimensions (valence, tension, imagery, turn, thorns).
+  const biomeSamples = [
+    ['spring', '晨曦春園', '春天的森林裡草木欣榮，花朵在溫暖與喜悅中自在生長。'],
+    ['blaze',  '熾焰盛夏', '熱烈激昂的狂喜與愛火在燦爛陽光下奔放燃燒！'],
+    ['mist',   '靜水茶煙', '平靜的湖水與溫和的泉水在微潤裡靜靜流淌。'],
+    ['star',   '星夜幻夢', '仰望星空、月亮與微風，天際的星光閃爍著奇幻的光芒。'],
+    ['study',  '流年書齋', '往昔的歷史與歲月在時鐘與記憶裡靜靜流轉。'],
+    ['dawn',   '破曉回春', '悲傷 痛苦 絕望 孤單 遺憾 難過 溫暖 希望 喜悅！'],
+    ['dusk',   '暮色轉涼', '喜悅 溫暖 幸福 希望 美好 開心 悲傷 痛苦 絕望。'],
+    ['rain',   '煙雨迷濛', '悲傷的眼淚化作陰暗的細雨與迷霧，在潮濕裡哭泣。'],
+    ['autumn', '秋霜落木', '秋天的落葉隨風凋零，失去與遺憾化作寂寞的嘆息。'],
+    ['frost',  '荒原寒雪', '冰冷荒涼的曠野裡只剩麻木、冷漠與寒冬的寂靜。'],
+    ['storm',  '狂風驟雨', '憤怒、恐慌、焦慮與混亂在暴風中劇烈咆哮！'],
+    ['thorn',  '荊棘幽谷', '痛苦、絕望、仇恨、悲傷、恐懼、折磨、怨恨與黑暗深鎖心底。']
+  ];
+  const seenBiomes = new Set();
+  for (const [expectedBiome, expectedName, sample] of biomeSamples) {
+    const eco = k.prose(sample);
+    assert.equal(eco.biome, expectedBiome, `${expectedBiome} (${expectedName}) from "${sample}" -> got ${eco.biome}`);
+    assert.equal(eco.biomeName, expectedName);
+    assert(eco.label.length >= 2 && eco.color.startsWith('#') && eco.companion && eco.secondary);
+    seenBiomes.add(eco.biome);
+  }
+  assert.equal(seenBiomes.size, 12, 'all twelve literary biomes are reachable from natural prose');
+
+  // Verify live biome rendering & distinct foliage dyes across calm mist, starlight, cold frost and dark thorn.
+  const foliageByBiome = new Map();
+  for (const [expectedBiome, , sample] of [biomeSamples[0], biomeSamples[2], biomeSamples[3], biomeSamples[8], biomeSamples[9], biomeSamples[11]]) {
+    k.reset(42);
+    k.feed(sample);
+    k.advance(2.8);
+    const st = k.state();
+    assert.equal(st.ecology.biome, expectedBiome);
+    assert(element('sEco').textContent.includes(st.ecology.biomeName), 'HUD displays biome family name');
+    foliageByBiome.set(expectedBiome, inspect.foliageState().leaf);
+  }
+  assert.equal(new Set(foliageByBiome.values()).size, foliageByBiome.size, 'each tested biome dyes the bouquet foliage a distinct palette');
+  console.log('Passed prose discourse pivots, idioms, 12-biome ecology, emotional growth vs withering, bramble synergy, version stamp and tabletop companions.');
 }
 
 function testSoloWords() {
@@ -1726,6 +1850,7 @@ async function main() {
   testSoloWords();
   testReadingTurns();
   testBramble();
+  testProseEcology();
   testSoloScenes();
   testObjectSurface();
   testInscriptionGrid();
