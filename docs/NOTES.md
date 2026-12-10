@@ -511,5 +511,13 @@ Natural prose carries emotional weight across clause boundaries and couples the 
 - **State.** `proseState.weeds` (0–12), `.heat` (0–1, how hard the keys were hit) and `.chaff` (the last 28 mashed characters). `resolveBiome` returns the new `weeds` biome when `weeds >= 2.5` and there is little to read (`scored < 2`) or the thicket is thick (`weeds >= 6`).
 - **Thicket.** 126 blades with fixed pseudo-random root, lean, height, curl and kink; each sprouts at its own level. One in nine bolts into a tall stalk with a seed head. Three groups are rastered with separately sheared bases so they never sway together. The meshes use `FOLIAGE_FACE + 1`, because weeds on the rim may leave the frame while the bouquet may not.
 - **Telling flowers apart.** `shadeCells` darkens a cell when a neighbouring cell belongs to a different flower head that is nearer (two rings, ×.30 and ×.66). `updateFlowerColor` caps the pull of a feeling at .7 and gives each slot its own hue offset and lightness, so a bouquet of one mood no longer collapses into two colours.
-- **Not done yet.** Weeds in shared rooms and in the saved shape; sound for mashing; decoding bopomofo typed in English mode; a browser test for the three new recitals.
+- **Not done yet (as of v1.22).** Weeds in shared rooms and in the saved shape; sound for mashing; decoding bopomofo typed in English mode; a browser test for the three new recitals.
+
+## Round 21 · 亂草的聲音與共用
+
+- **Rooms.** A bouquet carries `weeds`, `heat` and `chaff`. `foldEvent` gives its emitter `noise`, `sense` and `mood`, using the same `roughened` / `calmed` arithmetic as solo (rounded to three decimals so every client folds the same number). The per-seat reader keeps `mash`, `rep`, `junk`, `blank` and `lastC`; `validRoomExtras` checks all of them. `ROOM_VERSION` is 9: a checkpoint from an older page has no `weeds` and would be rejected anyway, so old and new pages must not share a room.
+- **Solo save.** `weeds` and `heat` are saved with the shape as numbers. `chaff` is typed text and is not saved; a restored thicket blows the default chaff glyphs.
+- **Sound.** `rustleSound` (two to five grains of band-passed noise on the dry bus, a sawtooth snap when `heat >= .5`, at most one per 85 ms), a detune of up to about 70 cents on plucks while weeds stand, `clearingSound` when the level comes down through 9.5, 5, 2.5 or to nothing (not on a reseed or restore), and `tendWind`, one looped noise source whose gain and band follow the shown level. `weedSounds` and `clearings` are in `__kf.state()` for tests. How it sounds has only been checked as scheduling and numbers.
+- **Jostle.** `poseSway` now moves unread heads too while a thicket stands.
+- **Still open.** Decoding bopomofo typed in English mode (`su3cl3`); typing rhythm (speed, hesitation) as a reading of its own; a per-seat trace of who raised the weeds.
 

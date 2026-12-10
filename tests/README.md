@@ -9,7 +9,7 @@ node src/build.js
 node tests/test-room.js
 ```
 
-印出十二行 `Passed` 就是全過。它在 Node 的 VM 裡執行整個頁面，檢查讀字、跨句語境與文章生態、房間同步、落花、加重關鍵字、荊棘、桌上伴生物件、版本標記、乾旱與示範文本。加上 `--bench` 會另外量繪圖時間。
+印出十三行 `Passed` 就是全過。它在 Node 的 VM 裡執行整個頁面，檢查讀字、跨句語境與文章生態、房間同步、落花、加重關鍵字、荊棘、亂打與亂草（單人與房間）、桌上伴生物件、版本標記、乾旱與示範文本。加上 `--bench` 會另外量繪圖時間。
 
 ## 瀏覽器測試（需要 Playwright 與 Chromium）
 
@@ -34,6 +34,7 @@ node tests/browser/feed-test.js http://localhost:8000/
 | `read-phrases.js` | 中文否定與斷詞的讀法 |
 | `detail-shot.js` `phone-shot.js` | 花束細節格數、手機尺寸與幀率 |
 | `ime-test.js` | 輸入法組字的預覽 |
+| `weeds-test.js` | 亂打長草、窸窣聲、說話退草、重新整理後保留、房間共用（本機傳輸）、亂打示範 |
 | `demo-test.js` | 全部示範文本，網址後加 `?transport=local` |
 | `room-live.js` | 真實 Firebase 的三人房間：`node tests/browser/room-live.js <網址> <房間名> <標籤>` |
 

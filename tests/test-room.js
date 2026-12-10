@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const disk = new Map(),
   channels = new Set(),
   locks = new Map();
-const roomKey = 'keyfall.room.r-test~8';
+const roomKey = 'keyfall.room.r-test~9';
 const intervals = [];
 let clock = 1770000000000;
 
@@ -694,6 +694,34 @@ function testBramble() {
   console.log('Passed bramble thresholds, release, saturation, held cups, previews, numeric save and reduced motion.');
 }
 
+async function testWeedsRoom() {
+  const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
+  assert(await a.k.join(0,'亂')); assert(await b.k.join(1,'草')); assert(await watcher.k.watch());
+  await type(a,'asdf jkl; qwer uiop zxcv bnm ');
+  await advance(group,1300); agree(group);
+  const first=state(a).ecology.weeds;
+  assert(first>=3,'one seat mashing raises weeds for the whole table');
+  for (const x of group) { assert.equal(state(x).ecology.weeds,first); assert.equal(state(x).ecology.biome,'weeds'); }
+  await type(b,'lkjhgfdsa poiuytrewq mnbvcxz ㄚㄚㄚㄚㄚㄚ ');
+  await advance(group,1300); agree(group);
+  const both=state(a).ecology.weeds;
+  assert(both>first+1.5,'another seat adds to the same thicket');
+  assert.equal(state(b).weedsShown,both,'reduced motion shows the level at once');
+  const late=client();
+  assert(await late.k.watch());
+  await advance([...group,late],0);
+  assert.equal(hash(late),hash(a));
+  assert.equal(state(late).ecology.weeds,both,'a late watcher receives the weeds');
+  await type(b,'the warm morning light is gentle and i love this quiet garden ');
+  await type(a,'happy and grateful for hope and joy ');
+  await advance([...group,late],1300); agree(group);
+  assert(state(a).ecology.weeds<both-3,'either seat can clear it by saying something');
+  for (const x of [...group,late]) assert.equal(state(x).ecology.weeds,state(a).ecology.weeds);
+  assert.notEqual(state(a).ecology.biome,'weeds');
+  await late.k.solo(); await b.k.leave(); await a.k.leave(); await watcher.k.solo();
+  console.log('Passed shared weeds across seats, a late arrival and clearing by either writer.');
+}
+
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
   assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
@@ -825,6 +853,26 @@ function testProseEcology() {
   ]) assert(k.prose(text).weeds < 1.5 && k.prose(text).biome !== 'weeds', text);
   assert(k.prose('哈哈哈哈哈哈哈哈 hahahaha lol').v > 0 && k.prose('哈哈哈哈哈哈哈哈 hahahaha lol').weeds === 0, 'typed laughter is warm, not noise');
   assert(k.prose('嗚嗚嗚嗚嗚嗚嗚嗚').v < 0, 'typed sobbing is cold');
+  {
+    // A thicket outlives a visit as two numbers; the mashed letters themselves are never kept.
+    const grower = client(false, false, {benchmark:true});
+    grower.k.reset(42);
+    grower.k.feed('asdf jkl; qwer uiop zxcv bnm lkjhgfdsa poiuytrewq ');
+    grower.k.advance(2.5);
+    const level = grower.k.state().ecology.weeds;
+    assert(level >= 4);
+    grower.dispatch('pagehide');
+    const saved = grower.k.saved();
+    assert.equal(saved.weeds, Math.round(level * 100) / 100);
+    assert(Number.isFinite(saved.heat) && !JSON.stringify(saved).includes('asdf'));
+    const back = client(false, false, {benchmark:true});
+    assert.equal(back.k.state().ecology.weeds, saved.weeds, 'the weeds are still there on return');
+    assert.equal(back.k.state().ecology.biome, 'weeds');
+    assert.equal(back.k.state().weedsShown, saved.weeds, 'already grown');
+    disk.set('keyfall.shape.v1', JSON.stringify({...saved, weeds:99, heat:-3}));
+    assert.equal(client(false, false, {benchmark:true}).k.state().ecology.weeds, 0, 'an invalid level is dropped');
+    grower.k.reset(42);
+  }
 
   const dryPlain = client(false, true, {benchmark:true, deny:true});
   const dryWarm = client(false, true, {benchmark:true, deny:true});
@@ -1746,7 +1794,7 @@ async function testSharedMeaning() {
   for (const c of [b,watcher]) assert.equal(JSON.stringify(state(c).rested),JSON.stringify(state(a).rested),
     'both seats and the watcher see the same touchdown ages and table coordinates');
   const checkpoint=JSON.parse(read().state.d);
-  assert.equal(checkpoint.v,8); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
+  assert.equal(checkpoint.v,9); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
   const old=client();
   old.filter=r=>{
     if (r.state) {
@@ -2153,6 +2201,7 @@ async function main() {
   await testRoomPour();
   await testQuietRoomPetal();
   await testBrambleRoom();
+  await testWeedsRoom();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );

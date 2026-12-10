@@ -214,7 +214,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardImages">意象 <span id="cardChips"></span></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span class="ver" id="sVersion">v1.22 · 2026-12-10</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span class="ver" id="sVersion">v1.23 · 2026-12-10</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -228,6 +228,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p><b>煙雨迷濛</b>（淚水離愁 · 青灰柳色與斜落雨絲 · 細口瓶／紙船）· <b>秋霜落木</b>（失落傷逝 · 楓紅赭黃與飄搖秋屑 · 落葉／沙漏）· <b>荒原寒雪</b>（孤寂空虛 · 銀白霜葉與慢落雪晶 · 山石／月燈）· <b>狂風驟雨</b>（憤怒焦躁 · 暗墨枝葉與橫掠風暴 · 山石／沙漏）· <b>荊棘幽谷</b>（重度傷痛 · 暗紅荊棘扣花 · 心盒／細口瓶）· <b>暮色轉涼</b>（由喜轉悲 · 餘暉沉降 · 桌燈／緞帶）</p>
       <h3>亂打也有回應：亂草荒徑</h3>
       <p>拼不出字的按鍵不會被當成沒發生。順著鍵盤滾過去的字母（asdf、jkl;）、沒有母音的一串、同一個鍵按到底、連續的符號與數字、不成字的注音，都會讓桌面長出<b>亂草</b>：先是瓶腳幾根，接著蔓延到桌緣，最後有幾莖竄進花束裡。打得越急越重（全大寫、驚嘆號、按住不放），草色越枯黃、晃得越亂；你剛才亂打的那些字母會像草屑一樣在空中翻飛。只要開始寫出讀得懂的字，草就一點一點退回去。打出來的笑聲（哈哈、haha、lol）與哭聲（嗚嗚）不算亂打，各自帶著暖意與涼意。</p>
+      <p>亂打也聽得到：一層像手撥過枯草的窸窣聲，草越密花束的撥弦越走音，草退去時有幾個輕輕上行的音。草叢起來後每朵花都會被擠得亂晃。一起澆花時草是整桌共有的，誰亂打都長在同一張桌上，誰好好說話都能讓它退去。</p>
       <h3>文章背後的隱藏心意與時光速度</h3>
       <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。右上角可隨時切換「<b>速度：一般</b>」（停筆八分鐘自然漸枯）與「<b>速度：快速</b>」（約二十秒縮時觀察枯榮）。</p>
       <h3>冷暖、張力與意象字元</h3>
@@ -235,7 +236,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <div id="legendFamilies"></div>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v1.22 · 2026-12-10</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v1.23 · 2026-12-10</b></p>
     </section>
     <div id="exports" hidden>
       <div class="choice"><button id="png">下載圖片</button></div>
@@ -247,7 +248,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v1.22', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v1.23', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -1414,13 +1415,20 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   const weedCache = new Map(), weedBasis = [0, 1, 2].map(() => identity.slice());
   let weedsShown = 0, weedHeat = 0, weedDye = -1;
-  const weedsNow = () => inRoom() ? 0 : proseState.weeds;
+  const weedState = () => inRoom() && logic ? logic : proseState;
+  const weedsNow = () => weedState().weeds || 0;
+  let weedBand = 0, weedLevelBefore = 0;
   function growWeeds(dt) {
     const level = weedsNow();
     weedsShown = MOTION < 1 || Math.abs(level - weedsShown) < .01 ? level
       : weedsShown + clamp(level - weedsShown, -dt * 2.2, dt * 3.4);
-    const heat = inRoom() ? 0 : proseState.heat;
+    const heat = weedState().heat || 0;
     weedHeat += (heat - weedHeat) * Math.min(1, dt * 2.5);
+    // Coming down through a threshold is heard as a clearing. A reseed or a restore is not.
+    const band = level >= 9.5 ? 3 : level >= 5 ? 2 : level >= 2.5 ? 1 : level > .05 ? .5 : 0;
+    if (band < weedBand && weedLevelBefore - level <= 1.6) clearingSound(band);
+    weedBand = band; weedLevelBefore = level;
+    tendWind();
     const shade = Math.round(weedHeat * 16);
     if (shade !== weedDye) {
       // Idle mashing stays a green scrub; shouting and hammering parch it toward straw.
@@ -1431,7 +1439,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   function drawWeeds() {
     const step = Math.round(Math.min(weedsShown, WEED_MAX) * 4);
     if (step < 4) return;
-    const time = simTime / 1000, sag = 1 - .38 * visualDry;
+    const time = (inRoom() ? roomClock : simTime) / 1000, sag = 1 - .38 * visualDry;
     const wind = MOTION < 1 ? 0 : (.030 + .075 * weedHeat) * (1 - .7 * visualDry);
     for (let g = 0; g < 3; g++) {
       const key = step * 3 + g;
@@ -1982,12 +1990,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return readingMood;
   }
   const freshProse = () => ({words:0, scored:0, v:0, a:0, weight:0, prosody:0, cats:Array(8).fill(0), bases:[], weeds:0, heat:0, chaff:''});
-  let proseState = freshProse(), pendingWeight = 1, ecoKey = null, ecoBramble = -1, ecoCache = null;
+  let proseState = freshProse(), pendingWeight = 1, ecoKey = null, ecoBramble = -1, ecoWeeds = -1, ecoCache = null;
   function stepProse(prev, base, reading, w = 1) {
     const key = String(base || '').toLowerCase();
     const bases = !key || prev.bases.includes(key) ? prev.bases : [...prev.bases.slice(-23), key];
     const words = prev.words + 1;
-    const weeds = Math.max(0, prev.weeds - (reading ? (reading.v > 0 ? .8 : .6) : .3)), heat = prev.heat * .92;
+    const {weeds, heat} = calmed(prev, wordCalm(reading));
     if (!reading) return {...prev, words, bases, weeds, heat, prosody:prev.prosody * .88};
     const decay = .88, cats = prev.cats.map(score => score * .91);
     if (reading.c) cats[reading.c] += w;
@@ -2000,10 +2008,16 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       cats, bases, weeds, heat, chaff:prev.chaff
     };
   }
-  const roughenProse = (prev, score, heat = 0, text = '') => ({...prev,
-    weeds: Math.min(WEED_MAX, prev.weeds + score * .6), heat: clamp01(prev.heat * .7 + heat * .3 + .04),
+  // The same arithmetic serves the solo prose state and a shared bouquet; three decimals keep
+  // the numbers short in a checkpoint and identical on every client.
+  const milli = n => Math.round(n * 1000) / 1000;
+  const roughened = (prev, score, heat = 0, text = '') => ({
+    weeds: milli(Math.min(WEED_MAX, prev.weeds + score * .6)), heat: milli(clamp01(prev.heat * .7 + heat * .3 + .04)),
     chaff: Array.from(prev.chaff + text.replace(/\s/g, '')).slice(-28).join('')});
-  const calmProse = (prev, amount) => ({...prev, weeds: Math.max(0, prev.weeds - amount), heat: prev.heat * .94});
+  const calmed = (prev, amount) => ({weeds: milli(Math.max(0, prev.weeds - amount)), heat: milli(prev.heat * .94)});
+  const wordCalm = reading => reading ? (reading.v > 0 ? .8 : .6) : .3;
+  const roughenProse = (prev, score, heat, text) => ({...prev, ...roughened(prev, score, heat, text)});
+  const calmProse = (prev, amount) => ({...prev, ...calmed(prev, amount)});
   const BIOMES = {
     seed:   {name:'',         color:'',        weather:'none',   props:['hourglass','house'], leaf:[153,.48,1],    vein:[94,.58,1],     stem:[104,.42,1]},
     breeze: {name:'清風含苞', color:'#b9b0c9', weather:'dust',   props:['wave','bird'],       leaf:[150,.46,1],    vein:[96,.55,1],     stem:[106,.42,1]},
@@ -2129,8 +2143,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const shared = inRoom(), thorns = brambleNow();
     const restoredOnly = !shared && !proseState.words && (thorns > 0 || flowers.some(f => f.sem?.n));
     const key = shared ? recentReadings : (restoredOnly ? flowers : proseState);
-    if (key === ecoKey && thorns === ecoBramble && ecoCache) return ecoCache;
-    ecoKey = key; ecoBramble = thorns;
+    const wild = weedState(), weeds = wild.weeds || 0;
+    if (key === ecoKey && thorns === ecoBramble && weeds === ecoWeeds && ecoCache) return ecoCache;
+    ecoKey = key; ecoBramble = thorns; ecoWeeds = weeds;
     const {v:moodV, a:moodA, turn} = bouquetMood();
     if (!shared && !restoredOnly) {
       ecoCache = summarizeProse(proseState, turn, thorns);
@@ -2151,7 +2166,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const meanA = recentReadings.length ? moodA : (flowerN ? sumA / flowerN : 0);
     const distinct = shared && logic ? new Set(logic.tags.map(t => t.word.toLowerCase())).size : marked;
     const words = Math.max(scored, distinct);
-    ecoCache = buildEcoRecord(meanV, meanA, turn, thorns, words, scored, distinct, cats);
+    ecoCache = buildEcoRecord(meanV, meanA, turn, thorns, words, scored, distinct, cats, weeds, wild.heat || 0);
     return ecoCache;
   }
   function readWord(flower, word, reading) {
@@ -4209,7 +4224,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       end = start + attack + decay;
     const midi = 48 + 12 * Math.floor(index / 5) + (moodNow() < -.22 ? darkNotes : scaleNotes)[index % 5];
     osc.frequency.cancelScheduledValues(now);
-    osc.frequency.setValueAtTime(440 * 2 ** ((midi - 69) / 12), start);
+    // In a thicket the bouquet rings a little out of tune, more so the thicker and hotter it is.
+    const sour = weedsShown > WEED_SHOWS && attack <= .1 ? clamp01((weedsShown - WEED_SHOWS) / 8) * (38 + 34 * weedHeat) : 0;
+    osc.frequency.setValueAtTime(440 * 2 ** ((midi - 69) / 12 + (sour ? sour * (2 * Math.random() - 1) / 1200 : 0)), start);
     osc.type = attack > 0.1 ? 'sine' : 'triangle';
     if (stereo) {
       stereo.pan.cancelScheduledValues(now);
@@ -4250,6 +4267,75 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     tickGain.gain.exponentialRampToValueAtTime(.0001, at + .075);
     tick.connect(tickGain); tickGain.connect(out); tick.start(at); tick.stop(at + .09);
     tick.onended = () => { out.disconnect(); stereo?.disconnect(); };
+  }
+  // Mashing is heard dry and close, like a hand through dead grass: a few grains of filtered
+  // noise, and the snap of a stem when the keys are hit hard. Nothing here echoes.
+  let weedSounds = 0, clearings = 0, rustleAt = -1e9, wind = null, windTick = 0;
+  function rustleSound(score, heat = 0, pan = 0) {
+    if (!soundOn || !dryBus || audio.state !== 'running') return;
+    const stamp = performance.now();
+    if (stamp - rustleAt < 85) return;
+    rustleAt = stamp; weedSounds++;
+    const at = audio.currentTime + .005, out = audio.createGain(), stereo = audio.createStereoPanner?.();
+    out.gain.value = 1;
+    if (stereo) { stereo.pan.value = clamp(pan + (Math.random() - .5) * .7, -.85, .85); out.connect(stereo); stereo.connect(dryBus); }
+    else out.connect(dryBus);
+    const grains = 2 + Math.round(2 * heat + Math.min(1, score));
+    let last = null, lastEnd = 0;
+    for (let g = 0; g < grains; g++) {
+      const source = audio.createBufferSource(), band = audio.createBiquadFilter(), env = audio.createGain();
+      const start = at + g * (.026 + .03 * Math.random()), length = .05 + .07 * Math.random();
+      const pitch = 1700 + 2600 * Math.random() + 1800 * heat;
+      source.buffer = noise; band.type = 'bandpass'; band.Q.value = 1.6 + 2.5 * Math.random();
+      band.frequency.setValueAtTime(pitch, start);
+      band.frequency.exponentialRampToValueAtTime(pitch * (.55 + .9 * Math.random()), start + length);
+      env.gain.setValueAtTime(.0001, start);
+      env.gain.exponentialRampToValueAtTime((.022 + .024 * heat) * Math.min(1.2, .5 + score), start + .008);
+      env.gain.exponentialRampToValueAtTime(.0001, start + length);
+      source.connect(band); band.connect(env); env.connect(out);
+      source.start(start, Math.random() * .35); source.stop(start + length + .02);
+      if (start + length > lastEnd) { lastEnd = start + length; last = source; }
+    }
+    if (heat >= .5) {
+      const snap = audio.createOscillator(), env = audio.createGain();
+      snap.type = 'sawtooth';
+      snap.frequency.setValueAtTime(520 + 300 * Math.random(), at); snap.frequency.exponentialRampToValueAtTime(90, at + .05);
+      env.gain.setValueAtTime(.0001, at); env.gain.exponentialRampToValueAtTime(.018 * heat, at + .004);
+      env.gain.exponentialRampToValueAtTime(.0001, at + .07);
+      snap.connect(env); env.connect(out); snap.start(at); snap.stop(at + .08);
+    }
+    last.onended = () => { out.disconnect(); stereo?.disconnect(); };
+  }
+  // The thicket thinning is two soft notes; the last of it going is three.
+  function clearingSound(band) {
+    clearings++;
+    if (!soundOn || !bus || audio.state !== 'running') return;
+    tone(7, 0, .011, .14, .9);
+    tone(9, 0, .010, .14, 1.1, .17);
+    if (!band) tone(12, 0, .009, .14, 1.4, .36);
+  }
+  // While weeds stand, a thin wind moves through them. It rises with the thicket and with how hard it was typed.
+  function tendWind() {
+    if (!audio || !dryBus) return;
+    const level = soundOn && audio.state === 'running' && MOTION === 1 ? clamp01((weedsShown - WEED_SHOWS) / 9) * (1 - .85 * visualDry) : 0;
+    if (!wind) {
+      if (level < .02) return;
+      const source = audio.createBufferSource(), band = audio.createBiquadFilter(), gain = audio.createGain();
+      source.buffer = noise; source.loop = true; band.type = 'bandpass'; band.Q.value = .9; band.frequency.value = 800;
+      gain.gain.value = 0;
+      source.connect(band); band.connect(gain); gain.connect(dryBus); source.start();
+      wind = { source, band, gain };
+    }
+    if (++windTick % 6) return;
+    const now = audio.currentTime, time = performance.now() / 1000;
+    wind.gain.gain.setTargetAtTime(.011 * level * (1 + .9 * weedHeat) * (.7 + .3 * Math.sin(time * 1.9)), now, .25);
+    wind.band.frequency.setTargetAtTime(650 + 520 * weedHeat + 300 * Math.sin(time * .63) + 140 * Math.sin(time * 2.1), now, .3);
+    if (level < .005 && weedsShown < .05) {
+      const gone = wind; wind = null;
+      gone.gain.gain.setTargetAtTime(0, now, .1);
+      gone.source.stop(now + .6);
+      gone.source.onended = () => { gone.source.disconnect(); gone.band.disconnect(); gone.gain.disconnect(); };
+    }
   }
   function weightLandingSound(pan) {
     if (!soundOn || !dryBus || audio.state !== 'running') return;
@@ -4504,6 +4590,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const prev = proseState;
     if (provisional) provisional.undo.push(() => { proseState = prev; });
     proseState = roughenProse(prev, score, heat, text);
+    shapeDirty = true;
+    rustleSound(score, heat);
   };
   emitWord.mood = (reading, base) => {
     const prev = proseState, mood = recentReadings;
@@ -4517,6 +4605,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (!prev.weeds) return;
     if (provisional) provisional.undo.push(() => { proseState = prev; });
     proseState = calmProse(prev, amount);
+    shapeDirty = true;
   };
   emitWord.pivot = () => {
     const prev = proseState;
@@ -5452,13 +5541,18 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (f.sem.n) f.spread += .1 * (f.sem.a / 2);
     if (eco.flourish) f.spread *= 1 + .08 * eco.flourish * (.5 + .5 * clamp01(f.sem.v / 2));
     else if (eco.wilt && free > 0) f.spread *= 1 - .13 * eco.wilt * free * (.5 + .5 * clamp01(-f.sem.v / 2));
-    if (!f.sem.n) return;
-    const intensity = f.sem.a / 2;
+    // A thicket jostles every head, read or not, each to its own irregular beat.
+    const wild = MOTION < 1 ? 0 : clamp01((weedsShown - WEED_SHOWS) / 8) * (1 - visualDry);
+    if (!f.sem.n && !wild) return;
+    const intensity = f.sem.n ? f.sem.a / 2 : 0;
     if (MOTION < 1) return;
     f.swayPhase += dt * 1.4 * (.8 + .7 * intensity);
-    const amplitude = .04 * (.75 + .6 * intensity);
+    const amplitude = f.sem.n ? .04 * (.75 + .6 * intensity) : 0;
     const quiver = Math.sin(simTime / 1000 * TAU * (7 + f.slot % 3) + f.slot);
-    const angle = amplitude * Math.sin(f.swayPhase) + Math.PI / 120 * intensity * quiver;
+    const beat = (inRoom() ? roomClock : simTime) / 1000 * (1 + 1.2 * weedHeat);
+    const jostle = wild * (.030 + .038 * weedHeat) *
+      (Math.sin(beat * (2.3 + (f.slot % 4) * .6) + f.slot * 1.9) + .6 * Math.sin(beat * (5.1 + f.slot % 3) + f.slot));
+    const angle = amplitude * Math.sin(f.swayPhase) + Math.PI / 120 * intensity * quiver + jostle;
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const basis = f.posedBasis, out = f.swayBasis;
     for (let i = 0; i < 3; i++) {
@@ -7200,6 +7294,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       scenes:plots.scenes.filter(s=>s && !s.seed).map(s=>[s.slot,kindIds.indexOf(s.kind),s.text.length,packScene(s).used,
         +s.done,s.sem.n,s.sem.v,s.sem.a,...s.sem.cats]),
       v: 1, typed, fed, base: soloWater.base, bramble: provisional ? provisional.bramble : bramble,
+      weeds: Math.round(proseState.weeds * 100) / 100, heat: Math.round(proseState.heat * 100) / 100,
       last: Math.round(soloWater.last - soloOffset),
       relief: soloWater.relief ? Math.round(soloWater.relief - soloOffset) : 0,
       flowers: flowers.filter(f => f.planted).map(f => {
@@ -7245,6 +7340,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     typed = s.typed;
     fed = s.fed;
     bramble = brambleShown = Number.isSafeInteger(s.bramble) && s.bramble >= 0 && s.bramble <= BRAMBLE_MAX ? s.bramble : 0;
+    const within = (n, max) => Number.isFinite(n) && n >= 0 && n <= max ? n : 0;
+    proseState = {...freshProse(), weeds: within(s.weeds, WEED_MAX), heat: within(s.heat, 1)};
+    weedsShown = weedLevelBefore = proseState.weeds; weedHeat = proseState.heat;
     flowers = s.flowers.map(([slot, kind, hue, sat, big, steps, born, delivered, dust, n, v, a, ...cats], i) => {
       const f = newFlower({ kind: shapeKinds[kind], hue, sat, big }, true, slot, i);
       f.steps = steps;
@@ -7313,7 +7411,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       tags: [],
       locks: [],
       waiting: [],
-      ...freshPlots(), readers:[newReader(),newReader(),newReader()], moods:[[],[],[]], readings:[], bramble:0,
+      ...freshPlots(), readers:[newReader(),newReader(),newReader()], moods:[[],[],[]], readings:[], bramble:0, weeds:0, heat:0, chaff:'',
       res:{level:0,hue:48,at:0,moment:null},
       people: ['', '', ''],
       counts: [0, 0, 0],
@@ -7500,6 +7598,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       const last=sources.at(-1), plot=plotFor(last);
       const target=last.plot!==undefined ? {plot:last.plot,born:last.born} : {slot:last.slot,born:last.born};
       const f=last.plot===undefined && b.flowers.find(f=>f.slot===last.slot && f.born===last.born);
+      if (b.weeds) Object.assign(b,calmed(b,wordCalm(reading)));
       if (reading) {
         b.bramble=brambleStep(b.bramble,reading);
         if (f || plot) (f || plot).sem=averageReading((f || plot).sem,reading);
@@ -7554,6 +7653,18 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     emit.keyword=(word,source)=>{
       const plot=plotFor(source);
       if (plot?.kind==='auto' && sceneKeys.has(word.toLowerCase())) plot.kind=sceneKeys.get(word.toLowerCase());
+    };
+    // Mashing is shared like everything else at the table: anyone's noise raises the weeds
+    // and anyone's sense wears them back.
+    emit.noise=(score,heat,text)=>{
+      Object.assign(b,roughened(b,score,heat,text));
+      result.noise=(result.noise || 0)+score; result.heat=Math.max(result.heat || 0,heat);
+    };
+    emit.sense=amount=>{ if (b.weeds) Object.assign(b,calmed(b,amount)); };
+    emit.mood=reading=>{
+      rememberRoomReading(b,reading);
+      if (b.weeds) Object.assign(b,calmed(b,wordCalm(reading)));
+      result.voiced=reading;
     };
     if (event.k==='settle') {
       const scene=b.scenes[b.focus], kind=scene?.kind;
@@ -7682,8 +7793,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         sources(r.sources,47) && (!r.quote || source(r.quote)) && sources(r.zh,maxWordLength) &&
         (!r.modifier || (short(r.modifier.text,24) && sources(r.modifier.sources,12) && (r.modifier.qualified===undefined || r.modifier.qualified===true))) &&
         short(r.neg,47) && nat(r.negLeft) && r.negLeft<=3 && nat(r.emphLeft) && r.emphLeft<=3 &&
-        (r.last===null || nat(r.last))) &&
+        (r.last===null || nat(r.last)) &&
+        [r.mash,r.rep,r.junk,r.blank].every(n=>n===undefined || (nat(n) && n<=100000)) &&
+        (r.lastC===undefined || short(r.lastC,32))) &&
       nat(b.bramble) && b.bramble<=BRAMBLE_MAX &&
+      Number.isFinite(b.weeds) && b.weeds>=0 && b.weeds<=WEED_MAX && Number.isFinite(b.heat) && b.heat>=0 && b.heat<=1 && short(b.chaff,64) &&
       Array.isArray(b.readings) && b.readings.length<=12 && b.readings.every(w=>
         Number.isInteger(w.v) && Math.abs(w.v)<=2 && nat(w.a) && w.a<=2) &&
       Array.isArray(b.moods) && b.moods.length===3 && b.moods.every(list=>Array.isArray(list) && list.length<=6 &&
@@ -7693,7 +7807,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       Number.isFinite(b.res.hue) && (!b.res.moment || (nat(b.res.moment.t) && validSeat(b.res.moment.s) &&
         validSeat(b.res.moment.other) && target(b.res.moment.from) && target(b.res.moment.to) && short(b.res.moment.label,32)));
   }
-  const ROOM_VERSION=8;
+  const ROOM_VERSION=9;
   function readCheckpoint(record) {
     if (!record || !validKey(record.k) || typeof record.d !== 'string' || record.d.length > 200000) return;
     try {
@@ -8482,7 +8596,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     ctx.fillStyle = ctx.strokeStyle = spec.color || '#d8cbe8';
     ctx.lineWidth = w === 'storm' ? 1.35 : 1.05;
     // What was mashed blows about as chaff: the very letters that meant nothing.
-    const chaff = w === 'chaff' ? Array.from((!inRoom() && proseState.chaff) || "/\\|,;'`") : null;
+    const chaff = w === 'chaff' ? Array.from(weedState().chaff || "/\\|,;'`") : null;
     if (chaff) {
       ctx.save();
       ctx.font = `700 ${Math.max(13, cw * 2.1).toFixed(1)}px ${FONT}`;
@@ -8638,6 +8752,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       }
       for (const g of result.wrote || []) gatherWord(g.slot,g.c,null,true);
       for (const g of result.fed || []) gatherWord(g.slot,g.word,flowers.find(f=>f.slot===g.flower));
+      if (result.noise) rustleSound(result.noise,result.heat || 0,(event.s-1)*.5);
+      if (result.voiced) feelSound(result.voiced,(event.s-1)*.5);
       if (result.notice) toast(result.notice);
       else if (result.grown && !seedTold) { seedTold=true; toast('桌上長出了'+sceneKinds.get(result.grown).label+' · 繼續寫到它，它就長實'); }
       if (result.moment) {
@@ -9290,7 +9406,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         resting: recital.resting, lapse: recital.lapse, done: recital.done
       } : null,
       bouquetCells:countBouquetCells(), stage:{unit, cols, rows, cw, ch},
-      pointerPhrase:loadedPhrase(), pointerIndex, heavyDrops, soundMood:moodNow(), feelSounds,
+      pointerPhrase:loadedPhrase(), pointerIndex, heavyDrops, soundMood:moodNow(), feelSounds, weedSounds, clearings, weedsShown,
       heavy:weightedTags(),
       run:soloReader.run, card: cardFlower ? cardFlower.mat - 10 : null,
       res:inRoom()?{level:resonanceAt(logic.res,timeNow()),hue:logic.res.hue}:{level:0,hue:48},
