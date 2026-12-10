@@ -146,9 +146,15 @@ const ok = (cond, label, extra = '') => { console.log((cond ? 'PASS ' : 'FAIL ')
 
   // F. rooms: no demo button in a seat
   const R = await open(desk, base + '#r-dm' + (Date.now() % 100000));
-  await R.evaluate(() => window.__kf.join(0, '阿明')); await sleep(900);
+  // Taking a seat goes over the live network, and is refused until the room has connected: ask again until it is given.
+  let joined = '';
+  for (let k = 0; k < 20; k++) {
+    joined = await R.evaluate(() => window.__kf.join(0, '阿明').then((x) => 'ok ' + x, (e) => 'ERR ' + e.message));
+    await sleep(400);
+    if (await R.evaluate(() => window.__kf.state().mp.mode) === 'seat') break;
+  }
   const rb = await R.evaluate(() => { const e = document.getElementById('demo'); return { hidden: e.hidden || getComputedStyle(e).display === 'none', mode: window.__kf.state().mp.mode }; });
-  ok(rb.mode === 'seat' && rb.hidden, 'in a seat the demo button is hidden', JSON.stringify(rb));
+  ok(rb.mode === 'seat' && rb.hidden, 'in a seat the demo button is hidden', JSON.stringify(rb) + ' join: ' + joined);
   await R.evaluate(() => window.__kf.demo('congcong')); await sleep(300);
   ok(!(await st(R)).demo, 'demo hook does nothing in a room');
   console.log('errors', JSON.stringify(errs.slice(0, 6)));

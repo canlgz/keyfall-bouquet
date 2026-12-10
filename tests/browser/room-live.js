@@ -26,6 +26,8 @@ const ok = (cond, label, extra) => { console.log((cond ? 'PASS ' : 'FAIL ') + la
   // 1. reading in rooms
   await feed(A, 'I understand that hate is only fear '); await sleep(1500);
   let a = await st(A), bb = await st(B);
+  // The two clients are asked one after the other over a live network: wait until they have settled.
+  for (let k = 0; k < 20 && !(a.read >= 1 && bb.read === a.read); k++) { await sleep(300); a = await st(A); bb = await st(B); }
   ok(a.tags.includes('understand') && !a.tags.includes('stand') && !a.tags.includes('that'), 'rooms read whole words', a.tags);
   ok(a.read >= 1 && bb.read === a.read, 'flowers in a room carry readings on both clients', [a.read, bb.read]);
   ok(a.moods && a.moods[0] && a.moods[0].v < 0, 'seat 0 mood is cold', a.moods);

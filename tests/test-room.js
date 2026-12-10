@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const disk = new Map(),
   channels = new Set(),
   locks = new Map();
-const roomKey = 'keyfall.room.r-test~9';
+const roomKey = 'keyfall.room.r-test~10';
 const intervals = [];
 let clock = 1770000000000;
 
@@ -702,10 +702,19 @@ async function testWeedsRoom() {
   const first=state(a).ecology.weeds;
   assert(first>=3,'one seat mashing raises weeds for the whole table');
   for (const x of group) { assert.equal(state(x).ecology.weeds,first); assert.equal(state(x).ecology.biome,'weeds'); }
+  // The thicket remembers whose it is: all of it is the first seat's so far.
+  for (const x of group) assert.equal(state(x).weedBy,first+',0,0');
+  assert(b.element('sEco').textContent.includes('多半是亂打的'),b.element('sEco').textContent);
+  assert(state(b).weedShare.split(',')[0]>2 && state(b).weedShare.split(',')[1]<.5,'that seat has the tall thicket');
   await type(b,'lkjhgfdsa poiuytrewq mnbvcxz ㄚㄚㄚㄚㄚㄚ ');
   await advance(group,1300); agree(group);
   const both=state(a).ecology.weeds;
   assert(both>first+1.5,'another seat adds to the same thicket');
+  {
+    const by=state(a).weedBy.split(',').map(Number);
+    assert(by[1]>1.5 && by[2]===0 && Math.abs(by[0]+by[1]-both)<.01,'each seat keeps its own share: '+by);
+    for (const x of group) assert.equal(state(x).weedBy,by.join(','));
+  }
   assert.equal(state(b).weedsShown,both,'reduced motion shows the level at once');
   const late=client();
   assert(await late.k.watch());
@@ -716,10 +725,128 @@ async function testWeedsRoom() {
   await type(a,'happy and grateful for hope and joy ');
   await advance([...group,late],1300); agree(group);
   assert(state(a).ecology.weeds<both-3,'either seat can clear it by saying something');
+  {
+    const by=state(late).weedBy.split(',').map(Number);
+    assert(Math.abs(by[0]+by[1]+by[2]-state(a).ecology.weeds)<.02,'the shares shrink together with the weeds: '+by);
+  }
   for (const x of [...group,late]) assert.equal(state(x).ecology.weeds,state(a).ecology.weeds);
   assert.notEqual(state(a).ecology.biome,'weeds');
   await late.k.solo(); await b.k.leave(); await a.k.leave(); await watcher.k.solo();
   console.log('Passed shared weeds across seats, a late arrival and clearing by either writer.');
+}
+
+// Zhuyin typed with the keyboard left in English comes back as the Chinese it was meant to be.
+async function testZhuyin() {
+  const {k, element} = client(false, true, {benchmark:true});
+  for (const [keys, heard] of [
+    ['su3cl3','你好'], ['ji3g4','我是'], ['ji394su3','我愛你'], ['5j/ jp6','中文'], ['ru8 u.6','加油'],
+    ['ji3rup wu0 cp3d9 vup ','我今天很開心'], ['ji3cp3s06eji4u,3cp3c94q84','我很難過也很害怕'],
+    ['njo b06cp3xo4,204g4ji3cp3dj94xk4','雖然很累但是我很快樂'], ['su3cl3, ji3cp3d9 vup .','你好我很開心'],
+    ['ji3wl3u04vu84m3wu0 ','我討厭下雨天'], ['su3cl3 hello world','你好']
+  ]) assert.equal(k.zhuyin(keys).heard, heard, keys);
+  assert(k.zhuyin('ji3rup wu0 cp3d9 vup ').words.includes('開心+'), 'a decoded word carries its reading');
+  assert(k.zhuyin('ji3wl3u04vu84m3wu0 ').words.includes('討厭-'));
+  assert(k.prose('ji3rup wu0 cp3d9 vup , vu,4vu,4su3qo6ji3.').v > 0, 'a glad sentence in zhuyin keys reads glad');
+  assert(k.prose('ji3cp3s06eji4u,3cp3c94q84').v < 0, 'a sad one reads sad');
+  assert(k.prose('njo b06cp3xo4,204g4ji3cp3dj94xk4').v > 0, 'the turn after 但是 still leads');
+  assert.equal(k.prose('ji3rup wu0 cp3d9 vup , vu,4vu,4su3qo6ji3.').weeds, 0, 'and none of it is mashing');
+  // English, numbers and mashing are left exactly as they were.
+  for (const text of [
+    'to do so go up', 'i am tired, and i am angry, and i do not know why.', 'The quick brown fox jumps over the lazy dog.',
+    'h3ll0 w0rld', 'su3', '2024 12 10 3 4 5', 'ok. so, what do u think?', 'a, b, c. so, do.', 'e.g. this is u. ok.',
+    'asdf jkl; asdf jkl; asdfghjkl', 'qwer uiop qwerty zxcv bnm,./', 'dfghjkdfghjk 1234567890-='
+  ]) assert.equal(k.zhuyin(text).heard, '', text);
+  assert.equal(k.prose('asdf jkl; asdf jkl; asdfghjkl qwer uiop qwerty zxcv bnm,./').biome, 'weeds');
+  assert.equal(k.zhuyin('su3cl3 hello world').words.join(' '), '你好+ hello+ world', 'English right after it reads as English');
+
+  // Typed live: the keys fall as themselves, the words are read as Chinese.
+  k.reset(7);
+  k.feed('su3cl3');
+  assert.equal(k.state().zhuyin, 2);
+  assert(element('toast').textContent.includes('你好'), 'the decoded words are shown once heard');
+  k.feed('ji3cp3d9 vup ');
+  k.advance(2.5);
+  assert.equal(k.state().zhuyin, 6);
+  assert.equal(k.state().held, 0, 'a rest lets the last word through');
+  assert(k.state().ecology.v > 0 && k.state().ecology.weeds === 0);
+  // A rest in the middle of a syllable waits for its tone.
+  k.feed('su3cl');
+  k.advance(2.5);
+  assert.equal(k.state().held, 2);
+  k.feed('3 ');
+  k.advance(2.5);
+  assert.equal(k.state().zhuyin, 8);
+  assert.equal(k.state().held, 0);
+  // A word left unfinished goes back to being letters, and still previews at a rest.
+  k.reset(8);
+  k.feed('up');
+  assert.equal(k.state().held, 2, 'ㄧㄣ so far');
+  k.advance(2.5);
+  assert.equal(k.state().held, 0);
+  k.feed('set ');
+  k.advance(2.5);
+  assert.equal(k.state().zhuyin, 8, 'nothing more was decoded');
+  assert(k.state().tags.some(t => t.word === 'upset'), 'the rest previewed up, and the word went on to upset');
+  // Mashing raised weeds; a sentence in zhuyin keys wears them back like any other sentence.
+  k.reset(9);
+  k.feed('qzxvjklm '.repeat(6));
+  k.advance(2.5);
+  const wild = k.state().ecology.weeds;
+  assert(wild >= 3);
+  k.feed('ji3rup wu0 cp3d9 vup , vu,4vu,4su3qo6ji3. ji3cp3dj94xk4 ');
+  k.advance(2.5);
+  assert(k.state().ecology.weeds < wild - 1.5, 'decoded sense clears weeds');
+
+  const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
+  assert(await a.k.join(0,'注')); assert(await b.k.join(1,'音')); assert(await watcher.k.watch());
+  await type(a,'ji3rup wu0 cp3d9 vup , vu,4vu,4su3cl');
+  await advance(group,300); agree(group);
+  const late=client();
+  assert(await late.k.watch());
+  await advance([...group,late],0);
+  assert.equal(hash(late),hash(a),'a syllable still waiting for its tone travels in the checkpoint');
+  await type(a,'3 ');
+  await type(b,'asdf jkl; qwer uiop ');
+  await advance([...group,late],1500); agree([...group,late]);
+  const words=state(a).tags.map(t=>t.word);
+  assert(words.includes('開心') && words.includes('謝謝你'),'every client reads the same decoded words: '+words.join(' '));
+  for (const x of [...group,late]) assert.equal(state(x).tags.map(t=>t.word).join(' '),words.join(' '));
+  await late.k.solo(); await b.k.leave(); await a.k.leave(); await watcher.k.solo();
+  console.log('Passed zhuyin keys read as Chinese, English and mashing left alone, live typing, rests, and shared decoding.');
+}
+
+// How the keys arrive is a reading of its own.
+function testRhythm() {
+  const {k, element} = client(false, true, {benchmark:true});
+  const tap = (text, gap) => { for (const c of text) { k.feed(c); k.advance(gap); } };
+  k.reset(3);
+  assert.equal(k.state().rhythm.reading, '');
+  tap('the quiet garden is warm and gentle today ', .2);
+  assert.equal(k.state().rhythm.reading, '流暢', 'an even hand');
+  assert.equal(element('sRhythmWrap').hidden, false);
+  assert.equal(element('sRhythm').textContent, '流暢');
+  assert(k.state().rhythm.pace < 1.15);
+  tap('and then it all comes out at once without stopping', .05);
+  assert.equal(k.state().rhythm.reading, '急促', 'a rush');
+  assert(k.state().rhythm.pace > 1.2, 'a rush quickens the sway and the weather');
+  tap(' i think that', .2);
+  k.advance(4);
+  tap(' maybe', .2);
+  k.advance(4);
+  tap(' i ', .2);
+  assert.equal(k.state().rhythm.reading, '遲疑', 'stopping twice inside a sentence');
+  assert(k.state().rhythm.pace < 1, 'a doubt holds them back');
+  k.advance(9);
+  assert.equal(k.state().rhythm.reading, '', 'the reading fades when the typing stops');
+  assert.equal(element('sRhythmWrap').hidden, true);
+  k.reset(4);
+  tap('one slow word. ', .9);
+  k.advance(4);
+  tap('then another. ', .9);
+  assert.equal(k.state().rhythm.reading, '徐緩', 'a slow hand; a rest after a full stop is only a breath');
+  assert.equal(k.state().rhythm.hesitation, 0);
+  assert(!JSON.stringify(k.saved() || '').includes('rhythm'), 'rhythm is never saved');
+  console.log('Passed typing rhythm: even, rushed, hesitant and slow hands, fading, and nothing saved.');
 }
 
 async function testBrambleRoom() {
@@ -1634,7 +1761,8 @@ function testRecitals() {
     'Invictus · William Ernest Henley · 英詩',
     '〈亂打一通〉 不知道想說什麼的手 · 亂打',
     '〈亂打之後，慢慢說〉 某個很累的晚上 · 亂打轉述',
-    'Keysmash, then a breath · anyone, late at night · 亂打轉述'
+    'Keysmash, then a breath · anyone, late at night · 亂打轉述',
+    '〈忘了切輸入法〉 沒看螢幕就打下去的人 · 注音鍵位'
   ]);
   assert(choices.every(b => b.getAttribute('data-eco')?.length >= 4), 'every recital carries its ecological subtitle');
   choices[0].onclick();
@@ -1794,7 +1922,7 @@ async function testSharedMeaning() {
   for (const c of [b,watcher]) assert.equal(JSON.stringify(state(c).rested),JSON.stringify(state(a).rested),
     'both seats and the watcher see the same touchdown ages and table coordinates');
   const checkpoint=JSON.parse(read().state.d);
-  assert.equal(checkpoint.v,9); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
+  assert.equal(checkpoint.v,10); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
   const old=client();
   old.filter=r=>{
     if (r.state) {
@@ -2202,6 +2330,8 @@ async function main() {
   await testQuietRoomPetal();
   await testBrambleRoom();
   await testWeedsRoom();
+  await testZhuyin();
+  testRhythm();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );

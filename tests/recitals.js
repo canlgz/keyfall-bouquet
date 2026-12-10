@@ -748,5 +748,30 @@
         "i breathe. the tea is warm in my hands.",
         "maybe tomorrow i will write something kind and true."
       ]
+    },
+    {
+      "id": "zhuyin",
+      "title": "忘了切輸入法",
+      "author": "沒看螢幕就打下去的人",
+      "year": 2026,
+      "kind": "注音鍵位",
+      "eco": "心暖花繁 → 暮色轉涼 → 書齋靜氣",
+      "lang": "en",
+      "haste": 0.8,
+      "lines": [
+        "su3cl3, ji3rup wu0 cp3d9 vup .",
+        "vu,4vu,4su3qo6ji3.",
+        {
+          "rest": 300
+        },
+        "fu6g6ji3cp3c94q84, u,3cp3vu;3dj .",
+        "dk3g4u.3g6c.4u,3cp3ru4ai4,",
+        "ji3cl3vu;3su3.",
+        {
+          "rest": 560
+        },
+        "c96cl3u.3su3y94, ji3cp3vu/4zj6.",
+        "j030 , cl3a/4."
+      ]
     }
   ];
