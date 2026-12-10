@@ -1344,6 +1344,172 @@ async function testJudge() {
   disk.delete('keyfall.judge');
   console.log('Passed model reading: held-back words, the answer in order, the lexicon standing in, pauses, memory, resets, articles by paragraph, and nothing kept.');
 }
+// The bouquet's own life: its voice, the path of the sentences, its heart, what it remembers, its letter.
+async function testLife() {
+  disk.delete('keyfall.memory'); disk.delete('keyfall.voice'); disk.delete('keyfall.compass');
+  const {k, element} = client(false, false, {benchmark: true});
+  const L = () => k.life.state(), settle = (seconds = 1.2) => k.advance(seconds);
+  k.reset(5);
+  // 1. asleep until the first key; then a greeting, spoken a character at a time
+  assert.equal(L().awake, false);
+  assert.equal(L().said, '');
+  assert.equal(L().compassShown, false, 'nothing to show before anything is read');
+  assert.equal(L().glow, 1, 'the light is left alone until the bouquet has been woken');
+  k.feed('a');
+  assert.equal(L().awake, true);
+  const hello = L().said;
+  assert.match(hello, /我聽見了。$|我也醒著。$/, 'the first key is answered: ' + hello);
+  k.advance(.02);
+  assert(L().shown.length >= 1 && L().shown.length < hello.length, 'the line is being spoken: ' + L().shown);
+  settle();
+  assert.equal(L().shown, hello, 'and is spoken to its end');
+  k.advance(9);
+  assert.equal(L().said, '', 'a line fades by itself');
+  assert.equal(L().shown, '');
+  // 2. every sentence is one point on the path; a sudden turn makes the heart jump
+  k.feed('i am so happy and i love this joy. ');
+  settle(.3);
+  let flow = L().flow;
+  assert.equal(flow.length, 1, 'a full stop closes a sentence');
+  assert(flow[0].v > 1 && flow[0].by === 'lexicon' && flow[0].f > 0, 'a warm sentence with a feeling of its own: ' + JSON.stringify(flow[0]));
+  assert.equal(L().compassShown, true, 'the compass appears with the first sentence');
+  k.advance(8);
+  k.feed('i hate this pain and i cry. ');
+  flow = L().flow;
+  assert.equal(flow.length, 2);
+  assert(flow[1].v < -1 && flow[0].v - flow[1].v >= 3, 'the turn: ' + flow.map(p => p.v));
+  assert.equal(L().said, '變得好快。', 'the bouquet notices a sudden turn');
+  assert(L().glow > 1.2, 'and its light jumps: ' + L().glow);
+  k.advance(3);
+  assert(L().glow < 1.25);
+  assert(L().heart.v < flow[0].v && L().heart.a >= 0, 'its own mood follows behind: ' + JSON.stringify(L().heart));
+  // 3. a word that keeps coming back is noticed, and remembered
+  k.advance(8);
+  k.feed('sad ');
+  k.feed('sad ');
+  assert.notEqual(L().said, '你又寫了「sad」。');
+  k.feed('sad ');
+  assert.equal(L().said, '你又寫了「sad」。');
+  assert.deepEqual(L().heard.find(([word]) => word === 'sad'), ['sad', 3]);
+  assert(k.judge.stateLine().includes('sad×3') && /心情：冷暖 -?\d/.test(k.judge.stateLine()), 'what it would tell the model about itself: ' + k.judge.stateLine());
+  // 4. a paragraph closes with where it began and where it ended
+  k.reset(5);
+  assert.deepEqual(L().flow, [], 'a reset clears the path');
+  assert.deepEqual(L().heard, []);
+  k.feed('i am so happy. ');
+  k.feed('we laugh with joy. ');
+  k.feed('then i cry in grief. ');
+  k.advance(7);
+  k.feed('\n');
+  settle(.2);
+  assert.match(L().said, /^這一段，從「喜」走到了「哀」。$/, 'the paragraph in a line: ' + L().said + ' ' + JSON.stringify(L().flow));
+  // 5. left alone it muses, then dozes; a key wakes it
+  k.advance(10);
+  const mused = L().said;
+  assert(mused && !/^這一段/.test(mused), 'a line into the silence: ' + mused);
+  k.advance(20); k.advance(18.5);
+  assert.equal(L().asleep, true, 'most of a minute and it dozes');
+  assert.equal(L().said, '我瞇一下，你寫我就醒。');
+  k.advance(4);
+  const dim = L().glow;
+  assert(dim < .95, 'its light sinks while it sleeps: ' + dim);
+  k.feed('x');
+  assert.equal(L().asleep, false);
+  assert.match(L().said, /^(我醒了。|嗯，我在。|你回來了。)$/);
+  // 6. the letter: put together on the page from the record, nothing sent
+  const calls = k.judge.state().calls;
+  k.life.letter();
+  assert.match(L().letter, /^你寫了三句，我一句一句跟著。從「喜」開始，停在「哀」。/, L().letter);
+  assert(L().letter.includes('現在我是「'), L().letter);
+  assert.match(L().letterBy, /沒有連網/);
+  assert.equal(element('letterCard').hidden, false);
+  assert.equal(k.judge.state().calls, calls, 'the lexicon\'s letter never leaves the page');
+  k.feed('y');
+  assert.equal(L().letter, '', 'writing on puts the letter away');
+  assert.equal(element('letterCard').hidden, true);
+  // 7. the voice and the compass can each be turned off
+  k.life.set('voice', false);
+  assert.equal(disk.get('keyfall.voice'), '0');
+  assert.equal(k.life.say('測試'), false);
+  assert.equal(L().shown, '');
+  k.life.set('compass', false);
+  k.advance(.2);
+  assert.equal(L().compassShown, false);
+  k.life.set('voice', true); k.life.set('compass', true);
+  k.advance(.2);
+  assert.equal(L().compassShown, true);
+  assert.equal(k.life.say('測試'), true);
+  // 8. with the model reading, the bouquet's line is the model's, and it holds its breath while it waits
+  let answer = () => new Promise(() => {});
+  const asked = [];
+  k.judge.oracle(req => { asked.push(req); return answer(req); });
+  k.judge.mode('llm');
+  k.reset(5);
+  k.feed('比心還醜惡的，是你的花心。');
+  k.advance(.6);
+  assert(L().hold > .8, 'it holds still while the model reads: ' + L().hold);
+  assert.equal(L().flow.length, 0);
+  k.reset(5);
+  answer = req => req.letter ? {letter: '我的葉尖還涼著，可是根裡有水了。'} :
+    {...judgeReply(judgePart('怒', -2, 2, '草木', judgeWord('醜惡', '怒', -2, 2), judgeWord('花心', '怒', -2, 1, '草木'))), echo: '刺從葉子底下長出來'};
+  k.advance(8);
+  k.feed('比心還醜惡的，是你的花心。');
+  k.advance(.4);
+  assert.equal(L().said, '刺從葉子底下長出來', 'the model speaks for the bouquet');
+  assert.deepEqual(L().flow, [{v: -2, a: 2, f: 7, by: 'model'}]);
+  assert(L().hold < .3);
+  assert.equal(L().strong, '醜惡');
+  k.feed('可是我還是愛你。');
+  k.advance(.4);
+  assert(asked.at(-1).state.includes('最近幾句的情感：怒'), 'the model is told where the bouquet has been: ' + asked.at(-1).state);
+  k.life.letter();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(L().letter, '我的葉尖還涼著，可是根裡有水了。');
+  assert.match(L().letterBy, /^模型替花束寫的/);
+  assert.match(asked.at(-1).letter, /^〔來源〕對方當場打的字\n\n〔一路〕怒·很冷 → /, 'the letter is written from the record: ' + asked.at(-1).letter);
+  assert(asked.at(-1).letter.includes('〔此刻〕此刻的生態：') && asked.at(-1).letter.includes('〔最近〕'));
+  answer = req => req.letter ? null : judgeReply(judgePart('無', 0, 0, '無'));
+  k.life.letter();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.match(L().letter, /^你寫了/, 'no answer, and the bouquet writes from its own record');
+  assert.match(L().letterBy, /^模型沒有回應/);
+  k.life.letter(false);
+  k.judge.mode('lexicon');
+  k.judge.oracle(null);
+  // 9. what it keeps between visits: the last biome and the time, never a word
+  const kept = JSON.parse(disk.get('keyfall.memory') || 'null');
+  assert(kept && typeof kept.b === 'string' && Number.isSafeInteger(kept.t) && Object.keys(kept).length === 2, 'only where it was and when: ' + disk.get('keyfall.memory'));
+  for (const key of ['keyfall.memory', 'keyfall.voice', 'keyfall.compass']) assert(!/happy|sad|醜惡|花心|grief/.test(String(disk.get(key))), 'no written text in ' + key);
+  k.life.remember('rain', 3);
+  k.feed('z');
+  assert.equal(L().said, '3 個小時了。你走的時候，我這裡還在下雨。', 'it says how long it has been, and how it was left');
+  // 9b. a piece the page writes out: each paragraph is summed up as it closes, and the whole at the end
+  k.reset(5);
+  k.article('I am so happy. We laugh with joy. The sun is warm and bright.\n\nThen I cry in grief. I hate this pain. I am sad and alone.', true);
+  const lines = new Set();
+  for (let i = 0; i < 400 && !state({k}).article.done; i++) { k.advance(.25); if (L().said) lines.add(L().said); }
+  for (let i = 0; i < 32; i++) { k.advance(.25); if (L().said) lines.add(L().said); }
+  assert.equal(L().count, 6, 'six sentences on the path: ' + JSON.stringify(L().flow));
+  assert([...lines].some(line => /^這一段，/.test(line)), 'a paragraph is summed up: ' + [...lines]);
+  assert([...lines].some(line => /^從「.」到「.」，我都聽見了。$/.test(line)), 'and the whole piece at its end: ' + [...lines]);
+  assert.match(k.life.local(), /^你寫了六句，/);
+  k.demo('kangqiao');
+  for (let i = 0; i < 40; i++) k.advance(.5);
+  assert(L().count >= 2, 'the demonstration is on the path as well: ' + L().count);
+  assert.match(k.life.local(), /^這一篇有/, 'a demonstration is not taken for the visitor\'s own writing');
+  k.demo(null);
+  // 10. a room hears none of it
+  disk.delete('keyfall.memory'); disk.delete('keyfall.voice'); disk.delete('keyfall.compass'); disk.delete('keyfall.judge');
+  const seat = client();
+  await seat.k.join(0, '阿明');
+  seat.k.feed('happy sad happy sad ');
+  seat.k.advance(1);
+  assert.equal(seat.k.life.state().said, '');
+  assert.equal(seat.k.life.state().compassShown, false);
+  assert.equal(seat.k.life.say('不會說'), false, 'the voice belongs to the bouquet you tend alone');
+  assert.equal(seat.k.life.state().glow, 1);
+  console.log('Passed the bouquet\'s own life: its greeting, the path of sentences, the sudden turn, the word that returns, the paragraph, dozing and waking, the letter from either reader, and the little it remembers.');
+}
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
   assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
@@ -2832,6 +2998,7 @@ async function main() {
   testRhythm();
   testArticle();
   await testJudge();
+  await testLife();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -2857,7 +3024,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge};
+  const only = {judge: testJudge, life: testLife};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {

@@ -191,9 +191,22 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   color:#efe6f4;pointer-events:none;opacity:0;transform:translateY(5px);transition:opacity 1.1s,transform 1.1s,bottom .5s;padding-inline:20px;text-shadow:0 1px 3px var(--bg),0 0 9px var(--bg),0 0 18px var(--bg)}
 #whisper.on{opacity:.96;transform:none}
 #whisper.latin{letter-spacing:.03em;font-style:italic;font-family:Georgia,"Times New Roman",serif}
-#compassWrap{position:absolute;left:12px;bottom:46px;z-index:1;pointer-events:none;opacity:.94}
-#compass{display:block;width:132px;height:132px}
-@media(max-width:620px){#compassWrap{left:6px}#compass{width:92px;height:92px}#whisper{font-size:14px;letter-spacing:.1em}}
+#whisperFull{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#whisperText{display:inline-block;padding:1px 16px;border-radius:14px;background:rgb(10 7 14 / .62);box-shadow:0 0 12px 8px rgb(10 7 14 / .62)}
+#whisperText:empty{display:none}
+#compassWrap{position:absolute;left:12px;bottom:46px;z-index:1;pointer-events:none;opacity:.94;display:flex;flex-direction:column;gap:4px}
+#compassWrap[hidden]{display:none}
+#compass{display:block;width:132px;height:150px}
+#letterOpen{pointer-events:auto;font:inherit;font-size:11px;letter-spacing:.12em;color:#cfc3d8;background:rgb(12 9 18 / .72);border:1px solid var(--line);border-radius:3px;padding:4px 0;cursor:pointer}
+#letterOpen:hover,#letterOpen:focus-visible{border-color:var(--accent);color:var(--accent)}
+#letterCard{position:absolute;z-index:2;left:50%;bottom:112px;transform:translateX(-50%);width:min(440px,calc(100% - 32px));box-sizing:border-box;padding:14px 18px;
+  border:1px solid #65546b;border-radius:6px;background:rgb(16 12 21 / .96);box-shadow:0 4px 16px #0009;font-size:12px;line-height:1.5}
+#letterCard h2{margin:0 0 8px;font-size:13px;letter-spacing:.1em;display:flex;justify-content:space-between;align-items:center}
+#letterClose{font:inherit;font-size:15px;line-height:1;color:var(--dim);background:none;border:0;padding:2px 6px;cursor:pointer}
+#letterClose:hover{color:var(--fg)}
+#letterText{margin:0;font-family:"Noto Serif TC","Songti TC","PMingLiU",Georgia,serif;font-size:15px;line-height:1.9;letter-spacing:.06em;color:#efe6f4;white-space:pre-wrap}
+#letterBy{display:block;margin-top:9px;color:var(--dim);font-size:11px}
+@media(max-width:620px){#compassWrap{left:6px}#compass{width:92px;height:110px}#whisper{font-size:14px;letter-spacing:.1em}#letterText{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#whisper{transition:none;transform:none}}
 #judge[aria-pressed="true"]{border-color:#6e8fa5;color:#d9eef6;background:#101a20}
 #judgeBox .choice,#lifeBox .choice{margin:8px 0}
@@ -247,8 +260,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small id="privacy">打下去的字不會被留下，只會變成花。</small></div>
   <div id="toast" role="status"></div>
   <div id="readLine" aria-hidden="true"><span id="readText"></span><span id="readMark"></span></div>
-  <div id="whisper" role="status" aria-label="花的心語"></div>
-  <div id="compassWrap" hidden><canvas id="compass" role="img" aria-label="情緒羅盤：橫軸冷暖，縱軸張力"></canvas></div>
+  <div id="whisper"><span id="whisperText" aria-hidden="true"></span><span id="whisperFull" role="status" aria-label="花的心語"></span></div>
+  <div id="compassWrap" hidden><canvas id="compass" role="img" aria-label="情緒羅盤：橫軸冷暖，縱軸張力；下面一排是每一句的情感"></canvas><button id="letterOpen" type="button">花的回信</button></div>
+  <aside id="letterCard" hidden aria-labelledby="letterTitle"><h2 id="letterTitle">花的回信<button id="letterClose" type="button" aria-label="關上回信">×</button></h2><p id="letterText" role="status"></p><small id="letterBy"></small></aside>
   <aside id="flowerCard" hidden aria-labelledby="cardTitle">
     <h2 id="cardTitle">這朵花讀到的字</h2>
     <div id="cardWords"></div>
@@ -259,7 +273,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v1.28 · 2026-12-10</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.0 · 2026-12-10</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -285,6 +299,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。右上角可隨時切換「<b>速度：一般</b>」（停筆八分鐘自然漸枯）與「<b>速度：快速</b>」（約二十秒縮時觀察枯榮）。</p>
       <h3>兩種判讀：辭典與模型</h3>
       <p>自己玩的時候，右上角的「判讀」可以換讀法。<b>辭典</b>是預設：用內建詞表與規則一個詞一個詞地讀，字不離開這一頁。<b>模型</b>把寫完的片段（一句話、夠長的逗號、或停筆一秒半）交給 OpenAI 的 gpt-6-luna：它挑出句子裡帶情感的詞，給每個詞在這句話裡的冷暖、張力、意象與情感類型，再給整句真正的心意。詞決定花種與花色，整句的讀數推動生態，所以反諷、否定與轉折會照整句的意思反映在桌上。等待時畫面下方那行字會淡淡呼吸，回應後並列模型與辭典兩組讀數；點花看花牌，刻度上實心格是模型、帶藍線的是辭典。模型沒回應就由辭典代讀。金鑰由你自己填、只存在這個瀏覽器；示範文學用的是事先讀好的讀數，不需要金鑰。</p>
+      <h3>花束自己的生命：心語、羅盤與回信</h3>
+      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。「判讀」面板可以關掉心語與羅盤。</p>
       <h3>冷暖、張力與意象字元</h3>
       <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。</p>
       <div id="legendFamilies"></div>
@@ -294,12 +310,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v1.28 · 2026-12-10</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.0 · 2026-12-10</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
       <div class="choice" role="radiogroup" aria-label="判讀方式"><button id="judgeLexicon" role="radio" aria-checked="true">辭典 · 字不離開這一頁</button><button id="judgeModel" role="radio" aria-checked="false">模型 · 句子送往 OpenAI</button></div>
-      <p><b>辭典</b>用內建的詞表與規則，一個詞一個詞地讀，不連網。<b>模型</b>在你寫完一句、打了夠長的逗號或停筆約一秒半時，把那個片段連同前一兩句送給 OpenAI 的 gpt-6-luna，由它讀出句子裡帶情感的詞、每個詞在這句話裡的冷暖與張力、屬於哪一類情感，以及整句真正的心意；否定、反諷、轉折與意在言外都由它判斷。詞決定花的種類與顏色，整句的讀數推動生態遷移。等待的一兩秒，畫面下方那一行字會淡淡地呼吸；模型沒有回應時，那個片段改由辭典代讀。</p>
+      <p><b>辭典</b>用內建的詞表與規則，一個詞一個詞地讀，不連網。<b>模型</b>在你寫完一句、打了夠長的逗號或停筆約一秒半時，把那個片段連同前一兩句、以及花束此刻的樣子（生態、心情、你反覆寫過的詞、最近幾句的情感走向）送給 OpenAI 的 gpt-6-luna，由它讀出句子裡帶情感的詞、每個詞在這句話裡的冷暖與張力、屬於哪一類情感，以及整句真正的心意；否定、反諷、轉折與意在言外都由它判斷。詞決定花的種類與顏色，整句的讀數推動生態遷移。等待的一兩秒，畫面下方那一行字會淡淡地呼吸；模型沒有回應時，那個片段改由辭典代讀。</p>
       <label for="llmKey">OpenAI API 金鑰</label>
       <div id="keyRow"><input id="llmKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><button id="llmSave">存在這個瀏覽器</button><button id="llmTry">測試</button><button id="llmForget">清除</button></div>
       <p id="llmStatus" role="status"></p>
@@ -309,7 +325,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>花束不只照著字開花。它有自己的心情，跟在你寫的句子後面慢慢移動；有心跳，張力越高跳得越快；記得你反覆寫的詞；偶爾會說一句自己的話。</p>
       <div class="choice"><button id="voiceToggle" aria-pressed="true">心語：開</button><button id="compassToggle" aria-pressed="true">情緒羅盤：開</button></div>
       <p><b>心語</b>是花束自己的一句話，出現在畫面下方。辭典判讀時，它在換季、長刺、你一再寫同一個詞、一段寫完、停筆很久或隔天回來時開口；模型判讀時，每讀完一句由模型替它說。<b>情緒羅盤</b>在左下角：橫軸是冷暖，縱軸是張力，細線是你一句一句走過的路（外面有圈的是模型讀的），會跳的那一點是花束此刻的心情。</p>
-      <p>花束只在這個瀏覽器記下一件事：上次離開時是哪一種生態、是什麼時候，好在你回來時說得出隔了多久。你寫的字一個都不留。按「重新播種」會連這個一起清掉。</p>
+      <p>按羅盤下方的「花的回信」，花束會把這一路寫成一小段話：辭典判讀時在這一頁由它自己的紀錄拼成，不連網；模型判讀時，把每一句的情感、你反覆寫的詞與最後幾句原文送給模型代筆。花束只在這個瀏覽器記下一件事：上次離開時是哪一種生態、是什麼時候，好在你回來時說得出隔了多久。你寫的字一個都不留。按「重新播種」會連這個一起清掉。</p>
     </section>
     <div id="exports" hidden>
       <div class="choice"><button id="png">下載圖片</button></div>
@@ -321,7 +337,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v1.28', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.0', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -2761,7 +2777,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       now.prosody = Math.min(1.2, now.prosody + (mark === '!' ? .28 : .08));
       if (mark === '…') now.cats[6] += .25; else if (mark === '?') now.cats[4] += .18;
     };
-    const sentences = [], lines = [], lineOf = [], joins = [], lineStart = [];
+    const sentences = [], lines = [], lineOf = [], joins = [], lineStart = [], para = articleParagraphs(source, texts);
     let win = {v: 0, a: 0, w: 0, cats: Array(8).fill(0)}, total = {v: 0, a: 0, w: 0}, scored = 0, words = 0, blank = 0;
     let before = 0, rhythm = null, beatSum = 0;
     texts.forEach((text, index) => {
@@ -2823,7 +2839,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       }
       sentences.push({text, chars, kind: rhythm.kind, name: move.name, pace: move.pace, after: move.after,
         feel: milli(clamp(meanV / 1.5, -1, 1)), tension: milli(meanA / 2), read: now.n, eco,
-        by: j ? 'model' : 'lexicon', type: j ? j.part.reading?.f || 0 : 0, closes: !!(j && j.whole)});
+        by: j ? 'model' : 'lexicon', type: j ? j.part.reading?.f || 0 : 0, closes: !!(j && j.whole), ends: para[index] !== para[index + 1]});
       before = meanV;
     });
     // The path through the piece: where it starts, its lowest and highest points, where it ends.
@@ -5100,7 +5116,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         // A sentence wrapped over several rows is still one sentence to the reader.
         if (!d.joins || !d.joins[d.line]) {
           drop('\n', undefined, {});
-          if (article) articleMark(article.lineOf[d.line]);
+          if (article) { articleMark(article.lineOf[d.line]); if (article.sentences[article.lineOf[d.line]]?.ends) lifeBreak(); }
         }
       }
       d.pos = 0;
@@ -5754,7 +5770,8 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   const freshAcc = () => ({v: 0, a: 0, n: 0, feel: Array(11).fill(0), at: 0});
   const life = {voice: true, compass: true, flow: [], acc: freshAcc(), heart: {v: 0, a: 0, phase: 0, pulse: 0}, breath: 0, hold: 0,
     said: {text: '', at: -1e9, until: 0, hue: null}, heard: new Map(), biome: '', thorned: false, grand: false, mused: false,
-    awake: false, greeted: false, drawnAt: -1e9, memory: null, turn: 0, count: 0, paraFrom: 0, paraDue: false, origin: null, endAt: 0, strong: null};
+    awake: false, greeted: false, drawnAt: -1e9, memory: null, turn: 0, count: 0, paraFrom: 0, paraDue: false, origin: null, endAt: 0, strong: null,
+    later: null, piece: '', startle: 0, asleep: false, sleep: 0, letterOpen: false, letterAsk: 0};
   try {
     life.voice = localStorage.getItem('keyfall.voice') !== '0';
     life.compass = localStorage.getItem('keyfall.compass') !== '0';
@@ -5796,9 +5813,9 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if (!on) return;
     // The line is spoken, a character at a time.
     const cs = Array.from(said.text), n = MOTION < 1 ? cs.length : Math.min(cs.length, 1 + Math.floor((simTime - said.at) / 62));
-    if (said.shown === n && node.textContent) return;
+    if (said.shown === n) return;
     said.shown = n;
-    node.textContent = cs.slice(0, n).join('');
+    el('whisperText').textContent = cs.slice(0, n).join('');
     node.classList.toggle('latin', !/[぀-鿿]/.test(said.text));
     node.style.color = said.hue === null || said.hue === undefined ? '' : 'hsl(' + Math.round(said.hue) + ',58%,85%)';
     layoutLines();
@@ -5810,7 +5827,8 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if (priority < 2 && simTime - life.said.at < (priority ? 2600 : 6500)) return false;
     const cs = Array.from(text);
     life.said = {text: cs.length > 34 ? cs.slice(0, 34).join('') : text, at: simTime, until: simTime + clamp(2400 + 230 * cs.length, 3800, 7600), hue, shown: -1};
-    el('whisper').textContent = '';
+    el('whisperText').textContent = '';
+    el('whisperFull').textContent = life.said.text;
     showWhisper();
     return true;
   }
@@ -5821,21 +5839,31 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     life.biome = '';
     life.thorned = life.grand = life.mused = life.paraDue = false;
     life.hold = life.count = life.paraFrom = life.endAt = 0;
-    life.origin = life.strong = null;
+    life.origin = life.strong = life.later = null;
+    life.startle = life.sleep = 0;
+    life.piece = '';
+    life.asleep = false;
+    closeLetter();
+    // The clock starts again with the scene.
     life.said.until = 0;
-    life.drawnAt = -1e9;
+    life.said.at = life.drawnAt = -1e9;
     showWhisper();
   }
   function flowPush(reading, by) {
     if (!reading || mode !== 'solo') return;
     const prev = life.flow.at(-1);
-    const point = {v: reading.v, a: reading.a, f: reading.f || 0, by};
+    const point = {v: reading.v, a: reading.a, f: reading.f || 0, by, k: life.count};
     life.flow.push(point);
     if (life.flow.length > 40) life.flow.shift();
     life.count++;
     if (!life.origin && point.f) life.origin = point;
     life.drawnAt = -1e9;
-    if (by !== 'model' && prev && Math.abs(reading.v - prev.v) >= 3) whisper('變得好快。');
+    if (prev && Math.abs(reading.v - prev.v) >= 3) {
+      // A sudden turn: the heart jumps.
+      life.heart.phase = .06;
+      life.startle = 1;
+      if (by !== 'model') whisper('變得好快。');
+    }
   }
   // What the lexicon read since the last full stop, as one point on the path.
   function flowSentence() {
@@ -5892,8 +5920,11 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   // The first key of a visit wakes the bouquet; a key after a long silence is a return.
   function lifeKey() {
     if (mode !== 'solo') return;
+    life.piece = '';
     if (!life.greeted) { life.greeted = life.awake = true; lifeGreet(); }
+    else if (life.asleep) whisper(lifePick(['我醒了。', '嗯，我在。', '你回來了。']), null, 1);
     else if (quiet >= 40 && typed > 12 && !pleaText) whisper(lifePick(['你回來了。', '我還在。', '我一直醒著。']), null, 1);
+    life.asleep = false;
     life.mused = false;
   }
   const feelName = point => '「' + FEELINGS[point.f].name + '」';
@@ -5905,10 +5936,11 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if (points.length < 3) return;
     const felt = points.filter(point => point.f), first = felt[0], last = felt.at(-1), rise = points.at(-1).v - points[0].v;
     const hue = last ? FEELINGS[last.f].hue : null;
-    if (felt.length >= 2 && first.f !== last.f) whisper('這一段，從' + feelName(first) + '走到了' + feelName(last) + '。', hue);
-    else if (felt.length >= 3 && felt.every(point => point.f === first.f)) whisper('這一段，一直是' + feelName(first) + '。', hue);
-    else if (rise >= 1.5) whisper('這一段，越寫越暖。');
-    else if (rise <= -1.5) whisper('這一段，慢慢冷下來了。');
+    const text = felt.length >= 2 && first.f !== last.f ? '這一段，從' + feelName(first) + '走到了' + feelName(last) + '。' :
+      felt.length >= 3 && felt.every(point => point.f === first.f) ? '這一段，一直是' + feelName(first) + '。' :
+      rise >= 1.5 ? '這一段，越寫越暖。' : rise <= -1.5 ? '這一段，慢慢冷下來了。' : '';
+    // If something else has just been said, it waits a few seconds for its turn.
+    if (text && !whisper(text, hue, 1)) life.later = {text, hue, until: simTime + 9000};
   }
   // A new line while writing, or between the paragraphs of a piece the page writes out.
   function lifeBreak() {
@@ -5918,6 +5950,63 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   // A piece has been written to its end.
   function lifeEnd() {
     if (mode === 'solo' && life.awake) life.endAt = simTime + 4200;
+  }
+  // ---- 花的回信 ----
+  // What the bouquet makes of the whole of it. The lexicon's letter is put together from its own
+  // record and never leaves the page; with the model reading, the model writes it from that record.
+  const LETTER_SYSTEM = `你是「鍵落成花」裡的那束花。有人在你面前寫了一段字，你一句一句讀過，花束跟著開花、變色、換季。現在寫一封很短的回信給寫字的人。
+
+輸入是你自己的紀錄：〔來源〕說明這些字是對方當場寫的、貼上的文章，還是一篇示範的文學作品（示範作品不是對方寫的，回信時說「這一篇」，不說「你寫的」）；〔一路〕是每一句的情感類型與冷暖，照順序；〔記得〕是對方反覆寫的詞與最重的一個詞；〔此刻〕是花束現在的樣子；〔最近〕是最後幾句原文。
+
+回信三到四句、九十個字以內的繁體中文（原文全是英文時用英文，六十個詞以內）。用第一人稱，說你一路感覺到什麼、哪裡轉了彎、哪個詞留在你身上、你現在是什麼樣子。像一束花在說話：具體、安靜、有畫面，用花、葉、根、水、光、風、刺來說。不說教、不勸告、不分析對方、不發問、不稱讚文筆、不提數字與讀數、不用表情符號。`;
+  const LETTER_SCHEMA = {type: 'object', additionalProperties: false, required: ['letter'], properties: {letter: {type: 'string'}}};
+  const zhCount = n => n >= 2 && n <= 10 ? '兩三四五六七八九十'[n - 2] : ' ' + n + ' ';
+  const heardMost = () => [...life.heard].filter(([word, n]) => n >= 2 && Array.from(word).length <= 8).sort((a, b) => b[1] - a[1])[0];
+  function letterLocal() {
+    const flow = life.flow, n = life.count, eco = ecologySummary();
+    if (n < 2) return n ? '才一句，我先聽著。再多寫一點，我就有話回你。' : '你還沒寫什麼，我在這裡等。寫幾句，我再回你。';
+    const demo = life.piece === 'demo';
+    const out = [(demo ? '這一篇有' : '你寫了') + zhCount(n) + '句，我一句一句跟著。'], felt = flow.filter(point => point.f), first = life.origin, last = felt.at(-1);
+    if (first && last) out.push(first.f !== last.f ? '從' + feelName(first) + '開始，停在' + feelName(last) + '。' : '從頭到尾，都在' + feelName(first) + '附近。');
+    else out.push(flow.at(-1).v >= flow[0].v ? '字裡的溫度一路沒有降下來。' : '字裡的溫度慢慢降下來了。');
+    let turn = 0, most = 0;
+    for (let i = 1; i < flow.length; i++) if (Math.abs(flow[i].v - flow[i - 1].v) > most) { most = Math.abs(flow[i].v - flow[i - 1].v); turn = i; }
+    if (most >= 2) out.push('第' + zhCount(n - flow.length + turn + 1) + '句忽然' + (flow[turn].v < flow[turn - 1].v ? '冷下來，我的花瓣跟著收了一下。' : '回暖，我跟著鬆開了。'));
+    const cold = felt.reduce((low, point) => !low || point.v < low.v ? point : low, null), warm = felt.reduce((high, point) => !high || point.v > high.v ? point : high, null);
+    if (cold && warm && cold.v <= -1 && warm.v >= 1 && cold.f !== warm.f) out.push('最冷的地方是' + feelName(cold) + '，最亮的地方是' + feelName(warm) + '。');
+    const again = heardMost(), kept = life.strong;
+    if (again && !demo) out.push('「' + again[0] + '」你寫了' + zhCount(again[1]) + '次，我記著。');
+    if (kept && (!again || again[0] !== kept.word)) out.push('「' + kept.word + '」最重，還留在我這裡。');
+    const a = life.heart.a;
+    out.push(eco.label ? '現在我是「' + eco.label + '」，心跳' + (a > 1.1 ? '還很快' : a > .5 ? '慢慢穩下來了' : '很慢、很穩') + (brambleNow() >= BRAMBLE_SHOWS ? '，身上還有刺' : '') + '。' : '現在我還含著苞。');
+    return out.join('');
+  }
+  function letterInput() {
+    const warmth = v => v >= 1.5 ? '很暖' : v >= .5 ? '暖' : v > -.5 ? '平' : v > -1.5 ? '冷' : '很冷';
+    const again = [...life.heard].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([word, n]) => word + '×' + n).join('、');
+    return '〔來源〕' + (life.piece === 'demo' ? '一篇示範的文學作品，不是對方寫的' : life.piece === 'article' ? '對方貼上的一篇文章' : '對方當場打的字') + '\n\n〔一路〕' + life.flow.map(point => (point.f ? FEELINGS[point.f].name : '無') + '·' + warmth(point.v)).join(' → ') +
+      '\n\n〔記得〕' + (again || life.strong ? (again ? '反覆寫的詞：' + again : '') + (again && life.strong ? '；' : '') + (life.strong ? '最重的詞：' + life.strong.word : '') : '（沒有特別留下的詞，回信不必提）') +
+      '\n\n〔此刻〕' + bouquetStateLine() + '\n\n〔最近〕' + (llm.context.join('').slice(-220) || '（無）');
+  }
+  function closeLetter() {
+    life.letterOpen = false;
+    life.letterAsk++;
+    el('letterCard').hidden = true;
+  }
+  function openLetter() {
+    if (mode !== 'solo') return;
+    const show = (text, by) => { el('letterText').textContent = text; el('letterBy').textContent = by; };
+    const local = letterLocal(), ask = ++life.letterAsk;
+    life.letterOpen = true;
+    el('letterCard').hidden = false;
+    if (!llmLive() || !llmCan() || life.count < 2) return show(local, llmLive() && !llmCan() ? '照花束自己的紀錄寫成 · 模型還沒有金鑰' : '照花束自己的紀錄寫成 · 沒有連網');
+    show('……', '花正在寫');
+    llmAsk({letter: letterInput(), parts: []}, LLM_WAIT + 6000, (result, error) => {
+      if (ask !== life.letterAsk || !life.letterOpen) return;
+      const text = Array.from(String(result?.letter || '').trim()).slice(0, 360).join('');
+      if (text) show(text, '模型替花束寫的 · 依據它一路的讀數與最後幾句');
+      else show(local, '模型沒有回應（' + (error || '空白') + '），改用花束自己的紀錄');
+    });
   }
   function seasonWind(color) {
     if (MOTION < 1 || articleShot() || petals.length > 90) return;
@@ -5932,15 +6021,18 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     const eco = ecologySummary(), h = life.heart, k = Math.min(1, dt * 1.4);
     h.v += ((eco.label ? eco.v : 0) - h.v) * k;
     h.a += ((eco.label ? eco.a : 0) - h.a) * k;
-    h.phase = (h.phase + dt * (.85 + .55 * h.a)) % 1;
+    life.sleep += ((life.asleep ? 1 : 0) - life.sleep) * Math.min(1, dt * .8);
+    life.startle *= Math.exp(-dt * 2.2);
+    h.phase = (h.phase + dt * (.85 + .55 * h.a) * (1 - .3 * life.sleep)) % 1;
     h.pulse = MOTION < 1 ? 0 : Math.exp(-(((h.phase - .1) / .055) ** 2)) + .55 * Math.exp(-(((h.phase - .3) / .07) ** 2));
-    life.breath += dt * TAU * (.15 + .06 * h.a);
+    life.breath += dt * TAU * (.15 + .06 * h.a) * (1 - .45 * life.sleep);
     life.hold += ((llm.queue.some(frag => frag.state === 'pending') ? 1 : 0) - life.hold) * Math.min(1, dt * 5);
     if (life.acc.n && simTime - life.acc.at >= 2600) flowSentence();
     if (life.said.until) { if (simTime >= life.said.until) life.said.until = 0; showWhisper(); }
     if (!life.awake || articleShot()) return;
     const reading = llm.queue.length || (llm.frag && llm.frag.letters && llm.frag.script === null);
     if (life.paraDue && !reading) { flowSentence(); lifeParagraph(); }
+    if (life.later && (simTime >= life.later.until || whisper(life.later.text, life.later.hue, 1))) life.later = null;
     if (life.endAt && simTime >= life.endAt && !llm.queue.length) {
       life.endAt = 0;
       const first = life.origin, last = life.flow.filter(point => point.f).at(-1);
@@ -5964,6 +6056,11 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     const grand = grandTime >= 0;
     if (grand && !life.grand) whisper('全開了。', 46, 1);
     life.grand = grand;
+    // Left alone for most of a minute, it dozes; the next key wakes it.
+    if (!recital && !life.asleep && quiet >= 55 && typed > 12 && !pleaText && !llm.queue.length) {
+      life.asleep = true;
+      whisper('我瞇一下，你寫我就醒。', null, 1);
+    }
     if (!recital && !life.mused && quiet >= 16 && proseState.scored >= 3 && !pleaText && !llm.queue.length) {
       life.mused = true;
       const kept = life.strong, again = [...life.heard].filter(([word, n]) => n >= 2 && Array.from(word).length <= 8).sort((a, b) => b[1] - a[1])[0];
@@ -5991,7 +6088,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   function drawCompass() {
     const wrap = el('compassWrap'), eco = ecologySummary();
     const show = life.compass && mode === 'solo' && (life.flow.length > 0 || (!!eco.label && eco.biome !== 'weeds'));
-    if (wrap.hidden === show) {
+    if (!!wrap.hidden === show) {
       wrap.hidden = !show;
       life.drawnAt = -1e9;
     }
@@ -6001,14 +6098,15 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if (!g) return;
     const bar = el('bottomBar').getBoundingClientRect().height || 40, narrow = W < 860 && !el('arcWrap').hidden;
     wrap.style.bottom = Math.round(bar + 6 + (narrow ? (el('arcWrap').getBoundingClientRect().height || 92) + 6 : 0)) + 'px';
-    const size = c.clientWidth || 132, ratio = Math.min(2, window.devicePixelRatio || 1);
-    if (c.width !== size * ratio) { c.width = size * ratio; c.height = size * ratio; }
+    const size = c.clientWidth || 132, ratio = Math.min(2, window.devicePixelRatio || 1), tall = size + 18;
+    if (c.width !== size * ratio) { c.width = size * ratio; c.height = tall * ratio; }
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
-    g.clearRect(0, 0, size, size);
+    g.clearRect(0, 0, size, tall);
     const pad = 15, span = size - 2 * pad, x = v => pad + span * (clamp(v, -2, 2) + 2) / 4, y = a => size - pad - span * clamp(a, 0, 2) / 2;
+    const px = point => x(point.v) + 3.2 * Math.cos(point.k * 2.4), py = point => y(point.a) + 3.2 * Math.sin(point.k * 2.4);
     g.fillStyle = 'rgba(12,9,18,.6)';
     g.beginPath();
-    if (g.roundRect) g.roundRect(0, 0, size, size, 8); else g.rect(0, 0, size, size);
+    if (g.roundRect) g.roundRect(0, 0, size, tall, 8); else g.rect(0, 0, size, tall);
     g.fill();
     g.strokeStyle = 'rgba(255,255,255,.14)';
     g.lineWidth = 1;
@@ -6022,6 +6120,9 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     g.textAlign = 'left'; g.fillText('冷', 3, y(1));
     g.textAlign = 'right'; g.fillText('暖', size - 3, y(1));
     g.textAlign = 'center'; g.fillText('激', x(0), 7); g.fillText('靜', x(0), size - 6);
+    // What it is doing: asleep, listening for the model, or simply its pulse.
+    g.textAlign = 'left';
+    g.fillText(life.asleep ? '睡了' : life.hold > .5 ? '聽著' : size >= 120 ? '心跳 ' + Math.round(60 * (.85 + .55 * life.heart.a)) : '', 4, 7);
     const points = life.flow.slice(-24), n = points.length;
     const ink = (point, alpha) => point.f ? 'hsla(' + FEELINGS[point.f].hue + ',78%,72%,' + alpha + ')' :
       point.v > .2 ? 'rgba(233,170,91,' + alpha + ')' : point.v < -.2 ? 'rgba(127,155,208,' + alpha + ')' : 'rgba(185,176,201,' + alpha + ')';
@@ -6030,17 +6131,25 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       const alpha = .15 + .75 * i / (n - 1 || 1);
       g.strokeStyle = ink(points[i], alpha.toFixed(2));
       g.lineWidth = 1.3;
-      g.beginPath(); g.moveTo(x(points[i - 1].v), y(points[i - 1].a)); g.lineTo(x(points[i].v), y(points[i].a)); g.stroke();
+      g.beginPath(); g.moveTo(px(points[i - 1]), py(points[i - 1])); g.lineTo(px(points[i]), py(points[i])); g.stroke();
     }
     for (let i = 0; i < n; i++) {
       const last = i === n - 1, alpha = .25 + .75 * (i + 1) / n;
       g.fillStyle = ink(points[i], alpha.toFixed(2));
-      g.beginPath(); g.arc(x(points[i].v), y(points[i].a), last ? 2.8 : 1.7, 0, TAU); g.fill();
+      g.beginPath(); g.arc(px(points[i]), py(points[i]), last ? 2.8 : 1.7, 0, TAU); g.fill();
       // A sentence the model read is ringed.
-      if (points[i].by === 'model') { g.strokeStyle = ink(points[i], (alpha * .7).toFixed(2)); g.lineWidth = .8; g.beginPath(); g.arc(x(points[i].v), y(points[i].a), last ? 4.6 : 3.2, 0, TAU); g.stroke(); }
+      if (points[i].by === 'model') { g.strokeStyle = ink(points[i], (alpha * .7).toFixed(2)); g.lineWidth = .8; g.beginPath(); g.arc(px(points[i]), py(points[i]), last ? 4.6 : 3.2, 0, TAU); g.stroke(); }
     }
+    // Under the plane, the same sentences as a line of feelings, the newest at the right.
+    const room = Math.max(1, Math.floor((size - 10) / 13)), row = life.flow.slice(-room);
+    g.font = '10px ' + FONT;
+    g.textAlign = 'center';
+    row.forEach((point, i) => {
+      g.fillStyle = ink(point, (.3 + .7 * (i + 1) / row.length).toFixed(2));
+      g.fillText(point.f ? FEELINGS[point.f].name : '·', size - 11 - 13 * (row.length - 1 - i), size + 7);
+    });
     // The bouquet's own mood: a heart that beats faster the tenser it is, and holds still while it listens.
-    const h = life.heart, hx = x(h.v), hy = y(h.a), beat = h.pulse * (1 - .8 * life.hold);
+    const h = life.heart, hx = x(h.v), hy = y(h.a), beat = Math.min(1.6, h.pulse * (1 - .8 * life.hold) * (1 - .4 * life.sleep) + life.startle);
     g.fillStyle = eco.label && eco.color ? eco.color : '#b9b0c9';
     g.globalAlpha = .28 + .2 * beat;
     g.beginPath(); g.arc(hx, hy, 7 + 3.5 * beat, 0, TAU); g.fill();
@@ -6055,7 +6164,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   // The light of the bouquet beats with its heart and swells with its breath. Only the drawing changes.
   function lifeGlow() {
     if (mode !== 'solo' || !life.awake || MOTION < 1) return 1;
-    return 1 + .16 * life.heart.pulse * (1 - .8 * life.hold) + .06 * Math.sin(life.breath);
+    return (1 + .16 * life.heart.pulse * (1 - .8 * life.hold) + .06 * Math.sin(life.breath) + .3 * life.startle) * (1 - .22 * life.sleep);
   }
   function lifeUI() {
     el('voiceToggle').textContent = life.voice ? '心語：開' : '心語：關';
@@ -6230,7 +6339,9 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if (typeof fetch !== 'function') return settle(null, '這個瀏覽器不能連線');
     const stop = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = setTimeout(() => stop && stop.abort(), ms);
-    const body = {model: LLM_MODEL, reasoning: {effort: 'none'}, store: false, instructions: LLM_SYSTEM, input: llmUserText(req),
+    const body = req.letter ? {model: LLM_MODEL, reasoning: {effort: 'none'}, store: false, instructions: LETTER_SYSTEM, input: req.letter,
+      max_output_tokens: 500, text: {format: {type: 'json_schema', name: 'letter', strict: true, schema: LETTER_SCHEMA}}} :
+      {model: LLM_MODEL, reasoning: {effort: 'none'}, store: false, instructions: LLM_SYSTEM, input: llmUserText(req),
       max_output_tokens: 300 + 260 * req.parts.length,
       text: {format: {type: 'json_schema', name: 'reading', strict: true, schema: LLM_SCHEMA}}};
     fetch(LLM_URL, {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + llm.key},
@@ -6669,6 +6780,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   function drop(text, column, recitalOrigin, origin) {
     if ((!recitalOrigin && panel.open) || el('confirmReset').open || !text) return;
     if (cardFlower || headPress) closeCard();
+    if (life.letterOpen && !recitalOrigin) closeLetter();
     if (!recitalOrigin) { stopRecital(); closeArticle(); }
     const keyboard = column === undefined && !recitalOrigin;
     if (keyboard && (pour.length || hintUntil)) interruptPour();
@@ -6681,12 +6793,12 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       rhythmStroke(c);
       soloBoundary(c);
       const scene=plots.scenes[plots.focus];
-      if (/[\r\n]/.test(c) && (!scene || recitalOrigin)) { if (llmLive()) llmChar(c, null); lifeBreak(); continue; }
+      if (/[\r\n]/.test(c) && (!scene || recitalOrigin)) { if (llmLive()) llmChar(c, null); if (!recitalOrigin) lifeBreak(); continue; }
       typed++;
       retainShape = shapeDirty = true;
       rateBins[rateSlot]++;
       rateCount++;
-      if (recitalOrigin) life.awake = true; else lifeKey();
+      if (recitalOrigin) { life.awake = true; life.piece = article ? 'article' : 'demo'; } else lifeKey();
       quiet = 0;
       optedSolo = true;
       if (scene) {
@@ -6725,7 +6837,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       readerStroke(soloReader, c, source, emitWord);
       // Keys still held as possible zhuyin are not sentence marks yet.
       if (llmLive()) llmChar(c, source, !!soloReader.zy?.buf.length);
-      else if (/[。！？!?；;…]/.test(c) && !soloReader.zy?.buf.length) flowSentence();
+      else if ((/[。！？!?；;…]/.test(c) || (c === '.' && !/\d/.test(recent.at(-1) || ''))) && !soloReader.zy?.buf.length) flowSentence();
       recent.push(c);
       if (recent.length > 32) recent.shift();
       // A hesitant hand plucks softer and lets the note ring; a rushing one clips it.
@@ -9065,6 +9177,8 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     el('llmKey').value = '';
   };
   el('llmForget').onclick = () => { setLlmKey(''); el('llmKey').value = ''; };
+  el('letterOpen').onclick = () => { openLetter(); el('letterOpen').blur(); };
+  el('letterClose').onclick = () => closeLetter();
   el('voiceToggle').onclick = () => setLife('voice', !life.voice);
   el('compassToggle').onclick = () => setLife('compass', !life.compass);
   lifeUI();
@@ -11410,11 +11524,14 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     life: {
       set: (name, on) => { if (name === 'voice' || name === 'compass') setLife(name, on); },
       say: (text, priority = 2) => whisper(text, null, priority),
-      remember: kept => { life.memory = kept; life.greeted = false; },
+      remember: (b, hours) => { life.memory = {b, t: Date.now() - Math.round(hours * 3600000)}; life.greeted = false; },
+      letter: open => open === false ? closeLetter() : openLetter(),
+      local: () => letterLocal(),
       state: () => ({voice: life.voice, compass: life.compass, awake: life.awake, said: simTime < life.said.until ? life.said.text : '',
-        shown: el('whisper').classList.contains('on') ? el('whisper').textContent : '', flow: life.flow.map(point => ({...point})),
+        shown: el('whisper').classList.contains('on') ? el('whisperText').textContent : '', asleep: life.asleep, count: life.count,
+        letter: life.letterOpen ? el('letterText').textContent : '', letterBy: life.letterOpen ? el('letterBy').textContent : '', flow: life.flow.map(({v, a, f, by}) => ({v, a, f, by})),
         heart: {v: +life.heart.v.toFixed(3), a: +life.heart.a.toFixed(3), pulse: +life.heart.pulse.toFixed(3)}, hold: +life.hold.toFixed(3),
-        heard: [...life.heard], biome: life.biome, strong: life.strong && life.strong.word, compassShown: !el('compassWrap').hidden, glow: +lifeGlow().toFixed(3)})
+        heard: [...life.heard], biome: life.biome, strong: life.strong && life.strong.word, compassShown: el('compassWrap').hidden === false, glow: +lifeGlow().toFixed(3)})
     },
     judge: {
       mode: value => { setJudge(value === true || value === 'llm' ? 'llm' : 'lexicon'); return llm.on; },
