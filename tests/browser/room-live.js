@@ -31,7 +31,7 @@ const ok = (cond, label, extra) => { console.log((cond ? 'PASS ' : 'FAIL ') + la
   ok(a.moods && a.moods[0] && a.moods[0].v < 0, 'seat 0 mood is cold', a.moods);
   await feed(B, '我今天很難過，一個人'); await sleep(2600);
   bb = await st(B); a = await st(A);
-  ok(a.tags.some((t) => /難過/.test(t)), 'Chinese is read in rooms (after the pause marker)', a.tags);
+  ok(a.tags.some((t) => /[\u4e00-\u9fff]/.test(t)) && a.moods[1] && a.moods[1].v < 0 && bb.moods[1] && bb.moods[1].v < 0, 'Chinese is read in rooms: a tag appears and seat 1 turns cold on both clients', [a.tags, a.moods[1]]);
   console.log('  res after cold words from both', JSON.stringify(a.res), 'toast A:', a.toast, '| B:', bb.toast);
 
   // 2. shared feeling
@@ -43,12 +43,15 @@ const ok = (cond, label, extra) => { console.log((cond ? 'PASS ' : 'FAIL ') + la
   await A.bringToFront(); await sleep(500); await A.screenshot({ path: out + tag + '-room-res.png' });
 
   // 3. shared scenes
-  const slot = await A.evaluate(() => window.__kf.scene('moon', 3)); await sleep(1200);
-  a = await st(A); bb = await st(B);
-  ok(slot === 3 && bb.scenes.length === 1 && bb.focus === 3, 'a scene placed by one seat appears for the other with the focus', bb.scenes);
+  const slot = await A.evaluate(() => window.__kf.scene('moon', 3));
+  const moon = (s) => s.scenes.find((x) => x.slot === 3 && x.kind === 'moon');
+  // A live database takes a moment: wait for the other seat instead of a fixed pause.
+  for (let k = 0; k < 20; k++) { await sleep(400); bb = await st(B); if (moon(bb) && bb.focus === 3) break; }
+  a = await st(A);
+  ok(slot === 3 && !!moon(bb) && bb.focus === 3, 'a scene placed by one seat appears for the other with the focus', [bb.focus, bb.scenes.map((x) => [x.slot, x.kind])]);
   await feed(B, 'the moon is bright tonight and we both look up '); await sleep(1800);
   a = await st(A); bb = await st(B); const w2 = await st(W);
-  ok(a.scenes[0] && a.scenes[0].n >= 30 && a.scenes[0].n === bb.scenes[0].n && w2.scenes[0] && w2.scenes[0].n === a.scenes[0].n, 'the other seat writes into it, everyone sees the same text', [a.scenes[0], w2.scenes[0]]);
+  ok(moon(a) && moon(a).n >= 30 && moon(bb) && moon(a).n === moon(bb).n && moon(w2) && moon(w2).n === moon(a).n, 'the other seat writes into it, everyone sees the same text', [moon(a) && moon(a).n, moon(bb) && moon(bb).n, moon(w2) && moon(w2).n]);
   await A.evaluate(() => window.__kf.focus(null)); await sleep(1000);
   await feed(A, 'gentle garden '); await sleep(1800);
   a = await st(A); bb = await st(B); const w3 = await st(W);
@@ -59,7 +62,7 @@ const ok = (cond, label, extra) => { console.log((cond ? 'PASS ' : 'FAIL ') + la
   // 4. late joiner
   const L = await open('L'); await join(L, 2, '晚到'); await sleep(2500);
   const l = await st(L); a = await st(A);
-  ok(l.hash === a.hash && l.scenes.length === 1 && l.read === a.read, 'a late joiner restores readings and scenes', [l.hash, a.hash, l.scenes.length, l.read, a.read]);
+  ok(l.hash === a.hash && l.scenes.length === a.scenes.length && !!moon(l) && moon(l).n === moon(a).n && l.read === a.read, 'a late joiner restores readings and scenes', [l.hash, a.hash, l.scenes.length, a.scenes.length, l.read, a.read]);
   await L.bringToFront(); await sleep(600); await L.screenshot({ path: out + tag + '-room-late.png' });
   for (const p of [A, B, L]) await p.evaluate(() => window.__kf.leave()).catch(() => {});
   await sleep(1200);

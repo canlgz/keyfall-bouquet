@@ -24,7 +24,16 @@ const url = process.argv[2]; const sleep = (ms) => new Promise((r) => setTimeout
   await p.evaluate(() => window.__kf.feed && [...'今天喝茶，看書。'].forEach((c) => window.__kf.feed(c))); await sleep(2500); s = await st('zh');
   ok(s.sc.some((x) => x[1] === 'house'), 'Chinese 看書 grows a book');
   const seed = s.sc.find((x) => x[3] > 0); 
-  if (seed) { const r = await p.evaluate((slot) => window.__kf.state().scenes.find((x) => x.slot === slot).rect, seed[0]); await p.mouse.click(r.x + r.w / 2, r.y + r.h * .6); await sleep(400); s = await st('clicked'); ok(s.focus === seed[0] && s.sc.find((x) => x[0] === seed[0])[3] === 0, 'clicking a seedling takes the focus and roots it'); await p.keyboard.press('Escape'); }
+  // A fresh seedling is drawn over only part of its box and the table turns, so try a few points inside it.
+  if (seed) {
+    for (const [fx, fy] of [[.5, .7], [.5, .9], [.35, .7], [.65, .7], [.5, .5], [.5, .3]]) {
+      const r = await p.evaluate((slot) => { const x = window.__kf.state().scenes.find((x) => x.slot === slot); return x && x.rect; }, seed[0]);
+      if (!r) break;
+      await p.mouse.click(r.x + r.w * fx, r.y + r.h * fy); await sleep(400);
+      if (await p.evaluate(() => window.__kf.state().focus) === seed[0]) break;
+    }
+    s = await st('clicked'); ok(s.focus === seed[0] && s.sc.find((x) => x[0] === seed[0])[3] === 0, 'clicking a seedling takes the focus and roots it'); await p.keyboard.press('Escape');
+  }
   await sleep(47000); s = await st('after 47 s');
   ok(s.sc.every((x) => x[3] === 0), 'unfed seedlings are gone');
   await p.screenshot({ path: __dirname + '/shots/f16-after.png' });

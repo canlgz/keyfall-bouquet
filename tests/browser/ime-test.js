@@ -58,9 +58,9 @@ const ok = (cond, label, extra) => { console.log((cond ? 'PASS ' : 'FAIL ') + la
     // composing while a scene has the focus
     await p.evaluate(() => document.getElementById('kb').focus());
     await compose(cdp, ['ㄩ', 'ㄩㄝ', 'ㄩㄝˋ', '月', '月ㄌ', '月ㄌㄧㄤ', '月亮']);
-    a = await ime(p); const rect = s.scenes[0].rect;
-    ok(a.on && a.text === '月亮' && /寫進「月」/.test(a.note), 'with a scene in focus the note names the scene', a.note);
-    ok(a.x >= rect.x - 12 && a.x <= rect.x + rect.w + 12 && a.y >= rect.y - 6 && a.y <= rect.y + rect.h + 12, 'and the line sits at the next cell of the scene', [a.x, a.bottom, rect]);
+    a = await ime(p); const rect = (await st(p)).scenes[0].rect; // the table turns: measure the object now, not before composing
+    ok(a.on && a.text === '月亮' && /寫進「月燈」/.test(a.note), 'with a scene in focus the note names the scene', a.note);
+    ok(a.x >= rect.x - 12 && a.x <= rect.x + rect.w + 12 && a.y >= rect.y - 6 && a.y <= rect.y + rect.h + 16, 'and the line sits just under the scene', [a.x, a.bottom, rect]);
     await p.screenshot({ path: out + tag + '-scene-compose.png' });
     await cdp.send('Input.insertText', { text: '月亮' }); await sleep(400);
     const s3 = await st(p);

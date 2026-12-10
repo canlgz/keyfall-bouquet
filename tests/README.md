@@ -37,6 +37,6 @@ node tests/browser/feed-test.js http://localhost:8000/
 | `demo-test.js` | 全部示範文本，網址後加 `?transport=local` |
 | `room-live.js` | 真實 Firebase 的三人房間：`node tests/browser/room-live.js <網址> <房間名> <標籤>` |
 
-已知狀況：`room-live.js` 有四項的期待早於「打字會餵養物件」的改動，會顯示 FAIL，三個座位的資料收斂那一項才是判斷依據。聲音只能驗證排程與數值，聽感要靠人。
+`room-live.js` 會真的寫入 Firebase，請用一個臨時的房間名稱；最後一位離席後房間資料會自動清除。聲音只能驗證排程與數值，聽感要靠人。
 
 開發過程的設計筆記與第 17 輪的情感演算稽核在 `docs/NOTES.md`。
