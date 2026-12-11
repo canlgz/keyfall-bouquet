@@ -2629,9 +2629,9 @@ async function testExtreme() {
     x.k.advance(0.5);
     x.k.feed('喜'.repeat(40));
     const snaps = [];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 50; i++) {
       x.k.advance(1.0);
-      if (i === 5 || i === 22 || i === 28 || i === 41) {
+      if (i === 5 || i === 22 || i === 28 || i === 49) {
         const s = x.k.state();
         snaps.push({
           t: i + 1,
