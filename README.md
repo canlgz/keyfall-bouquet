@@ -272,6 +272,22 @@
 
 **限制。** 建議戴耳機才能聽出左右聲像與遠近悶亮的差別；底聲刻意設得很輕，只像房間裡有一層空氣，在音量較小的內建喇叭上可能聽不太出來；同桌一起澆花時，聲景完全在各自的機器上本機產生，每台裝置各自發聲，不會跨裝置同步；這一版只用左右聲像搭配濾波與音量模擬遠近，沒有用 HRTF 做三維定位。
 
+## 極端之後
+
+從 v2.6 起，如果連續寫出很多極冷或極暖的詞（最近 12 個讀得出意思的詞裡有 10 個以上頂到底，而且花束此刻的心情也跟著落到底端），花束不會只停在單一色調，而是走過一段短暫的過程：極端、頂點、三到五秒的停頓、一段意外，然後在幾秒內原樣回來。
+
+- **絕望：抽乾、停住，灰燼裡長出白花。** 畫面慢慢褪成灰階，轉動、天氣、柔光與底聲收掉，撥弦變悶，落下的字變灰並在桌上瓶腳附近留下灰燼。到頂後花束完全停住，只剩一個低音；停頓結束時，桌上的灰燼堆裡長出一朵顏色固定為 `#eeeae2` 的白花，花瓣是從那個字拆出來的筆畫（例如「死」拆成「一 夕 匕」），同時響起三個輕輕上行的音。白花跟著桌子轉、會被花瓶擋住，留在桌上直到重新播種、重新整理或十分鐘後淡掉（桌上最多三朵）。
+- **狂喜：滿溢、炸開，花瓣停在半空拼回一句話。** 顏色更濃、花頭放大、轉速加快並微晃、柔光逼近發白、花束外框出現紅綠藍錯位，撥弦音高往上推。到頂時花束炸成花瓣雨、花頭縮回花苞，半秒多後所有聲音一刀切成無聲；停頓之後，半空中的花瓣停住兩秒，再慢慢排成你進入狂喜之前寫的最後一句不屬狂喜方向的句子（沒有就取這次造訪的第一句，再沒有就顯示「靜」），一個字一聲輕撥弦，停留幾秒再一片片鬆開落回桌面，花束同時長回原本大小。
+- **不改動花束本身。** 抽乾、滿溢、縮回花苞都只是繪製時的畫面倍率，不動花的生長與能量；幾秒內倍率回到 1，花束和進入前一模一樣。過程中途改寫別的詞會退回正常；完整走完一次後 60 秒內不重觸發；「繁花齊放」進行中不進入狂喜頂點；整段過程中花靈、心語（陪伴除外）、轉動音盒與底聲偶發事件暫停；減少動態時不爆開、不晃動也不錯位，改以淡入呈現。
+- **照顧優先。** 當場打完的一句話如果比對到求助相關片語（例如「我好想死」「活著沒有意義」「want to die」等），花束不進入極端，而是安靜陪伴三分鐘：心語只說一句「我在這裡陪你。」，畫面底部狀態列上方很淡地顯示安心專線 1925（24 小時）與生命線 1995（附「×」可關掉，同一次造訪最多出現一次），花束照常生長、讀字與發聲。
+
+**限制。**
+
+- 它看的是讀數是否連續頂到底、是否一再重複同一個字，並不真的懂人的心情。
+- 求助句是用固定片語表比對，會漏也會誤判，不是專業協助。
+- 只在自己玩、當場打字時觸發；多人同桌、示範文學、貼上文章與乾旱時都不觸發。
+- 最近幾句話的原文只留在這個分頁的記憶體裡（最多六句），不寫進 `localStorage` 也不送出，重新播種或重新整理就清空；白花與灰燼也不留存。
+
 ## 造景：桌上的物件
 
 花束插在花瓶裡，立在一張小圓桌上；桌子、花瓶和桌上的東西都跟花束用同一個視角一起轉，轉到後面時會被花瓶和花擋住。畫面以花束為主，桌面的邊緣可能超出畫面。
@@ -392,4 +408,5 @@
 - 花靈也在「生命感」區塊（`FACE_STATES`、`FACE_BIOMES`、`FACE_REACT` 是表情表，`mienTick` 判斷觸發與聚停散階段，`sampleFaceTargets` 與 `placeApparition` 取字形目標點與避開介面，`spawnApparition` 建立粒子，`drawApparition` 畫出各生態的天氣粒子聚散，抖動與選點只用純函式 `faceHash`，不動花束的亂數）。規格在 `docs/SPEC-v2.3-weather-face.md`；`node tests/test-room.js --only face` 單獨跑它的測試。
 - 意象語法（v2.4）在「意象音色」與「意象語法」區塊：`imageryScaleFreq` 與 `imageSound` 負責七種意象音色，`imageryReset`、`pruneImagery`、`spawnImagery`、`evalImageryMote`、`drawImagery` 負責落詞時的意象一陣，`drawImageryWeather` 在 `drawEcology` 後補上意象天氣層，`imageryState` 與 `imageryMotes` 掛在 `__kf.imagery` 供測試檢查（一律用 `faceHash`，不動花瓣的 `vary()` 與亂數）。規格在 `docs/SPEC-v2.4-imagery-grammar.md`；`node tests/test-room.js --only imagery` 單獨跑它的測試。
 - 空間聲景（v2.5）在「空間聲景」區塊：`depthOf`、`soundSpotParams`、`soundSpot`、`scScheduleMove` 負責左右聲像、深度濾波與移動排程；`scReverbSeconds`、`scBuildIR`、`soundscapeInitAudio`、`scSwitchReverb`、`scDisposeReverb` 負責以 `faceHash` 產生脈衝響應的 `ConvolverNode` 殘響與三秒交叉淡換；`scCreateBed`、`scSwitchBed`、`scDisposeBed`、`scUpdateBedAudio`、`soundscapeLevel`、`soundscapeAmbient`、`scScheduleNextAmbient` 負責各生態底聲與偶發環境事件；`soundscapeBox`、`soundscapePetal`、`soundscapeCreak`、`soundscapeSnap`、`soundscapeSeason`、`soundscapeFace`、`soundscapeStartle`、`soundscapeBedMod`、`soundscapeThorn`、`scTargetPoint`、`soundscapeLink` 負責 C1–C9 九種觸動；`scAllow`、`scRecord`、`soundscapeTick`、`soundscapeReset`、`soundscapeState`、`soundscapeLog` 負責每秒四聲上限與 `__kf.soundscape` 測試介面（另只在 `tone()` 的 StereoPanner 前插入預設 18 kHz 的低通濾波供轉動音盒使用，不改既有十四種聲音與 `Math.random` 次數）。規格在 `docs/SPEC-v2.5-soundscape.md`；`node tests/test-room.js --only soundscape` 單獨跑它的測試。
+- 極端、停頓、意外與照顧優先（v2.6）在「極端、停頓、意外與照顧優先」區塊：`extremeChar`、`extremeCloseSentence`、`extremeMatchesCare`、`triggerExtremeCare`、`updateCareUI` 負責記憶體句子紀錄（最多六句）與照顧優先陪伴；`extremeWord`、`extremeCondition`、`extremeStartRetreat`、`extremeTick`、`pickExtremeSurprise` 負責十二詞視窗判定、五階段狀態機、60 秒冷卻與可擴充意外池；`spawnExtremeAsh`、`extremeFallerLanded`、`dominantExtremeChar`、`spawnAshSprout` 負責灰燼與拆字白花；`spawnEcstasyBurst`、`chooseRecallSentence`、`layoutRecallLines`、`startPetalRecall`、`updateExtremeRecall` 負責狂喜爆開與半空拼句；`extremeStartDrone`、`extremeFadeDrone`、`extremeStopDrone`、`extremeCutAudio`、`extremeEcstasyPeakSound`、`extremeSproutSound`、`extremeRecallPluck` 負責各階段聲音；`exTintHex`、`exFallerColor`、`exProjectDepth`、`exOccluded`、`applyExtremeChroma`、`drawExtreme` 負責畫面倍率、外框色彩錯位與灰燼／白花／拼字繪製；`extremeReset`、`extremeState` 掛在 `__kf.extreme` 供測試檢查（只用 `faceHash`，不改花資料、`Math.random` 次數與 `localStorage`）。規格在 `docs/SPEC-v2.6-extreme-surprise.md`；`node tests/test-room.js --only extreme` 單獨跑它的測試。
 - 模型判讀的程式在原始碼的「模型判讀」區塊（`LLM_SYSTEM` 是提示詞、`LLM_SCHEMA` 是回傳格式）。示範文學的預先讀數 `LLM_PRESETS` 由 `OPENAI_API_KEY=… EFFORT=low node tools/gen-presets.js gpt-6.2-sol > presets.json` 產生，再貼回原始碼。測試不連網，用 `__kf.judge.oracle(fn)` 以函式代替模型。`OPENAI_API_KEY=… node tools/eval-undertone.js` 用 `tests/undertone-cases.json` 的例句實際呼叫模型，統計情感類型命中、落差偵測、平鋪直敘被誤判的比例與延遲，改提示詞前後可以各跑一次比較。

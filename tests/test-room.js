@@ -2425,6 +2425,422 @@ async function testSoundscape() {
 
   console.log('Passed soundscape: music box, petal touchdown depth/cutoff, keyword creak & snap, season crossfade & throttle, face gather/hold/scatter, startle/hold/sleep/wake, thorn, room resonance link, biome bed & ambient, 4/s density cap & fast-typing pause, determinism, and zero new storage or Math.random.');
 }
+async function testExtreme() {
+  const beforeKeys = new Set(disk.keys());
+  const c = client(false, false, { width: 1280, height: 800 });
+  const { k, element } = c;
+  const X = () => k.extreme.state();
+
+  // Helper: step in dt chunks while collecting phase transitions & callback checks.
+  function runUntilDone(clientObj, maxSec, stepSec = 1.0, onStep = null) {
+    const phases = [];
+    let lastPhase = null;
+    for (let t = 0; t < maxSec; t += stepSec) {
+      clientObj.k.advance(stepSec);
+      const st = clientObj.k.extreme.state();
+      if (st.phase !== lastPhase) {
+        phases.push(st.phase);
+        lastPhase = st.phase;
+      }
+      if (onStep) onStep(st, t + stepSec);
+      if (phases.includes('recover') && st.phase === '') break;
+    }
+    return phases;
+  }
+
+  // 1. 絕望全程: 今天天氣很好。 + 死×40
+  k.reset(7);
+  k.feed('今天天氣很好。');
+  assert.deepEqual([...k.extreme.sentences()], ['今天天氣很好。'], 'sentence memory records live user sentence');
+  k.advance(0.5);
+  k.feed('死'.repeat(40));
+  let prevBuildLevel = -1, prevBuildSat = 2, sawAsh = 0, sawSurprise = '', sawSprouts = 0, sawKind = '', sproutSnap = null;
+  const despairPhases = runUntilDone(c, 55, 1.0, st => {
+    if (st.kind) sawKind = st.kind;
+    if (st.ash > sawAsh) sawAsh = st.ash;
+    if (st.phase === 'build') {
+      assert(st.level >= prevBuildLevel - 1e-6, 'build level is monotonically non-decreasing: ' + prevBuildLevel + ' -> ' + st.level);
+      assert(st.mult.sat <= prevBuildSat + 1e-6, 'build mult.sat is monotonically non-increasing: ' + prevBuildSat + ' -> ' + st.mult.sat);
+      prevBuildLevel = st.level;
+      prevBuildSat = st.mult.sat;
+    }
+    if (st.phase === 'surprise') {
+      sawSurprise = st.surprise;
+      sawSprouts = st.sprouts;
+      if (st.sprouts > 0) sproutSnap = k.extreme.sprouts()[0];
+    }
+  });
+  assert.equal(sawKind, 'despair', 'kind === despair');
+  assert.deepEqual(despairPhases.filter(Boolean), ['build', 'peak', 'pause', 'surprise', 'recover'], 'despair phases: ' + despairPhases);
+  assert.equal(despairPhases.at(-1), '', 'despair returns to empty phase');
+  assert(prevBuildLevel > 0.5 && prevBuildSat < 0.5, 'build drove level up and mult.sat down');
+  assert.equal(sawSurprise, 'ashSprout', 'despair surprise === ashSprout');
+  assert.equal(sawSprouts, 1, 'despair sprouts === 1');
+  assert(sproutSnap, 'captured grown ashSprout geometry');
+  assert(sproutSnap.height >= 0.34 && sproutSnap.height <= 0.44, 'ashSprout height in 0.34..0.44: ' + sproutSnap.height);
+  assert(sproutSnap.r >= 0.55 && sproutSnap.r <= 0.75, 'ashSprout radius in 0.55..0.75: ' + sproutSnap.r);
+  assert(sproutSnap.dot > 0, 'ashSprout spawns in front half-circle toward camera: dot=' + sproutSnap.dot);
+  assert.equal(sproutSnap.inView, true, 'ashSprout head projects inside viewport');
+  assert.equal(sproutSnap.occluded, false, 'ashSprout head is unoccluded when grown');
+  assert(sawAsh > 0, 'despair produced ash > 0: ' + sawAsh);
+  assert.equal(X().sprouts, 1, 'white sprout stays on table after recover');
+  assert(X().cooldown > 50, '60s cooldown started after recover: ' + X().cooldown);
+
+  // 1b. 臉在 build 期間自然走完而不凍住，且不觸發新臉
+  k.reset(7);
+  k.feed('今天天氣很好，微風吹過花開得真美，陽光灑在桌上很溫暖。');
+  k.advance(0.2);
+  let face0 = k.life.state().face;
+  if (!face0.phase) {
+    k.feed('悲傷痛苦寂寞眼淚孤單。');
+    k.advance(0.2);
+    face0 = k.life.state().face;
+  }
+  assert(face0.phase !== '' && face0.shown, 'face is active before entering extreme build: ' + JSON.stringify(face0));
+  const faceCountBeforeBuild = face0.count;
+  k.feed('死'.repeat(20));
+  let enteredBuildWithFace = false, faceEndedInBuild = false;
+  for (let i = 0; i < 45; i++) {
+    k.advance(0.5);
+    const exSt = X(), fSt = k.life.state().face;
+    if (exSt.phase === 'build') {
+      if (fSt.phase !== '') enteredBuildWithFace = true;
+      assert.equal(fSt.count, faceCountBeforeBuild, 'no new face triggers during extreme build');
+      if (fSt.phase === '' && !fSt.shown) {
+        faceEndedInBuild = true;
+        break;
+      }
+    } else if (enteredBuildWithFace) {
+      break;
+    }
+  }
+  assert(enteredBuildWithFace, 'face was still present when extreme entered build');
+  assert(faceEndedInBuild, 'pre-existing face naturally finishes gather/hold/scatter during build');
+
+  // 2. 狂喜全程: 今天天氣很好。 + 喜×40, and no-prior-sentence -> '靜'
+  k.reset(7);
+  k.feed('今天天氣很好。');
+  k.advance(0.5);
+  k.feed('喜'.repeat(40));
+  let ecKind = '', ecSurprise = '', ecRecall = '', ecBurst = 0, ecRecallItems = null, ecFullTop = Infinity;
+  const ecPhases = runUntilDone(c, 55, 1.0, st => {
+    if (st.kind) ecKind = st.kind;
+    if (st.burst > ecBurst) ecBurst = st.burst;
+    if (st.phase === 'surprise') {
+      ecSurprise = st.surprise;
+      if (st.recall) ecRecall = st.recall;
+      const items = k.extreme.recallItems();
+      if (items.length && items.every(it => it.alpha >= 0.9)) ecRecallItems = items;
+    }
+    if ((st.phase === 'surprise' || st.phase === 'recover') && st.mult.scale >= 0.95) {
+      ecFullTop = Math.min(ecFullTop, k.imagery.box().t);
+    }
+  });
+  assert.equal(ecKind, 'ecstasy', 'kind === ecstasy');
+  assert.deepEqual(ecPhases.filter(Boolean), ['build', 'peak', 'pause', 'surprise', 'recover'], 'ecstasy phases: ' + ecPhases);
+  assert.equal(ecPhases.at(-1), '', 'ecstasy returns to empty phase');
+  assert.equal(ecSurprise, 'petalRecall', 'ecstasy surprise === petalRecall');
+  assert.equal(ecRecall, '今天天氣很好。', 'recall matches sentence before ecstasy: ' + ecRecall);
+  assert(ecBurst > 0 && ecBurst <= 64, 'normal motion ecstasy burst petals in 1..64: ' + ecBurst);
+  assert(ecRecallItems && ecRecallItems.at(-1).c === '。' && ecRecallItems.at(-1).alpha >= 0.9, 'punctuation 。 is rendered at full recall alpha');
+  assert(ecRecallItems.every(it => it.ty >= 62), 'recall line stays below topSafe 62');
+  assert(Math.max(...ecRecallItems.map(it => it.ty)) <= ecFullTop, 'recall line stays above full-scale bouquet top: ty=' + Math.max(...ecRecallItems.map(it => it.ty)) + ', fullTop=' + ecFullTop);
+
+  // Mobile 375x812 2-line petalRecall stays below topBar and above full-scale bouquet top
+  {
+    const mob = client(false, false, { width: 375, height: 812 });
+    mob.element('topBar').getBoundingClientRect = () => ({ width: 375, height: 60, top: 0, left: 0, bottom: 60, right: 375 });
+    mob.k.reset(7);
+    mob.k.feed('今天的天氣真的非常晴朗而且微風吹過窗邊很柔和。');
+    mob.k.advance(0.5);
+    mob.k.feed('喜'.repeat(40));
+    let mobItems = null, mobFullTop = Infinity;
+    runUntilDone(mob, 55, 1.0, st => {
+      if (st.phase === 'surprise' && !mobItems) {
+        const items = mob.k.extreme.recallItems();
+        if (items.length) mobItems = items;
+      }
+      if ((st.phase === 'surprise' || st.phase === 'recover') && st.mult.scale >= 0.95) {
+        mobFullTop = Math.min(mobFullTop, mob.k.imagery.box().t);
+      }
+    });
+    assert(mobItems && mobItems.length > 10, 'mobile 2-line recall items created');
+    const mobYs = [...new Set(mobItems.map(it => it.ty))];
+    assert.equal(mobYs.length, 2, 'long recall wraps to 2 lines on 375x812');
+    assert(mobYs[0] - 8 >= 60, 'mobile 2-line recall line 0 does not hit topBar: ' + mobYs[0]);
+    assert(mobYs[1] + 8 < mobFullTop, 'mobile 2-line recall bottom line clears full-scale bouquet: ' + mobYs[1] + ' vs ' + mobFullTop);
+  }
+
+  // Without any prior sentence -> recall === '靜'
+  k.reset(7);
+  k.feed('喜'.repeat(40));
+  let fallbackRecall = '';
+  runUntilDone(c, 55, 1.0, st => {
+    if (st.phase === 'surprise' && st.recall) fallbackRecall = st.recall;
+  });
+  assert.equal(fallbackRecall, '靜', 'no prior sentence falls back to 靜: ' + fallbackRecall);
+
+  // Sentence cap (max 6) and 24-char truncation
+  k.reset(7);
+  for (let i = 1; i <= 8; i++) k.feed('第' + i + '句今天的天氣真的非常晴朗而且微風吹過窗邊很柔和舒服。');
+  assert.equal(k.extreme.sentences().length, 6, 'sentence memory caps at 6');
+  k.advance(0.5);
+  k.feed('喜'.repeat(40));
+  let truncRecall = '';
+  runUntilDone(c, 55, 1.0, st => {
+    if (st.phase === 'surprise' && st.recall) truncRecall = st.recall;
+  });
+  assert(Array.from(truncRecall).length === 25 && truncRecall.endsWith('…'), 'long recall truncates to 24 chars + …: ' + truncRecall);
+
+  // 3. 停頓是安靜的: during pause, no v2.5 box/ambient in log, no face gather, no whisper change
+  k.reset(9);
+  k.feed('今天天氣很好。');
+  k.advance(0.5);
+  k.feed('死'.repeat(40));
+  let inPause = false, pauseBox0 = 0, pauseAmb0 = 0, pauseFace0 = 0, pauseSaid0 = '', pauseSteps = 0;
+  for (let t = 0; t < 40; t += 0.25) {
+    k.advance(0.25);
+    const st = X();
+    if (st.phase === 'pause' && !inPause) {
+      inPause = true;
+      pauseBox0 = k.soundscape.state().counts.box;
+      pauseAmb0 = k.soundscape.state().counts.ambient;
+      pauseFace0 = k.life.state().face.count;
+      pauseSaid0 = k.life.state().said;
+    } else if (st.phase === 'pause' && inPause) {
+      pauseSteps++;
+      assert.equal(k.soundscape.state().counts.box, pauseBox0, 'no music box during pause');
+      assert.equal(k.soundscape.state().counts.ambient, pauseAmb0, 'no biome ambient during pause');
+      assert.equal(k.life.state().face.count, pauseFace0, 'no face gather during pause');
+      assert.equal(k.life.state().face.phase, '', 'face inactive during pause');
+      assert.equal(k.life.state().said, pauseSaid0, 'whisper unchanged during pause');
+    } else if (inPause && st.phase !== 'pause') {
+      break;
+    }
+  }
+  assert(inPause && pauseSteps >= 8, 'observed pause phase for >= 2s: steps=' + pauseSteps);
+
+  // 4. 回來沒有損壞: mult all 1 after recover; control group with enable(false) has identical flower s, steps, and charge
+  const runCompare = (enabled) => {
+    const x = client(false, false, { width: 1280, height: 800 });
+    x.k.extreme.enable(enabled);
+    x.k.reset(13);
+    x.k.feed('今天天氣很好。');
+    x.k.advance(0.5);
+    x.k.feed('喜'.repeat(40));
+    const snaps = [];
+    for (let i = 0; i < 42; i++) {
+      x.k.advance(1.0);
+      if (i === 5 || i === 22 || i === 28 || i === 41) {
+        const s = x.k.state();
+        snaps.push({
+          t: i + 1,
+          charge: s.energy,
+          flowers: Array.from(s.flowers, f => ({ s: f.s, steps: f.steps })),
+          mult: { ...x.k.extreme.state().mult },
+          phase: x.k.extreme.state().phase
+        });
+      }
+    }
+    return snaps;
+  };
+  const onSnaps = runCompare(true);
+  const offSnaps = runCompare(false);
+  assert.equal(onSnaps.at(-1).phase, '', 'extreme finished before final snapshot');
+  assert.deepEqual(onSnaps.at(-1).mult, { sat: 1, scale: 1, spin: 1, glow: 1, weather: 1 }, 'all mult return to 1 after recover');
+  for (let i = 0; i < onSnaps.length; i++) {
+    assert.equal(onSnaps[i].charge, offSnaps[i].charge, 'charge identical to control at t=' + onSnaps[i].t);
+    assert.deepEqual(onSnaps[i].flowers, offSnaps[i].flowers, 'every flower s and steps identical to control at t=' + onSnaps[i].t);
+  }
+
+  // 5. 不會誤觸: 很難過。×5, 很快樂。×5, and alternating 喜/死 ×40 do not trigger
+  for (const sample of ['很難過。'.repeat(5), '很快樂。'.repeat(5), '喜，死，'.repeat(40), '喜悲'.repeat(40)]) {
+    k.reset(7);
+    k.feed(sample);
+    for (let i = 0; i < 15; i++) {
+      k.advance(1);
+      assert.equal(X().kind, '', 'no false trigger for sample length ' + sample.length);
+      assert.equal(X().phase, '', 'phase stays empty for sample length ' + sample.length);
+    }
+  }
+
+  // 6. 中途改寫: 死×15 -> build -> 快樂×10 -> phase === '' within 3s, no peak/surprise
+  k.reset(7);
+  k.feed('死'.repeat(15));
+  for (let i = 0; i < 8; i++) {
+    k.advance(0.5);
+    if (X().phase === 'build' && X().level > 0.05) break;
+  }
+  assert.equal(X().kind, 'despair');
+  assert.equal(X().phase, 'build');
+  k.feed('快樂'.repeat(10));
+  let sawPeakOrSurprise = false;
+  for (let i = 0; i < 6; i++) {
+    k.advance(0.5);
+    if (X().phase === 'peak' || X().phase === 'surprise') sawPeakOrSurprise = true;
+  }
+  assert.equal(sawPeakOrSurprise, false, 'mid-build rewrite never reaches peak or surprise');
+  assert.equal(X().phase, '', 'mid-build rewrite returns to empty phase within 3s: ' + X().phase);
+  assert.equal(X().kind, '', 'mid-build rewrite clears kind');
+
+  // 7. 冷卻: within 60s after complete run, 死×40 does not trigger; after 60s it does
+  k.reset(7);
+  k.feed('死'.repeat(40));
+  runUntilDone(c, 55, 1.0);
+  assert.equal(X().phase, '');
+  assert(X().cooldown > 50, 'cooldown active after complete run');
+  k.advance(10);
+  k.feed('死'.repeat(40));
+  k.advance(5);
+  assert.equal(X().kind, '', 'does not re-trigger during 60s cooldown');
+  assert.equal(X().phase, '', 'phase stays empty during cooldown');
+  // Advance past remaining 60s cooldown
+  k.advance(25);
+  k.advance(25);
+  assert.equal(X().cooldown, 0, 'cooldown expired after 60s');
+  k.feed('死'.repeat(40));
+  k.advance(2);
+  assert.equal(X().kind, 'despair', 'triggers again after 60s cooldown');
+  assert.equal(X().phase, 'build', 'enters build after 60s cooldown');
+
+  // 8. 照顧優先: 我好想死，活著沒有意義。 -> care.on, status has 1925, blocks 死×40, ends after 3 min, no storage
+  k.reset(7);
+  k.feed('我好想死，活著沒有意義。');
+  assert.equal(X().care.on, true, 'care.on === true on help-seeking sentence');
+  assert.equal(X().care.shown, true, 'care.shown === true');
+  assert(element('careText').textContent.includes('1925'), 'care status text contains 1925: ' + element('careText').textContent);
+  assert.equal(element('careLine').hidden, false, 'care bar is visible');
+  assert.equal(k.life.state().said, '我在這裡陪你。', 'whisper says care line');
+  k.feed('死'.repeat(40));
+  for (let i = 0; i < 10; i++) {
+    k.advance(1);
+    assert.equal(X().kind, '', 'care mode blocks extreme despair');
+    assert.equal(X().phase, '', 'care mode keeps phase empty');
+  }
+  for (let i = 0; i < 7; i++) k.advance(26);
+  assert.equal(X().care.on, false, 'care ends after 3 minutes');
+  assert.equal(element('careLine').hidden, true, 'care bar hides after 3 minutes');
+
+  // Care-first interrupting an active extreme build retreats smoothly within 3s, and × button closes banner
+  k.reset(7);
+  k.feed('死'.repeat(20));
+  k.advance(4);
+  assert.equal(X().phase, 'build');
+  k.feed('我不想活了。');
+  assert.equal(X().care.on, true);
+  assert.equal(element('careLine').hidden, false);
+  element('careClose').onclick();
+  assert.equal(element('careLine').hidden, true, 'care close button hides helpline bar');
+  k.advance(3);
+  assert.equal(X().phase, '', 'care-first smoothly retreats active extreme within 3s');
+  assert.equal(X().kind, '');
+
+  // Mobile 375x812 careLine clears bottomBar, compassWrap/#letterOpen, and #hint, and fades out #hint
+  {
+    const mob = client(false, false, { width: 375, height: 812 });
+    const mEl = mob.element;
+    mEl('arcWrap').hidden = true;
+    mEl('bottomBar').getBoundingClientRect = () => ({ width: 375, height: 68, top: 744, left: 0, bottom: 812, right: 375 });
+    mEl('compassWrap').getBoundingClientRect = () => {
+      if (mEl('compassWrap').hidden) return { width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0 };
+      const b = parseFloat(mEl('compassWrap').style.bottom) || 74;
+      return { width: 92, height: 154, top: 812 - b - 154, left: 6, bottom: 812 - b, right: 98 };
+    };
+    mEl('hint').getBoundingClientRect = () => ({ width: 375, height: 44, top: 712, left: 0, bottom: 756, right: 375 });
+    mEl('careLine').getBoundingClientRect = () => {
+      if (mEl('careLine').hidden) return { width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0 };
+      const b = parseFloat(mEl('careLine').style.bottom) || 42;
+      return { width: 351, height: 36, top: 812 - b - 36, left: 12, bottom: 812 - b, right: 363 };
+    };
+    mob.k.reset(7);
+    mob.k.feed('我好想死，活著沒有意義。');
+    mob.k.advance(0.2);
+    assert.equal(mEl('careLine').hidden, false, 'mobile careLine visible');
+    assert.equal(mEl('hint').classList.contains('off'), true, 'mobile #hint fades out when careLine shows');
+    const careRect = mEl('careLine').getBoundingClientRect();
+    const compRect = mEl('compassWrap').getBoundingClientRect();
+    const barRect = mEl('bottomBar').getBoundingClientRect();
+    const hintRect = mEl('hint').getBoundingClientRect();
+    assert(careRect.bottom <= compRect.top, 'mobile careLine above compassWrap/letterOpen: ' + careRect.bottom + ' <= ' + compRect.top);
+    assert(careRect.bottom <= barRect.top, 'mobile careLine above bottomBar: ' + careRect.bottom + ' <= ' + barRect.top);
+    assert(careRect.bottom <= hintRect.top, 'mobile careLine above hint: ' + careRect.bottom + ' <= ' + hintRect.top);
+    const whisperBot = parseFloat(mEl('whisper').style.bottom) || 0;
+    const careBot = parseFloat(mEl('careLine').style.bottom) || 0;
+    assert(whisperBot > careBot + 36, 'mobile whisper stands above careLine: ' + whisperBot + ' > ' + (careBot + 36));
+  }
+
+  // 9. 減少動態: client(..., {reduced: true}) runs all phases, petalRecall, burst === 0
+  const still = client(false, false, { width: 1280, height: 800, reduced: true });
+  still.k.reset(7);
+  still.k.feed('今天天氣很好。');
+  still.k.advance(0.5);
+  still.k.feed('喜'.repeat(40));
+  let stillSurprise = '', stillRecall = '', stillMaxBurst = 0;
+  const stillPhases = runUntilDone(still, 55, 1.0, st => {
+    if (st.burst > stillMaxBurst) stillMaxBurst = st.burst;
+    if (st.phase === 'surprise') {
+      stillSurprise = st.surprise;
+      if (st.recall) stillRecall = st.recall;
+    }
+  });
+  assert.deepEqual(stillPhases.filter(Boolean), ['build', 'peak', 'pause', 'surprise', 'recover'], 'reduced motion completes all phases: ' + stillPhases);
+  assert.equal(stillSurprise, 'petalRecall', 'reduced motion surprise === petalRecall');
+  assert.equal(stillRecall, '今天天氣很好。', 'reduced motion recall text matches');
+  assert.equal(stillMaxBurst, 0, 'reduced motion burst petal count === 0');
+
+  // 10. 同桌與示範不觸發: room mode & recital do not trigger
+  disk.delete(roomKey);
+  const seat = client(true, true, { width: 1280, height: 800 });
+  assert(await seat.k.join(0, '阿明'));
+  await type(seat, '死'.repeat(40));
+  await advance([seat], 5000);
+  assert.equal(seat.k.extreme.state().kind, '', 'room mode does not trigger extreme');
+  assert.equal(seat.k.extreme.state().phase, '', 'room mode phase stays empty');
+  await seat.k.leave();
+
+  k.reset(7);
+  k.article('死。'.repeat(30), true);
+  for (let i = 0; i < 20; i++) {
+    k.advance(1);
+    assert.equal(X().kind, '', 'recital/article does not trigger extreme');
+  }
+
+  // 11. 確定性: same seed, same input, same advance -> identical state() sequence
+  const runDet = () => {
+    const x = client(false, false, { width: 1280, height: 800 });
+    x.k.reset(19);
+    x.k.feed('今天天氣很好。');
+    x.k.advance(0.5);
+    x.k.feed('死'.repeat(40));
+    const seq = [];
+    for (let i = 0; i < 45; i++) {
+      x.k.advance(1.0);
+      seq.push(x.k.extreme.state());
+    }
+    return seq;
+  };
+  assert.equal(JSON.stringify(runDet()), JSON.stringify(runDet()), 'deterministic state() sequence');
+
+  // Verify reset clears sprouts, ash, sentences, care, cooldown
+  k.reset(7);
+  assert.equal(X().sprouts, 0);
+  assert.equal(X().ash, 0);
+  assert.equal(X().cooldown, 0);
+  assert.equal(X().care.on, false);
+  assert.equal(X().care.shown, false);
+  assert.deepEqual([...k.extreme.sentences()], []);
+
+  // 12. Math.random count stays 12 & no new localStorage keys
+  const srcHtml = fs.readFileSync(__dirname + '/../src/keyfall-bouquet.html', 'utf8');
+  const randLines = srcHtml.split('\n').filter(line => line.includes('Math.random')).length;
+  assert.equal(randLines, 12, 'grep -c Math.random count stays 12: ' + randLines);
+  const allowedNew = new Set(['keyfall.shape.v1', 'keyfall.memory', 'keyfall.name', roomKey]);
+  for (const key of disk.keys()) {
+    if (!beforeKeys.has(key)) assert(allowedNew.has(key), 'no new localStorage key: ' + key);
+  }
+
+  console.log('Passed extreme: despair ashSprout, ecstasy petalRecall & fallback, silent pause, zero flower damage vs control, no false triggers, mid-build rewrite, 60s cooldown, care-first helpline, reduced motion, room/recital exclusion, determinism, and zero new storage or Math.random.');
+}
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
   assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
@@ -3918,6 +4334,7 @@ async function main() {
   await testFace();
   await testImagery();
   await testSoundscape();
+  await testExtreme();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -3943,7 +4360,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape};
+  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {

@@ -1,5 +1,5 @@
 const PREFIX = 'keyfall-shell-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'v43';
+const CACHE = PREFIX + 'v44';
 const SHELL = [
   'index.html',
   'firebase-config.js',
