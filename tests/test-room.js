@@ -1900,6 +1900,277 @@ async function testFace() {
   assert.equal(seat.k.life.state().face.shown, false, 'room mode never shows a face');
   console.log('Passed the face: weather-mote gather/hold/scatter, cooldown, season change, slow asleep hold, no hold trigger, weeds chaff, deterministic output, switch, reduced motion label and no face in a room.');
 }
+// 意象語法 (v2.4): seven imagery burst motions, sparse ambient imagery weather, seven throttled voices.
+async function testImagery() {
+  const beforeKeys = new Set(disk.keys());
+  const desk = client(false, false, { width: 1280, height: 760 });
+  const phone = client(false, false, { width: 375, height: 812 });
+  const dk = desk.k, pk = phone.k;
+  const mean = arr => arr.reduce((a, b) => a + b, 0) / Math.max(1, arr.length);
+  const outsideBox = (x, y, box) => x < box.l || x > box.r || y < box.t || y > box.b;
+  const boxDepth = (x, y, box) => Math.min(x - box.l, box.r - x, y - box.t, box.b - y);
+
+  // 1. Before typing, bursts is empty.
+  dk.reset(5);
+  assert.equal(dk.imagery.state().bursts.length, 0, 'no bursts before typing');
+  assert.equal(dk.imagery.state().voiced, 0);
+  assert.equal(dk.imagery.state().played, 0);
+
+  // 2. Seven test words each spawn the matching category, inside canvas, with desktop 9-12 & mobile 6-8 motes.
+  const cases = [
+    ['雨', 1, '水'],
+    ['火', 2, '光與火'],
+    ['森林', 3, '草木與土'],
+    ['風', 4, '風與天空'],
+    ['心跳', 5, '身體與人'],
+    ['記憶', 6, '時間與記憶'],
+    ['失去', 7, '失去']
+  ];
+  for (const [word, cat, name] of cases) {
+    dk.reset(5);
+    dk.feed(word + ' ');
+    dk.advance(.1);
+    const dst = dk.imagery.state(), dm = dk.imagery.motes(), dbox = dk.imagery.box();
+    assert.equal(dst.bursts.length, 1, word + ' spawns one desktop burst');
+    assert.equal(dst.bursts[0].c, cat, word + ' -> cat ' + cat);
+    assert.equal(dst.bursts[0].name, name, word + ' -> name ' + name);
+    assert(outsideBox(dst.bursts[0].x, dst.bursts[0].y, dbox), word + ' desktop origin outside bouquet box');
+    assert(dst.bursts[0].x >= 24 && dst.bursts[0].x <= 1280 - 24, word + ' desktop x >= 24px from edge: ' + dst.bursts[0].x);
+    assert(dst.bursts[0].y >= 24 && dst.bursts[0].y <= 760 - 24, word + ' desktop y >= 24px from edge: ' + dst.bursts[0].y);
+    assert(dm.length >= 9 && dm.length <= 12, word + ' desktop motes 9-12: ' + dm.length);
+    assert.equal(dst.voiced, 1, word + ' voiced once');
+    assert.equal(dst.lastVoice.c, cat);
+
+    pk.reset(5);
+    pk.feed(word + ' ');
+    pk.advance(.1);
+    const pst = pk.imagery.state(), pm = pk.imagery.motes(), pbox = pk.imagery.box();
+    assert.equal(pst.bursts.length, 1, word + ' spawns one mobile burst');
+    assert.equal(pst.bursts[0].c, cat);
+    assert(outsideBox(pst.bursts[0].x, pst.bursts[0].y, pbox), word + ' mobile origin outside bouquet box');
+    assert(pst.bursts[0].x >= 24 && pst.bursts[0].x <= 375 - 24, word + ' mobile x >= 24px from edge: ' + pst.bursts[0].x);
+    assert(pst.bursts[0].y >= 24 && pst.bursts[0].y <= 812 - 24, word + ' mobile y >= 24px from edge: ' + pst.bursts[0].y);
+    assert(pm.length >= 6 && pm.length <= 8, word + ' mobile motes 6-8: ' + pm.length);
+
+    // Check hard caps (alpha <= 0.78, max distance <= 80px or 110px for wind, box intrusion <= 12px) mid-flight on desktop and mobile.
+    dk.advance(.9);
+    const b0 = dk.imagery.state().bursts[0];
+    const mid = dk.imagery.motes(), midBox = dk.imagery.box();
+    const maxDist = cat === 4 ? 110 : 80;
+    for (const m of mid) {
+      assert(m.alpha >= 0 && m.alpha <= .7801, word + ' desktop alpha <= 0.78: ' + m.alpha);
+      assert(Math.hypot(m.x - b0.x, m.y - b0.y) <= maxDist + .5, word + ' desktop dist <= ' + maxDist);
+      if (m.visible) assert(boxDepth(m.x, m.y, midBox) <= 12.01, word + ' desktop mote box depth <= 12: ' + boxDepth(m.x, m.y, midBox));
+    }
+
+    pk.advance(.9);
+    const pb0 = pk.imagery.state().bursts[0];
+    const pmid = pk.imagery.motes(), pmidBox = pk.imagery.box();
+    for (const m of pmid) {
+      assert(m.alpha >= 0 && m.alpha <= .7801, word + ' mobile alpha <= 0.78: ' + m.alpha);
+      assert(Math.hypot(m.x - pb0.x, m.y - pb0.y) <= maxDist + .5, word + ' mobile dist <= ' + maxDist);
+      if (m.visible) assert(boxDepth(m.x, m.y, pmidBox) <= 12.01, word + ' mobile mote box depth <= 12: ' + boxDepth(m.x, m.y, pmidBox));
+    }
+  }
+
+  // 3. Motion verification across 0.8s advance.
+  // Water: average y increases (downward).
+  dk.reset(5);
+  dk.feed('雨 ');
+  const w0 = dk.imagery.motes();
+  dk.advance(.8);
+  const w1 = dk.imagery.motes();
+  assert(mean(w1.map(m => m.y)) > mean(w0.map(m => m.y)) + 15, 'water falls downward');
+
+  // Fire/Light: average y decreases (upward).
+  dk.reset(5);
+  dk.feed('火 ');
+  const f0 = dk.imagery.motes();
+  dk.advance(.8);
+  const f1 = dk.imagery.motes();
+  assert(mean(f1.map(m => m.y)) < mean(f0.map(m => m.y)) - 8, 'fire rises upward');
+
+  // Wind: average |dx| >= 3 * average |dy|.
+  dk.reset(5);
+  dk.feed('風 ');
+  const g0 = dk.imagery.motes();
+  dk.advance(.8);
+  const g1 = dk.imagery.motes();
+  const avgDx = mean(g1.map((m, i) => Math.abs(m.x - g0[i].x)));
+  const avgDy = mean(g1.map((m, i) => Math.abs(m.y - g0[i].y)));
+  assert(avgDx > 10 && avgDx >= 3 * avgDy, 'wind horizontal >= 3x vertical: dx=' + avgDx.toFixed(2) + ' dy=' + avgDy.toFixed(2));
+
+  // Time: visible mote count grows over time (0.3s < 1.0s).
+  dk.reset(5);
+  dk.feed('記憶 ');
+  dk.advance(.3);
+  const vis03 = dk.imagery.motes().filter(m => m.visible).length;
+  const st03 = dk.imagery.state().bursts[0].motes;
+  dk.advance(.7);
+  const vis10 = dk.imagery.motes().filter(m => m.visible).length;
+  const st10 = dk.imagery.state().bursts[0].motes;
+  assert(vis03 > 0 && vis03 < vis10, 'time releases motes one by one: ' + vis03 + ' -> ' + vis10);
+  assert.equal(st03, vis03);
+  assert.equal(st10, vis10);
+
+  // Loss: at 1.7s at least half of motes have visible === false, while the burst is still alive.
+  dk.reset(5);
+  dk.feed('失去 ');
+  dk.advance(1.7);
+  const lst = dk.imagery.state(), lm = dk.imagery.motes();
+  assert.equal(lst.bursts.length, 1, 'loss burst still alive at 1.7s');
+  assert(lm.filter(m => !m.visible).length >= lm.length / 2, 'at least half of loss motes vanished by 1.7s');
+
+  // 4. Lifespan: after 3.5s, bursts is empty for every category (including longest Time = 3.2s).
+  for (const [word] of cases) {
+    dk.reset(5);
+    dk.feed(word + ' ');
+    dk.advance(3.5);
+    assert.equal(dk.imagery.state().bursts.length, 0, word + ' expires within 3.5s');
+  }
+
+  // 5. Caps: rapidly feeding 8 words keeps bursts <= 4, desktop motes <= 48, mobile motes <= 28.
+  dk.reset(5);
+  dk.feed('雨 火 森林 風 心跳 記憶 失去 ');
+  dk.advance(.65);
+  dk.feed('海 ');
+  assert(dk.imagery.state().bursts.length <= 4, 'desktop bursts <= 4');
+  assert(dk.imagery.motes().length <= 48, 'desktop motes <= 48: ' + dk.imagery.motes().length);
+  const capBoxD = dk.imagery.box();
+  for (const m of dk.imagery.motes()) {
+    if (m.visible) assert(boxDepth(m.x, m.y, capBoxD) <= 12.01, 'desktop cap mote depth <= 12');
+  }
+
+  pk.reset(5);
+  pk.feed('雨 火 森林 風 心跳 記憶 失去 ');
+  pk.advance(.65);
+  pk.feed('海 ');
+  assert(pk.imagery.state().bursts.length <= 4, 'mobile bursts <= 4');
+  assert(pk.imagery.motes().length <= 28, 'mobile motes <= 28: ' + pk.imagery.motes().length);
+  const capBoxP = pk.imagery.box();
+  for (const b of pk.imagery.state().bursts) {
+    assert(b.x >= 24 && b.x <= 375 - 24 && b.y >= 24 && b.y <= 812 - 24, 'mobile multi-burst origin >= 24px from edge');
+  }
+  for (const m of pk.imagery.motes()) {
+    if (m.visible) assert(boxDepth(m.x, m.y, capBoxP) <= 12.01, 'mobile cap mote depth <= 12');
+  }
+
+  // 6. Per-category throttle: 600ms for bursts, 900ms for voice.
+  dk.reset(5);
+  dk.feed('雨 ');
+  dk.advance(.3);
+  dk.feed('下雨 ');
+  const throttled = dk.imagery.state();
+  assert.equal(throttled.bursts.filter(b => b.c === 1).length, 1, 'only one water burst within 600ms');
+  assert.equal(throttled.voiced, 1, 'voiced throttled within 900ms');
+  dk.advance(.7);
+  dk.feed('海 ');
+  assert.equal(dk.imagery.state().voiced, 2, 'voiced increments again after 900ms');
+
+  // 7. Word without imagery (開心, c = 0): no burst, voiced unchanged.
+  dk.reset(5);
+  assert.equal(dk.sem('開心').c, 0);
+  dk.feed('開心 ');
+  dk.advance(.1);
+  assert.equal(dk.imagery.state().bursts.length, 0, 'c=0 word spawns no burst');
+  assert.equal(dk.imagery.state().voiced, 0, 'c=0 word does not increment voiced');
+
+  // 8. Reduced motion: no burst, but voiced still increments.
+  const still = client(false, false, { width: 1280, height: 760, reduced: true });
+  still.k.reset(5);
+  still.k.feed('雨 ');
+  still.k.advance(.1);
+  assert.equal(still.k.imagery.state().bursts.length, 0, 'reduced motion spawns no burst');
+  assert.equal(still.k.imagery.motes().length, 0);
+  assert.equal(still.k.imagery.state().voiced, 1, 'reduced motion still voices imagery');
+
+  // 9. Determinism: same seed, same input, same advance -> identical motes().
+  const runOnce = () => {
+    const c = client(false, false, { width: 1280, height: 760 });
+    c.k.reset(11);
+    c.k.feed('雨 火 森林 ');
+    c.k.advance(.75);
+    return c.k.imagery.motes();
+  };
+  const detA = runOnce(), detB = runOnce();
+  assert(detA.length > 0);
+  assert.equal(JSON.stringify(detA), JSON.stringify(detB), 'deterministic imagery motes');
+
+  // 10. Petals unaffected: same seed & phrase produces exact pre-v2.4 baseline landX & landZ.
+  const baselinePetals = [
+    { word: '風', rank: 2, x: 0.560668, z: 0.354786 },
+    { word: '森林', rank: 2, x: 0.731459, z: 0.241761 },
+    { word: '風', rank: 4, x: 0.521295, z: 0.820365 },
+    { word: '雨', rank: 4, x: 0.171135, z: 0.680091 },
+    { word: '雨', rank: 0, x: 0.869809, z: -0.484219 },
+    { word: '雨', rank: 5, x: 0.051698, z: 0.965663 },
+    { word: '雨', rank: 2, x: 0.850026, z: 0.071032 },
+    { word: '火', rank: 1, x: 0.665223, z: -0.068043 },
+    { word: '火', rank: 3, x: 0.865237, z: 0.471484 },
+    { word: '森林', rank: 5, x: 0.239829, z: 0.702293 },
+    { word: '風', rank: 3, x: 0.561455, z: 0.734635 },
+    { word: '風', rank: 0, x: 0.627280, z: -0.148767 }
+  ];
+  const baseCheck = client(false, false);
+  baseCheck.k.reset(7);
+  baseCheck.k.feed('雨火森林風 ');
+  baseCheck.k.advance(14);
+  const actualPetals = Array.from(baseCheck.k.state().rested, r => ({
+    word: r.word, rank: r.rank, x: +r.x.toFixed(6), z: +r.z.toFixed(6)
+  }));
+  assert.deepEqual(actualPetals, baselinePetals, 'word-petal landing coordinates unchanged by v2.4');
+
+  // 11. Ambient imagery weather: water-heavy prose draws ambient cat=1; weeds draws 0.
+  dk.reset(5);
+  dk.feed('雨 海 眼淚 下雨 雨 海 眼淚 下雨 ');
+  dk.advance(1.0);
+  assert.equal(dk.state().ecology.cat, 1, 'water-heavy text sets eco.cat === 1');
+  const amb = dk.imagery.state().ambient;
+  assert.equal(amb.c, 1, 'ambient.c === 1');
+  assert(amb.count > 0 && amb.count <= 6, 'desktop ambient count in 1..6: ' + amb.count);
+  pk.reset(5);
+  pk.feed('雨 海 眼淚 下雨 雨 海 眼淚 下雨 ');
+  let mobAmbMax = 0, mobAmbCat = 0;
+  for (let i = 0; i < 8; i++) {
+    pk.advance(.3);
+    const pa = pk.imagery.state().ambient;
+    assert(pa.count >= 0 && pa.count <= 3, 'mobile ambient count in 0..3: ' + pa.count);
+    if (pa.count > mobAmbMax) { mobAmbMax = pa.count; mobAmbCat = pa.c; }
+  }
+  assert.equal(mobAmbCat, 1, 'mobile ambient.c === 1');
+  assert(mobAmbMax > 0, 'mobile ambient draws at least once outside box');
+  // Weeds biome suppresses ambient imagery weather.
+  dk.reset(5);
+  for (let i = 0; i < 4; i++) { dk.feed('asdf jkl; qwer uiop zxcv bnm '); dk.advance(.3); }
+  dk.advance(.4);
+  assert.equal(dk.state().ecology.biome, 'weeds');
+  assert.equal(dk.imagery.state().ambient.count, 0, 'weeds suppresses ambient imagery weather');
+
+  // Also verify room mode generates local imagery bursts & voice on both seats.
+  disk.delete(roomKey);
+  const seat = client(true, true, { width: 1280, height: 760 });
+  const peer = client(true, true, { width: 1280, height: 760 });
+  assert(await seat.k.join(0, '意象'));
+  assert(await peer.k.join(1, '同桌'));
+  await type(seat, '雨 ');
+  await advance([seat, peer], 1300);
+  assert(seat.k.imagery.state().bursts.some(b => b.c === 1), 'room mode spawns local imagery burst');
+  assert(seat.k.imagery.state().voiced >= 1, 'room mode voices imagery');
+  assert(peer.k.imagery.state().bursts.some(b => b.c === 1), 'peer sees local imagery burst too');
+  await peer.k.leave();
+  await seat.k.leave();
+
+  // 12. Math.random count in src/keyfall-bouquet.html is 12, and no new localStorage keys were added.
+  const srcHtml = fs.readFileSync(__dirname + '/../src/keyfall-bouquet.html', 'utf8');
+  const randLines = srcHtml.split('\n').filter(line => line.includes('Math.random')).length;
+  assert.equal(randLines, 12, 'grep -c Math.random count stays 12: ' + randLines);
+  const allowedNew = new Set(['keyfall.shape.v1', 'keyfall.memory', 'keyfall.name', roomKey]);
+  for (const key of disk.keys()) {
+    if (!beforeKeys.has(key)) assert(allowedNew.has(key), 'no new localStorage key: ' + key);
+  }
+
+  console.log('Passed imagery grammar: seven bursts and motions, lifespans, caps, per-category throttles, reduced motion, determinism, unchanged petal landings, ambient weather, room mode, and zero new storage or Math.random.');
+}
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
   assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
@@ -3391,6 +3662,7 @@ async function main() {
   await testUndertone();
   await testLife();
   await testFace();
+  await testImagery();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -3416,7 +3688,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace};
+  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {

@@ -275,7 +275,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.3 · 2026-12-11</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.4 · 2026-12-11</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -304,7 +304,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <h3>花束自己的生命：心語、羅盤與回信</h3>
       <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。<b>花靈</b>不再常駐，而是在換季、嚇一跳、睡著、全開或寫完一句時，由那個生態的天氣粒子在花束旁偶爾聚成一張歪斜的 ASCII 表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），停一兩秒再順著風散去；這些形狀是照讀數挑的固定符號，不代表它真的有感覺。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。「判讀」面板可以關掉心語、羅盤與表情。</p>
       <h3>冷暖、張力與意象字元</h3>
-      <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。</p>
+      <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。帶意象的詞落下時，會依意象冒出一小陣字元並發出對應的聲音。</p>
       <div id="legendFamilies"></div>
       <h3>情感類型與花種</h3>
       <p>冷暖與張力說的是感受有多強，情感類型說的是哪一種感受。花讀到的字屬於哪一類，就換成那一類的花：</p>
@@ -312,7 +312,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.3 · 2026-12-11</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.4 · 2026-12-11</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -340,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.3', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.4', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -5469,6 +5469,152 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     body.onended = () => { body.disconnect(); env.disconnect(); stereo?.disconnect(); };
     body.start(at); body.stop(at + .18);
   }
+  // ---- 意象音色 (v2.4) ----
+  // One voice per imagery family, in the same scale as the plucks, panned to the flower,
+  // peaking under feelSound and starting 0.18s after it. Loss goes dry and cuts off flat.
+  const IMAGERY_SOUND_DELAY = .18;
+  function imageryScaleFreq(index, cents = 0) {
+    const notes = moodNow() < -.22 ? darkNotes : scaleNotes;
+    const midi = 48 + 12 * Math.floor(index / 5) + notes[index % 5];
+    return 440 * 2 ** ((midi - 69) / 12 + cents / 1200);
+  }
+  function imageSound(c, pan = 0, windDir = 1) {
+    const target = c === 1 || c === 2 || c === 6 ? bus : dryBus;
+    if (!soundOn || !audio || !target || audio.state !== 'running') return;
+    imagery.played++;
+    const at = audio.currentTime + IMAGERY_SOUND_DELAY;
+    const out = audio.createGain(), stereo = audio.createStereoPanner?.();
+    out.gain.value = 1;
+    const p0 = clamp(pan, -1, 1);
+    if (stereo) {
+      stereo.pan.setValueAtTime(p0, at);
+      out.connect(stereo);
+      stereo.connect(target);
+    } else out.connect(target);
+    const cleanup = (nodes) => () => {
+      for (const n of nodes) try { n.disconnect(); } catch {}
+      out.disconnect();
+      stereo?.disconnect();
+    };
+    if (c === 1) {
+      // Water: one downward-gliding drop + a smaller, higher echo drop 0.12s later.
+      const f1 = imageryScaleFreq(12), f2 = imageryScaleFreq(14);
+      const o1 = audio.createOscillator(), g1 = audio.createGain();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(f1, at);
+      o1.frequency.exponentialRampToValueAtTime(f1 * .7, at + .04);
+      g1.gain.setValueAtTime(.0001, at);
+      g1.gain.exponentialRampToValueAtTime(.013, at + .006);
+      g1.gain.exponentialRampToValueAtTime(.0001, at + .256);
+      o1.connect(g1); g1.connect(out);
+      o1.start(at); o1.stop(at + .27);
+      const o2 = audio.createOscillator(), g2 = audio.createGain();
+      o2.type = 'sine';
+      o2.frequency.setValueAtTime(f2, at + .12);
+      o2.frequency.exponentialRampToValueAtTime(f2 * .72, at + .16);
+      g2.gain.setValueAtTime(.0001, at + .12);
+      g2.gain.exponentialRampToValueAtTime(.007, at + .125);
+      g2.gain.exponentialRampToValueAtTime(.0001, at + .34);
+      o2.connect(g2); g2.connect(out);
+      o2.onended = cleanup([o1, g1, o2, g2]);
+      o2.start(at + .12); o2.stop(at + .36);
+    } else if (c === 2) {
+      // Light & fire: metallic bell — two sines at 1 : 2.76, 5ms attack, 0.9s decay.
+      const f = imageryScaleFreq(13);
+      const o1 = audio.createOscillator(), g1 = audio.createGain();
+      const o2 = audio.createOscillator(), g2 = audio.createGain();
+      o1.type = 'sine'; o1.frequency.setValueAtTime(f, at);
+      o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2.76, at);
+      g1.gain.setValueAtTime(.0001, at);
+      g1.gain.exponentialRampToValueAtTime(.009, at + .005);
+      g1.gain.exponentialRampToValueAtTime(.0001, at + .905);
+      g2.gain.setValueAtTime(.0001, at);
+      g2.gain.exponentialRampToValueAtTime(.0045, at + .005);
+      g2.gain.exponentialRampToValueAtTime(.0001, at + .75);
+      o1.connect(g1); g1.connect(out);
+      o2.connect(g2); g2.connect(out);
+      o1.onended = cleanup([o1, g1, o2, g2]);
+      o1.start(at); o1.stop(at + .92);
+      o2.start(at); o2.stop(at + .77);
+    } else if (c === 3) {
+      // Flora & earth: dry wood knock — 40ms bandpass noise (900Hz, Q 3) + index 5 sine (0.12s).
+      const src = audio.createBufferSource(), band = audio.createBiquadFilter(), gn = audio.createGain();
+      src.buffer = noise; band.type = 'bandpass'; band.frequency.value = 900; band.Q.value = 3;
+      gn.gain.setValueAtTime(.0001, at);
+      gn.gain.exponentialRampToValueAtTime(.012, at + .004);
+      gn.gain.exponentialRampToValueAtTime(.0001, at + .044);
+      src.connect(band); band.connect(gn); gn.connect(out);
+      src.start(at); src.stop(at + .06);
+      const osc = audio.createOscillator(), go = audio.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(imageryScaleFreq(5), at);
+      go.gain.setValueAtTime(.0001, at);
+      go.gain.exponentialRampToValueAtTime(.011, at + .005);
+      go.gain.exponentialRampToValueAtTime(.0001, at + .125);
+      osc.connect(go); go.connect(out);
+      osc.onended = cleanup([src, band, gn, osc, go]);
+      osc.start(at); osc.stop(at + .14);
+    } else if (c === 4) {
+      // Wind & sky: dry breath — bandpass noise 500 -> 1400 Hz over 0.5s, pan shifts 0.3 with wind.
+      const src = audio.createBufferSource(), band = audio.createBiquadFilter(), g = audio.createGain();
+      src.buffer = noise; src.loop = true;
+      band.type = 'bandpass'; band.Q.value = 2.4;
+      band.frequency.setValueAtTime(500, at);
+      band.frequency.exponentialRampToValueAtTime(1400, at + .5);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.013, at + .22);
+      g.gain.exponentialRampToValueAtTime(.0001, at + .5);
+      if (stereo) stereo.pan.linearRampToValueAtTime(clamp(p0 + .3 * windDir, -1, 1), at + .5);
+      src.connect(band); band.connect(g); g.connect(out);
+      src.onended = cleanup([src, band, g]);
+      src.start(at); src.stop(at + .52);
+    } else if (c === 5) {
+      // Body & human: dry heartbeat — 62Hz then 78Hz, 0.14s apart, 0.12s each, second quieter.
+      const o1 = audio.createOscillator(), g1 = audio.createGain();
+      o1.type = 'sine'; o1.frequency.setValueAtTime(62, at);
+      g1.gain.setValueAtTime(.0001, at);
+      g1.gain.exponentialRampToValueAtTime(.014, at + .012);
+      g1.gain.exponentialRampToValueAtTime(.0001, at + .12);
+      o1.connect(g1); g1.connect(out);
+      o1.start(at); o1.stop(at + .14);
+      const o2 = audio.createOscillator(), g2 = audio.createGain();
+      o2.type = 'sine'; o2.frequency.setValueAtTime(78, at + .14);
+      g2.gain.setValueAtTime(.0001, at + .14);
+      g2.gain.exponentialRampToValueAtTime(.010, at + .152);
+      g2.gain.exponentialRampToValueAtTime(.0001, at + .26);
+      o2.connect(g2); g2.connect(out);
+      o2.onended = cleanup([o1, g1, o2, g2]);
+      o2.start(at + .14); o2.stop(at + .28);
+    } else if (c === 6) {
+      // Time & memory: clock — crisp triangle tick (index 14, 30ms) + long sine chime (index 9, 1.4s).
+      const tk = audio.createOscillator(), gt = audio.createGain();
+      tk.type = 'triangle'; tk.frequency.setValueAtTime(imageryScaleFreq(14), at);
+      gt.gain.setValueAtTime(.0001, at);
+      gt.gain.exponentialRampToValueAtTime(.009, at + .003);
+      gt.gain.exponentialRampToValueAtTime(.0001, at + .033);
+      tk.connect(gt); gt.connect(out);
+      tk.start(at); tk.stop(at + .05);
+      const ch = audio.createOscillator(), gc = audio.createGain();
+      ch.type = 'sine'; ch.frequency.setValueAtTime(imageryScaleFreq(9), at + .025);
+      gc.gain.setValueAtTime(.0001, at + .025);
+      gc.gain.exponentialRampToValueAtTime(.013, at + .04);
+      gc.gain.exponentialRampToValueAtTime(.0001, at + 1.44);
+      ch.connect(gc); gc.connect(out);
+      ch.onended = cleanup([tk, gt, ch, gc]);
+      ch.start(at + .025); ch.stop(at + 1.46);
+    } else if (c === 7) {
+      // Loss: dry triangle at index 7 (-25 cents), normal pluck attack, cut straight to 0 at 0.18s.
+      const osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(imageryScaleFreq(7, -25), at);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.013, at + .012);
+      g.gain.linearRampToValueAtTime(.010, at + .179);
+      g.gain.setValueAtTime(0, at + .18);
+      osc.connect(g); g.connect(out);
+      osc.onended = cleanup([osc, g]);
+      osc.start(at); osc.stop(at + .185);
+    }
+  }
   function shimmer(hue, wide = false) {
     const root = Math.floor((hue / 360) * 10);
     [0, 2, 4, 7].forEach((n, i) =>
@@ -5568,6 +5714,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     lastQuietPetal = null;
     recent = [];
     clearPointerPhrase();
+    imageryReset();
     rateBins.fill(0);
     simTime = 0;
     soloClock = Date.now();
@@ -6878,6 +7025,538 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
     }
     ctx.restore();
+  }
+  // ---- 意象語法 (v2.4) ----
+  // Each of the seven imagery families gets its own deterministic particle motion on word landing
+  // and a sparse ambient layer in drawEcology. Deterministic via faceHash only; never touches vary().
+  const IMAGERY_MAX_BURSTS = 4;
+  const IMAGERY_BURST_COOLDOWN = 600;
+  const IMAGERY_VOICE_COOLDOWN = 900;
+  const IMAGERY_MAX_ALPHA = .78;
+  const IMAGERY_MAX_MOTES_DESK = 48;
+  const IMAGERY_MAX_MOTES_MOBILE = 28;
+  const IMAGERY_WEATHER_DESK = 6;
+  const IMAGERY_WEATHER_MOBILE = 3;
+  const IMAGERY_WEATHER_ALPHA = .34;
+  const IMAGERY_WEATHER_MAX_ALPHA = .42;
+  const IMAGERY_EDGE_PAD = 16;
+  const IMAGERY_CANVAS_MARGIN = 24;
+  const IMAGERY_BOX_INSET = 12;
+  const IMAGERY_TETHER_LEAD = .15;
+  const IMAGERY_TETHER_DUR = .4;
+  const IMAGERY_TETHER_ALPHA = .22;
+  const IMAGERY_LIFE = [0, 2.4, 2.4, 2.4, 2.4, 2.4, 3.2, 2.0];
+  const IMAGERY_GLYPHS = familySamples.map(s => s ? s.split(' ') : []);
+  const imagery = {
+    bursts: [],
+    lastBurstAt: Array(8).fill(-1e9),
+    lastVoiceAt: Array(8).fill(-1e9),
+    ambient: { c: 0, count: 0 },
+    voiced: 0,
+    played: 0,
+    lastVoice: { c: 0, at: 0 }
+  };
+  let imageryYawDir = 1;
+  // Measure the rendered bouquet box in CSS px using the same method as placeApparition().
+  function imageryBouquetBox() {
+    let l, r, t, b;
+    if (right >= left && bottom >= topRow) {
+      l = left * cw / SS;
+      r = (right + 1) * cw / SS;
+      t = topRow * ch / SS;
+      b = (bottom + 1) * ch / SS;
+    } else {
+      let heads = 0, rise = 0, reach = .3;
+      for (const f of flowers) if (f.planted) { heads++; rise += f.tipY ?? f.wy; reach = Math.max(reach, Math.hypot(f.wx, f.wz)); }
+      const ringY = heads ? rise / heads : .3;
+      const center = project(0, ringY, 0, {x: 0, y: 0});
+      const perUnit = Math.abs(center.y - project(0, ringY + .5, 0, {x: 0, y: 0}).y) * 2 * cw;
+      const estW = perUnit * 2 * (reach + .45);
+      const bx = center.x * cw, by = center.y * cw;
+      l = bx - estW * .5;
+      r = bx + estW * .5;
+      t = by - perUnit * .7;
+      b = by + perUnit * 1.1;
+    }
+    return { l, r, t, b };
+  }
+  function imageryBoxDepth(x, y, box) {
+    if (!box || box.r <= box.l || box.b <= box.t) return -1;
+    return Math.min(x - box.l, box.r - x, y - box.t, box.b - y);
+  }
+  function placeImageryOrigin(fx, fy, box, c = 0) {
+    const m = IMAGERY_CANVAS_MARGIN, pad = IMAGERY_EDGE_PAD;
+    const ok = (x, y) => x >= m && x <= W - m && y >= m && y <= H - m;
+    const onLeft = fx < (box.l + box.r) * .5;
+    const sx = onLeft ? box.l - pad : box.r + pad;
+    const sy = clamp(fy, box.t, box.b);
+    if (ok(sx, sy)) return { x: sx, y: sy, side: onLeft ? -1 : 1 };
+    const topX = clamp(fx, m, Math.max(m, W - m));
+    // Above the bouquet, water and time fall: lift them by their fall so they land still outside it.
+    const topY = Math.max(m, box.t - pad - (c === 1 || c === 6 ? 76 : 0));
+    if (ok(topX, topY)) return { x: topX, y: topY, side: 0 };
+    const oppSide = onLeft ? 1 : -1;
+    const oppX = oppSide < 0 ? box.l - pad : box.r + pad;
+    const oppY = clamp(fy, Math.max(m, box.t), Math.min(H - m, box.b));
+    if (ok(oppX, oppY)) return { x: oppX, y: oppY, side: oppSide };
+    const botY = box.b + pad;
+    if (ok(topX, botY)) return { x: topX, y: botY, side: 2 };
+    return { x: clamp(sx, m, Math.max(m, W - m)), y: clamp(sy, m, Math.max(m, H - m)), side: onLeft ? -1 : 1 };
+  }
+  function imageryWeatherColor(hex) {
+    const [r0, g0, b0] = faceRGB(hex || '#d8cbe8');
+    const r = r0 / 255, g = g0 / 255, b = b0 / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d > 1e-6) {
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+      else if (max === g) h = ((b - r) / d + 2) * 60;
+      else h = ((r - g) / d + 4) * 60;
+    }
+    const l = (max + min) * .5;
+    const s = d > 1e-6 ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    const sat = Math.round(clamp(s * 100, 35, 72));
+    return 'hsl(' + Math.round(h) + ',' + sat + '%,80%)';
+  }
+  function imageryReset() {
+    imagery.bursts.length = 0;
+    imagery.lastBurstAt.fill(-1e9);
+    imagery.lastVoiceAt.fill(-1e9);
+    imagery.ambient.c = 0;
+    imagery.ambient.count = 0;
+    imagery.voiced = 0;
+    imagery.played = 0;
+    imagery.lastVoice = { c: 0, at: 0 };
+    imageryYawDir = 1;
+  }
+  function pruneImagery(now) {
+    if (!imagery.bursts.length) return;
+    let keep = 0;
+    for (let i = 0; i < imagery.bursts.length; i++) {
+      const b = imagery.bursts[i];
+      if (now - b.born < b.life * 1000) imagery.bursts[keep++] = b;
+    }
+    imagery.bursts.length = keep;
+  }
+  function spawnImagery(c, fx, fy, hue, born, now, isRoomEvent = false) {
+    if (!(c >= 1 && c <= 7)) return;
+    if ((!isRoomEvent || now - born <= 2200) && now - imagery.lastVoiceAt[c] >= IMAGERY_VOICE_COOLDOWN) {
+      imagery.lastVoiceAt[c] = now;
+      imagery.voiced++;
+      imagery.lastVoice = { c, at: now };
+      const pan = clamp((fx / Math.max(1, W)) * 2 - 1, -1, 1) * .8;
+      imageSound(c, pan, imageryYawDir);
+    }
+    if (MOTION < 1 || visualDry >= .92) return;
+    pruneImagery(now);
+    const lifeSec = IMAGERY_LIFE[c];
+    if (now - born >= lifeSec * 1000) return;
+    if (now - imagery.lastBurstAt[c] < IMAGERY_BURST_COOLDOWN) return;
+    imagery.lastBurstAt[c] = now;
+    const box = imageryBouquetBox();
+    const pos = placeImageryOrigin(fx, fy, box, c);
+    const x = pos.x, y = pos.y;
+    let windDir = imageryYawDir >= 0 ? 1 : -1;
+    if (pos.side === -1 && windDir > 0) windDir = -1;
+    else if (pos.side === 1 && windDir < 0) windDir = 1;
+    else if (pos.side === 0 || pos.side === 2) {
+      if (windDir < 0 && x < 100 && W - x > x) windDir = 1;
+      else if (windDir > 0 && W - x < 100 && x > W - x) windDir = -1;
+    }
+    const seedT = Math.round(born);
+    const mobile = W <= 620;
+    const count = mobile
+      ? 6 + Math.floor(faceHash(c, seedT, 1) * 3)
+      : 9 + Math.floor(faceHash(c, seedT, 1) * 4);
+    const maxTotal = mobile ? IMAGERY_MAX_MOTES_MOBILE : IMAGERY_MAX_MOTES_DESK;
+    while (imagery.bursts.length >= IMAGERY_MAX_BURSTS) imagery.bursts.shift();
+    while (imagery.bursts.reduce((s, b) => s + b.motes.length, 0) + count > maxTotal && imagery.bursts.length > 0) {
+      imagery.bursts.shift();
+    }
+    const glyphs = IMAGERY_GLYPHS[c];
+    const motes = [];
+    const ringStart = faceHash(c, seedT, 99) * TAU;
+    for (let i = 0; i < count; i++) {
+      const k = i * 11;
+      const isGlyph = (i & 1) === 0;
+      const glyph = glyphs[Math.floor(faceHash(c, seedT, k + 9) * glyphs.length)];
+      if (c === 1) {
+        const drop = 40 + faceHash(1, seedT, k + 4) * 30;
+        const g = 130 + faceHash(1, seedT, k + 5) * 60;
+        motes.push({
+          idx: i, isGlyph, glyph,
+          delay: IMAGERY_TETHER_LEAD + faceHash(1, seedT, k + 1) * .25,
+          ox: (faceHash(1, seedT, k + 2) - .5) * 28,
+          oy: (faceHash(1, seedT, k + 3) - .5) * 8,
+          drop, g, fallDur: Math.sqrt(2 * drop / g)
+        });
+      } else if (c === 2) {
+        motes.push({
+          idx: i, isGlyph, glyph,
+          delay: IMAGERY_TETHER_LEAD + faceHash(2, seedT, k + 1) * .25,
+          ox: (faceHash(2, seedT, k + 2) - .5) * 24,
+          oy: (faceHash(2, seedT, k + 3) - .5) * 8,
+          maxRise: 50 + faceHash(2, seedT, k + 4) * 22,
+          peakPlus: (i % 4) === 0
+        });
+      } else if (c === 3) {
+        motes.push({
+          idx: i, isGlyph, glyph,
+          delay: IMAGERY_TETHER_LEAD + faceHash(3, seedT, k + 1) * .25,
+          ox: (faceHash(3, seedT, k + 2) - .5) * 44,
+          oy: 10 + faceHash(3, seedT, k + 3) * 10,
+          maxLen: 8 + faceHash(3, seedT, k + 4) * 6,
+          growDur: .55 + faceHash(3, seedT, k + 5) * .25,
+          phase: faceHash(3, seedT, k + 6) * TAU
+        });
+      } else if (c === 4) {
+        motes.push({
+          idx: i, isGlyph, glyph: isGlyph && faceHash(4, seedT, k + 10) < .55 ? '~' : glyph,
+          delay: IMAGERY_TETHER_LEAD + faceHash(4, seedT, k + 1) * .25,
+          ox: (faceHash(4, seedT, k + 2) - .5) * 16,
+          oy: (faceHash(4, seedT, k + 3) - .5) * 32,
+          maxRun: 74 + faceHash(4, seedT, k + 4) * 22,
+          amp: 2.5 + faceHash(4, seedT, k + 5) * 2.5,
+          freq: 4.5 + faceHash(4, seedT, k + 6) * 2.5,
+          phase: faceHash(4, seedT, k + 7) * TAU
+        });
+      } else if (c === 5) {
+        const ang = ringStart + (i / count) * TAU + (faceHash(5, seedT, k + 2) - .5) * .22;
+        const r0 = 12 + faceHash(5, seedT, k + 3) * 8;
+        motes.push({
+          idx: i, isGlyph, glyph,
+          delay: IMAGERY_TETHER_LEAD + faceHash(5, seedT, k + 1) * .15,
+          ox: Math.cos(ang) * r0,
+          oy: Math.sin(ang) * r0,
+          ang, r0
+        });
+      } else if (c === 6) {
+        const delay = IMAGERY_TETHER_LEAD + i * .18;
+        const vy = 18 + faceHash(6, seedT, k + 4) * 8;
+        motes.push({
+          idx: i, isGlyph, glyph,
+          delay,
+          ox: (faceHash(6, seedT, k + 2) - .5) * 10,
+          oy: (faceHash(6, seedT, k + 3) - .5) * 4,
+          vy,
+          moteLife: Math.min(lifeSec - delay, 74 / vy)
+        });
+      } else {
+        const ang = ringStart + (i / count) * TAU + (faceHash(7, seedT, k + 2) - .5) * .55;
+        const r0 = 4 + faceHash(7, seedT, k + 4) * 6;
+        const delay = IMAGERY_TETHER_LEAD + faceHash(7, seedT, k + 1) * .20;
+        motes.push({
+          idx: i, isGlyph, glyph,
+          delay,
+          ox: Math.cos(ang) * r0,
+          oy: Math.sin(ang) * r0,
+          ang, r0,
+          speed: 10 + faceHash(7, seedT, k + 3) * 6,
+          cut: Math.max(delay + .30, .6 + ((i + faceHash(7, seedT, k + 5)) / count) * 1.0)
+        });
+      }
+    }
+    const h = Math.round((((Number.isFinite(hue) ? hue : 48) % 360) + 360) % 360);
+    const sat = Math.round(55 + faceHash(c, seedT, 97) * 15);
+    const light = Math.round(78 + faceHash(c, seedT, 98) * 8);
+    const beatHz = !inRoom() && life.awake
+      ? clamp(Math.max(.5, .85 + .55 * life.heart.a + life.cue.bpm / 60) * (1 - .3 * life.sleep), 1.0, 2.0)
+      : 1.2;
+    imagery.bursts.push({
+      c, x, y, fx, fy, side: pos.side, born, life: lifeSec,
+      color: 'hsl(' + h + ',' + sat + '%,' + light + '%)',
+      seedT, dir: windDir, beatHz, motes
+    });
+  }
+  function evalImageryMote(b, m, t, box = imageryBouquetBox()) {
+    const mt = t - m.delay;
+    if (mt < 0 || t >= b.life) {
+      return { x: b.x + m.ox, y: b.y + m.oy, alpha: 0, visible: false, kind: 'none' };
+    }
+    const fadeIn = clamp01(mt / .15);
+    const fadeOut = clamp01((b.life - t) / .5);
+    let out;
+    if (b.c === 1) {
+      if (mt < m.fallDur) {
+        const x = b.x + m.ox + Math.sin(mt * 5 + m.idx) * .6;
+        const y = b.y + m.oy + .5 * m.g * mt * mt;
+        const alpha = IMAGERY_MAX_ALPHA * fadeIn * fadeOut;
+        out = { x, y, alpha, visible: alpha > .005, kind: 'drop' };
+      } else {
+        const rp = (mt - m.fallDur) / .95;
+        const x = b.x + m.ox, y = b.y + m.oy + m.drop;
+        if (rp >= 1) out = { x, y, alpha: 0, visible: false, kind: 'ripple', rx: 14, ry: 4.9 };
+        else {
+          const rx = 3 + 11 * rp, ry = rx * .35;
+          const alpha = IMAGERY_MAX_ALPHA * (1 - rp) * fadeOut;
+          out = { x, y, alpha, visible: alpha > .005, kind: 'ripple', rx, ry };
+        }
+      }
+    } else if (b.c === 2) {
+      const rise = Math.min(m.maxRise, 10 * mt + 26 * mt * mt);
+      const step = Math.floor(t / .09);
+      const jx = (faceHash(2, b.seedT + step, m.idx * 13 + 7) - .5) * 6;
+      const fh = faceHash(2, b.seedT + step * 7, m.idx * 17 + 3);
+      const flick = fh < .32 ? .14 : .65 + .35 * fh;
+      const x = b.x + m.ox + jx, y = b.y + m.oy - rise;
+      const alpha = IMAGERY_MAX_ALPHA * fadeIn * fadeOut * flick;
+      const peakPlus = m.peakPlus && rise >= m.maxRise * .85 && fh >= .32 && b.life - t > .15;
+      out = { x, y, alpha, visible: alpha > .005, kind: peakPlus ? 'plus' : 'spark' };
+    } else if (b.c === 3) {
+      const grow = smooth(clamp01(mt / m.growDur));
+      const len = m.maxLen * grow;
+      const sway = Math.sin(mt * 3.4 + m.phase) * 2.6 * grow;
+      const bx = b.x + m.ox, by = b.y + m.oy;
+      const x = bx + sway, y = by - len;
+      const alpha = IMAGERY_MAX_ALPHA * fadeIn * fadeOut;
+      out = { x, y, bx, by, grow, alpha, visible: alpha > .005, kind: 'sprout' };
+    } else if (b.c === 4) {
+      const u = clamp01(mt / Math.max(.5, b.life - m.delay));
+      const run = m.maxRun * (1 - (1 - u) ** 1.5);
+      const x = b.x + m.ox + run * b.dir;
+      const y = b.y + m.oy + (Math.sin(mt * m.freq + m.phase) - Math.sin(m.phase)) * m.amp;
+      const alpha = IMAGERY_MAX_ALPHA * fadeIn * fadeOut;
+      out = { x, y, alpha, visible: alpha > .005, kind: 'wind' };
+    } else if (b.c === 5) {
+      const bt = Math.max(0, t - IMAGERY_TETHER_LEAD);
+      const twoBeats = Math.min(1.65, 2 / b.beatHz);
+      let r;
+      if (bt <= twoBeats) {
+        const bp = (bt * b.beatHz) % 1;
+        const beat = .30 * Math.exp(-(((bp - .16) / .08) ** 2))
+          + .16 * Math.exp(-(((bp - .38) / .09) ** 2))
+          - .24 * Math.sin(Math.PI * clamp01((bp - .45) / .55));
+        r = m.r0 * (1 + clamp(beat, -.30, .30));
+      } else {
+        const rel = smooth(clamp01((bt - twoBeats) / Math.max(.1, b.life - IMAGERY_TETHER_LEAD - twoBeats)));
+        r = m.r0 * (.85 + 1.35 * rel);
+      }
+      const x = b.x + Math.cos(m.ang) * r, y = b.y + Math.sin(m.ang) * r;
+      const alpha = IMAGERY_MAX_ALPHA * fadeIn * fadeOut;
+      out = { x, y, alpha, visible: alpha > .005, kind: 'heart' };
+    } else if (b.c === 6) {
+      if (mt >= m.moteLife) {
+        out = { x: b.x + m.ox, y: b.y + m.oy + m.vy * m.moteLife, alpha: 0, visible: false, kind: 'sand' };
+      } else {
+        const x = b.x + m.ox, y = b.y + m.oy + m.vy * mt;
+        const alpha = IMAGERY_MAX_ALPHA * fadeIn * clamp01((m.moteLife - mt) / .5) * fadeOut;
+        out = { x, y, alpha, visible: alpha > .005, kind: 'sand' };
+      }
+    } else {
+      const dist = m.r0 + m.speed * mt;
+      const x = b.x + Math.cos(m.ang) * dist, y = b.y + Math.sin(m.ang) * dist;
+      if (t >= m.cut) out = { x, y, alpha: 0, visible: false, kind: 'loss' };
+      else {
+        const alpha = IMAGERY_MAX_ALPHA * fadeIn;
+        out = { x, y, alpha, visible: alpha > .005, kind: 'loss' };
+      }
+    }
+    if (out.visible && box) {
+      let depth = imageryBoxDepth(out.x, out.y, box);
+      if (out.kind === 'sprout') depth = Math.max(depth, imageryBoxDepth(out.bx, out.by, box));
+      if (depth >= IMAGERY_BOX_INSET) {
+        out.alpha = 0;
+        out.visible = false;
+      } else if (depth > 0) {
+        out.alpha *= clamp01((IMAGERY_BOX_INSET - depth) / IMAGERY_BOX_INSET);
+        out.visible = out.alpha > .005;
+      }
+    }
+    return out;
+  }
+  function drawImagery() {
+    const now = petalClock();
+    pruneImagery(now);
+    if (!imagery.bursts.length || MOTION < 1 || visualDry >= .92) return;
+    const box = imageryBouquetBox();
+    const baseSize = Math.max(12, cw * 1.8);
+    const baseFont = '600 ' + baseSize.toFixed(1) + 'px ' + FONT;
+    const plusFont = '700 ' + Math.max(15, cw * 2.3).toFixed(1) + 'px ' + FONT;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let bi = 0; bi < imagery.bursts.length; bi++) {
+      const b = imagery.bursts[bi];
+      const age = Math.max(0, (now - b.born) / 1000);
+      ctx.fillStyle = ctx.strokeStyle = b.color;
+      if (age < IMAGERY_TETHER_DUR) {
+        const prog = clamp01(age / IMAGERY_TETHER_LEAD);
+        const fade = clamp01(age / .05) * (1 - clamp01((age - IMAGERY_TETHER_LEAD) / (IMAGERY_TETHER_DUR - IMAGERY_TETHER_LEAD)));
+        const ta = IMAGERY_TETHER_ALPHA * fade;
+        if (ta > .003 && prog > 0) {
+          ctx.globalAlpha = ta;
+          ctx.lineWidth = 1;
+          ctx.setLineDash?.([2, 4]);
+          ctx.beginPath();
+          ctx.moveTo(b.fx, b.fy);
+          ctx.lineTo(b.fx + (b.x - b.fx) * prog, b.fy + (b.y - b.fy) * prog);
+          ctx.stroke();
+          ctx.setLineDash?.([]);
+        }
+      }
+      ctx.lineWidth = 1.3;
+      ctx.font = baseFont;
+      for (let i = 0; i < b.motes.length; i++) {
+        const m = b.motes[i];
+        const e = evalImageryMote(b, m, age, box);
+        if (!e.visible) continue;
+        ctx.globalAlpha = Math.min(IMAGERY_MAX_ALPHA, e.alpha);
+        if (e.kind === 'ripple') {
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, TAU);
+          ctx.stroke();
+        } else if (e.kind === 'plus') {
+          ctx.font = plusFont;
+          ctx.fillText('+', e.x, e.y);
+          ctx.font = baseFont;
+        } else if (e.kind === 'sprout') {
+          ctx.beginPath();
+          ctx.moveTo(e.bx, e.by);
+          ctx.lineTo(e.x, e.y);
+          ctx.stroke();
+          if (e.grow > .35) {
+            if (m.isGlyph) ctx.fillText(m.glyph, e.x, e.y - 4);
+            else ctx.fillRect(e.x - 1.5, e.y - 1.5, 3, 3);
+          }
+        } else if (e.kind === 'wind') {
+          if (m.isGlyph) ctx.fillText(m.glyph, e.x, e.y);
+          else ctx.fillRect(e.x - 6, e.y - 1.5, 12, 3);
+        } else if (e.kind === 'drop') {
+          if (m.isGlyph) ctx.fillText(m.glyph, e.x, e.y);
+          else ctx.fillRect(e.x - 1.5, e.y - 3, 3, 6);
+        } else if (m.isGlyph) {
+          ctx.fillText(m.glyph, e.x, e.y);
+        } else {
+          ctx.fillRect(e.x - 1.5, e.y - 1.5, 3, 3);
+        }
+      }
+    }
+    ctx.restore();
+  }
+  function drawImageryWeather(eco, spec, level, time, spanX, spanY) {
+    if (eco.biome === 'weeds' || !(eco.cat >= 1 && eco.cat <= 7) || level < .22) return;
+    const c = eco.cat;
+    const cap = W <= 620 ? IMAGERY_WEATHER_MOBILE : IMAGERY_WEATHER_DESK;
+    const n = Math.min(cap, Math.round(level * cap));
+    if (n <= 0) return;
+    const box = imageryBouquetBox();
+    const glyphs = IMAGERY_GLYPHS[c];
+    const baseA = IMAGERY_WEATHER_ALPHA * level;
+    ctx.save();
+    ctx.fillStyle = imageryWeatherColor(spec.color);
+    ctx.font = '600 ' + Math.max(12, cw * 1.6).toFixed(1) + 'px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const beat = !inRoom() && life.awake
+      ? life.heart.pulse
+      : Math.exp(-((((time * 1.2) % 1 - .1) / .055) ** 2)) + .55 * Math.exp(-((((time * 1.2) % 1 - .3) / .07) ** 2));
+    let drawn = 0;
+    for (let i = 0; i < n; i++) {
+      const seed = moteSeeds[30 + i];
+      const ch = glyphs[i % glyphs.length];
+      let x = 0, y = 0, alpha = 0;
+      if (c === 1) {
+        const phase = (time * (.18 + seed.rate * 4.5) + seed.y) % 1;
+        x = W * .5 + spanX * (seed.x - .5);
+        y = H * .20 + spanY * (phase * phase);
+        alpha = baseA * Math.sin(Math.PI * phase);
+      } else if (c === 2) {
+        const phase = (time * (seed.rate * 1.9 + .06) + seed.y) % 1;
+        const step = Math.floor(time / .09);
+        const flick = faceHash(2, step, 30 + i) < .32 ? .18 : 1;
+        x = W * .5 + spanX * (seed.x - .5) + (faceHash(2, step, 60 + i) - .5) * 4;
+        y = H * .22 + spanY * (1 - phase * phase);
+        alpha = baseA * Math.sin(Math.PI * phase) * flick;
+      } else if (c === 3) {
+        const phase = (time * (seed.rate * 1.5 + .05) + seed.y) % 1;
+        const grow = smooth(clamp01(phase / .45));
+        x = W * .5 + spanX * (seed.x - .5) + Math.sin(time * 2.8 + i * 2.1) * 2.5 * grow;
+        y = H * (.54 + .22 * seed.y) - 10 * grow;
+        alpha = baseA * Math.sin(Math.PI * phase);
+      } else if (c === 4) {
+        const phase = (time * (seed.rate * 2.6 + .08) + seed.x) % 1;
+        x = W * .5 + spanX * ((imageryYawDir > 0 ? phase : 1 - phase) - .5);
+        y = H * (.26 + .48 * seed.y) + 6 * Math.sin(TAU * phase * 2 + i);
+        alpha = baseA * Math.sin(Math.PI * phase);
+      } else if (c === 5) {
+        x = W * .5 + spanX * (seed.x - .5);
+        y = H * (.24 + .50 * seed.y);
+        alpha = baseA * (.28 + .72 * Math.min(1, beat));
+      } else if (c === 6) {
+        const phase = (time * (.045 + seed.rate * .7) + seed.y) % 1;
+        x = W * .5 + spanX * (seed.x - .5);
+        y = H * .20 + spanY * phase;
+        alpha = baseA * Math.sin(Math.PI * phase);
+      } else {
+        const raw = time * .28 + seed.y * 5;
+        const cycle = Math.floor(raw), phase = raw % 1;
+        const cut = .42 + faceHash(7, cycle, 30 + i) * .35;
+        if (phase >= cut) continue;
+        const rx = faceHash(7, cycle, 90 + i) - .5;
+        const ry = faceHash(7, cycle, 120 + i);
+        const ang = faceHash(7, cycle, 150 + i) * TAU;
+        x = W * .5 + spanX * rx + Math.cos(ang) * 24 * phase;
+        y = H * (.24 + .48 * ry) + Math.sin(ang) * 24 * phase;
+        alpha = baseA * clamp01(phase / .12);
+      }
+      if (alpha <= .005) continue;
+      if (x > box.l && x < box.r && y > box.t && y < box.b) {
+        if (c === 4) continue;
+        const midX = (box.l + box.r) * .5;
+        const pushL = box.l - 12 - (midX - x) * .35;
+        const pushR = box.r + 12 + (x - midX) * .35;
+        if (x < midX) {
+          if (pushL >= 10) x = pushL;
+          else if (box.l >= 14) x = box.l - 8;
+          else continue;
+        } else {
+          if (pushR <= W - 10) x = pushR;
+          else if (box.r <= W - 14) x = box.r + 8;
+          else continue;
+        }
+      }
+      ctx.globalAlpha = Math.min(IMAGERY_WEATHER_MAX_ALPHA, alpha);
+      ctx.fillText(ch, x, y);
+      drawn++;
+    }
+    ctx.restore();
+    imagery.ambient.c = c;
+    imagery.ambient.count = drawn;
+  }
+  function imageryState() {
+    const now = petalClock();
+    pruneImagery(now);
+    const box = imageryBouquetBox();
+    return {
+      bursts: imagery.bursts.map(b => {
+        const age = Math.max(0, (now - b.born) / 1000);
+        let vis = 0;
+        for (let i = 0; i < b.motes.length; i++) {
+          if (evalImageryMote(b, b.motes[i], age, box).visible) vis++;
+        }
+        return { c: b.c, name: familyNames[b.c], age: +age.toFixed(4), x: +b.x.toFixed(2), y: +b.y.toFixed(2), motes: vis };
+      }),
+      ambient: { c: imagery.ambient.c, count: imagery.ambient.count },
+      voiced: imagery.voiced,
+      played: imagery.played,
+      lastVoice: { c: imagery.lastVoice.c, at: imagery.lastVoice.at }
+    };
+  }
+  function imageryMotes() {
+    const now = petalClock();
+    pruneImagery(now);
+    const box = imageryBouquetBox();
+    const out = [];
+    for (let bi = 0; bi < imagery.bursts.length; bi++) {
+      const b = imagery.bursts[bi];
+      const age = Math.max(0, (now - b.born) / 1000);
+      for (let i = 0; i < b.motes.length; i++) {
+        const e = evalImageryMote(b, b.motes[i], age, box);
+        out.push({ c: b.c, x: +e.x.toFixed(2), y: +e.y.toFixed(2), alpha: +e.alpha.toFixed(4), visible: e.visible });
+      }
+    }
+    return out;
   }
   const llmLive = () => llm.on && mode === 'solo';
   const llmCan = () => !!(llm.oracle || llm.key);
@@ -8500,7 +9179,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function drawScene(dt, paint) {
     const speed = MOTION * (0.235 + 0.125 * vigor) * (1 - .6 * stillness) * (1 - .625 * visualDry);
+    const prevYaw = yaw;
     yaw = inRoom() ? ((logic.water.turn + turnSince(logic.water, roomClock)) * MOTION) % TAU : (yaw + dt * speed) % TAU;
+    const dyaw = yaw - prevYaw;
+    if (Math.abs(dyaw) > 1e-6) {
+      const wrapped = dyaw > Math.PI ? dyaw - TAU : dyaw < -Math.PI ? dyaw + TAU : dyaw;
+      if (Math.abs(wrapped) > 1e-6) imageryYawDir = wrapped > 0 ? 1 : -1;
+    }
     ca = Math.cos(yaw);
     sa = Math.sin(yaw);
     // A recital reserves a band under the top bar for its subtitles; the bouquet sits lower and a little smaller.
@@ -8785,6 +9470,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         point.x *= cw; point.y *= cw;
       }
     }
+    const ix = point.x, iy = point.y;
     if (wave && MOTION === 1) {
       if (wordWaves.length === 3) wordWaves.shift();
       wordWaves.push({x:point.x/cw, y:point.y/ch, born:simTime});
@@ -8841,6 +9527,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       petals.push({release,rank,span:span+1.9*vary(), phase:vary()*TAU,
         rate:(1.42+.90*vary())*(1-.18*feeling), size:(rank ? rank>2 ? .56 : .72 : .98)+.16*vary(),
         landX:radius*Math.cos(angle), landZ:radius*Math.sin(angle), basis:[cs,0,-sn,0,1,0,sn,0,cs]});
+    }
+    if (!idle && reading && reading.c >= 1 && reading.c <= 7) {
+      spawnImagery(reading.c, ix, iy, hue, born, now, !!event);
     }
   }
   function quietTablePetal() {
@@ -9953,6 +10642,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     drawGlow();
     drawWeather();
     drawApparition();
+    drawImagery();
     const clipped = !focusChip.hidden || ime.classList.contains('on');
     const obstacles = [];
     if (clipped) {
@@ -11656,6 +12346,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const linkStart={}, linkEnd={};
   let auraHue=-1,auraColor='',feelHold=0;
   function drawEcology() {
+    imagery.ambient.c = 0;
+    imagery.ambient.count = 0;
     if (MOTION < 1 || visualDry >= .92) return;
     const eco = ecologySummary(), spec = BIOMES[eco.biome];
     if (!spec || spec.weather === 'none') return;
@@ -11760,6 +12452,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         ctx.stroke();
       }
     }
+    drawImageryWeather(eco, spec, level, time, spanX, spanY);
     ctx.globalAlpha = 1;
   }
   function drawResonance() {
@@ -11797,6 +12490,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       for (const f of flowers) f.words=[];
       closeCard(); closePalette(); sceneViews.fill(null);
       wordWaves.length = petals.length = beads.length = 0;
+      imageryReset();
 
       toast('重新播種');
       return;
@@ -11879,6 +12573,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     beads.length = 0;
     lastQuietPetal=null;
     petals = petals.filter(p=>p.release?.event && cursor && compare(p.release.event,cursor)<=0);
+    imagery.bursts.length = 0;
+    imagery.lastBurstAt.fill(-1e9);
+    imagery.lastVoiceAt.fill(-1e9);
   }
   function readRoom(r) {
     const record = r.state;
@@ -11901,6 +12598,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           petals.length = wordWaves.length = 0;
           clearPointerPhrase();
           clearHeavy();
+          imageryReset();
         }
         base = snap;
         for (const [k, e] of history)
@@ -12078,6 +12776,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         blankLog();
         showModel(logic, false);
         fallers.length = beads.length = petals.length = 0;
+        imageryReset();
       }
       if (!cursor && nextEpoch && (!epoch || epoch !== nextEpoch)) {
         // New generations carry their creation time even after the founder leaves.
@@ -12466,6 +13165,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       return {heard, words, noise: milli(noise)};
     },
     card: openCard,
+    imagery: {
+      state: imageryState,
+      motes: imageryMotes,
+      box: imageryBouquetBox
+    },
     life: {
       set: (name, on) => { if (name === 'voice' || name === 'compass' || name === 'face') setLife(name, on); },
       faces: () => ({states: FACE_STATES, biomes: FACE_BIOMES, react: FACE_REACT}),
