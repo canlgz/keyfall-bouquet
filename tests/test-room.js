@@ -1752,113 +1752,153 @@ async function testLife() {
   assert.equal(seat.k.life.state().glow, 1);
   console.log('Passed the bouquet\'s own life: its greeting, the path of sentences, the sudden turn, the word that returns, the paragraph, dozing and waking, the letter from either reader, and the little it remembers.');
 }
-// 花靈: the face that circles the bouquet, wearing its season and answering each sentence.
+// 花靈 (v2.3): weather motes gather into a tilted ASCII face on a few moments, hold, then scatter along the wind.
 async function testFace() {
   for (const key of ['keyfall.memory', 'keyfall.voice', 'keyfall.compass', 'keyfall.face', 'keyfall.judge']) disk.delete(key);
-  const {k} = client(false, false, {benchmark: true});
+  const {k, element} = client(false, false, {benchmark: true});
   const F = () => k.life.state().face, sets = k.life.faces();
   const inSet = (list, text) => list.some(entry => entry[0] === text);
   k.reset(5);
-  // 1. on by default, but nothing until the first key
+  // 1. on by default; before the first key, nothing has gathered
   assert.equal(F().on, true);
   k.advance(.3);
-  assert.equal(F().shown, false, 'no face before the bouquet is woken');
-  k.feed('a');
-  k.advance(.3);
-  assert.equal(F().shown, true, 'the first key wakes the face');
-  assert.equal(F().key, 'biome:breeze');
-  assert(inSet(sets.biomes.breeze, F().text), 'a face of the breeze: ' + F().text);
-  assert.match(F().label, /^花靈：/);
-  // 2. it answers a sentence for a moment, then goes back to the season
+  assert.equal(F().count, 0, 'no face before the first key');
+  assert.equal(F().shown, false, 'not shown before the first key');
+  // 2. a warm sentence gathers a react: face, passes gather -> hold -> scatter, ends within ~3.5s, and leaves no permanent face
+  k.feed('i am so happy and i love this joy. ');
+  k.advance(.1);
+  let f0 = F();
+  assert.equal(f0.shown, true, 'a warm sentence gathers a face');
+  assert.equal(f0.phase, 'gather', 'starts in gather: ' + f0.phase);
+  assert.match(f0.key, /^react:/, 'answers with a react: face: ' + f0.key);
+  const felt = f0.key.slice(6), fi = ['', '喜', '愛', '靜', '望', '念', '哀', '怒', '懼', '失', '驚'].indexOf(felt);
+  assert(fi > 0 && inSet(sets.react[fi], f0.text), 'face in matching FACE_REACT set: ' + f0.key + ' ' + f0.text);
+  assert(f0.motes >= 100 && f0.motes <= 130, 'phone motes in 100-130: ' + f0.motes);
+  assert.match(element('faceLabel').textContent, /^花靈：/);
+  // desktop viewport samples 170-210 motes
+  const desk = client(false, false, {benchmark: true, width: 1280, height: 760});
+  desk.k.reset(5);
+  desk.k.advance(.2);
+  desk.k.feed('i am so happy and i love this joy. ');
+  desk.k.advance(.1);
+  const df = desk.k.life.state().face;
+  assert(df.motes >= 170 && df.motes <= 210, 'desktop motes in 170-210: ' + df.motes);
+  const phases = [f0.phase];
+  let finishedAt = -1;
+  for (let i = 1; i <= 40; i++) {
+    k.advance(.1);
+    const cur = F();
+    if (cur.phase && phases.at(-1) !== cur.phase) phases.push(cur.phase);
+    if (!cur.shown && cur.phase === '' && finishedAt < 0) finishedAt = i * .1;
+  }
+  assert.deepEqual(phases, ['gather', 'hold', 'scatter'], 'passes gather -> hold -> scatter: ' + phases.join(' -> '));
+  assert(finishedAt > 0 && finishedAt <= 3.6, 'ends within ~3.5s: ' + finishedAt);
+  assert.equal(F().shown, false, 'not shown after scattering');
+  assert.equal(F().phase, '', 'phase cleared after scattering');
+  k.advance(2);
+  assert.equal(F().shown, false, 'no permanent face remains');
+  // 3. cooldown: another emotional sentence within 3s of a face starting does not trigger a new one
+  k.reset(5);
+  k.feed('i am so happy and i love this joy. ');
+  k.advance(.2);
+  const c1 = F().count;
+  assert.equal(c1, 1);
+  k.advance(2.0);
   k.feed('i am so happy and i love this joy. ');
   k.advance(.3);
-  assert.match(F().key, /^react:/, 'a sentence is answered: ' + F().key);
-  const felt = F().key.slice(6), f = ['', '喜', '愛', '靜', '望', '念', '哀', '怒', '懼', '失', '驚'].indexOf(felt);
-  assert(f > 0 && inSet(sets.react[f], F().text), 'with a face of that feeling: ' + F().key + ' ' + F().text);
-  k.advance(3);
-  assert.match(F().key, /^biome:/, 'and then wears the season again: ' + F().key);
-  const season = F().key.slice(6);
-  assert(inSet(sets.biomes[season], F().text), 'a face of ' + season + ': ' + F().text);
-  assert.equal(season, k.life.state().biome === 'seed' ? 'breeze' : k.life.state().biome, 'the season it wears is the garden\'s');
-  // 3. a cold, heavy run brings a cold face
-  k.advance(8);
-  for (const line of ['i cry in grief. ', 'i am sad and alone. ', 'the tears fall like rain. ', 'i miss you and i cry. ']) { k.feed(line); k.advance(3.2); }
-  const cold = F();
-  assert(/^biome:(rain|autumn|frost|dusk|thorn|storm)$/.test(cold.key), 'a cold season: ' + cold.key);
-  assert(inSet(sets.biomes[cold.key.slice(6)], cold.text), cold.text);
-  assert(!/^:D|XD|\^_\^/.test(cold.text), 'not a laughing face: ' + cold.text);
-  // 4. moving: it follows the turning bouquet
-  const a = F();
-  k.advance(2);
-  const b = F();
-  assert(Math.hypot(a.x - b.x, a.y - b.y) > .5, 'the face drifts as the bouquet turns: ' + JSON.stringify([a.x, a.y, b.x, b.y]));
-  assert(Math.abs(a.depth - b.depth) > 1e-3, 'and goes round it');
-  // 5. left alone it dozes, and so does its face; a key wakes it
-  for (let i = 0; i < 8; i++) k.advance(8);
-  assert.equal(k.life.state().asleep, true);
+  assert.equal(F().count, c1, 'cooldown blocks a second sentence face within 9s');
+  // 4. season change gathers a biome: face regardless of cooldown
+  k.feed('calm quiet water peace still gentle tea. ');
+  k.advance(.2);
+  let seasonFace = F();
+  for (let i = 0; i < 25 && !seasonFace.key.startsWith('biome:'); i++) { k.advance(.1); seasonFace = F(); }
+  assert.match(seasonFace.key, /^biome:/, 'season change gathers a biome: face even during cooldown: ' + seasonFace.key);
+  assert(seasonFace.count > c1, 'count increased on season change');
+  const season = seasonFace.key.slice(6);
+  assert(inSet(sets.biomes[season], seasonFace.text), 'face in biome set ' + season + ': ' + seasonFace.text);
+  // 5. left alone until asleep: key === 'asleep' and hold lasts at least 2.5s
+  k.advance(4);
+  let asleepHold = 0, asleepSeen = false;
+  for (let i = 0; i < 700; i++) {
+    k.advance(.1);
+    const cur = F();
+    if (cur.key === 'asleep' && cur.shown) {
+      asleepSeen = true;
+      if (cur.phase === 'hold') asleepHold += .1;
+    }
+    if (asleepSeen && cur.phase === 'scatter') break;
+  }
+  assert.equal(k.life.state().asleep, true, 'bouquet fell asleep');
+  assert(asleepSeen, 'asleep triggered a face');
   assert.equal(F().key, 'asleep');
-  assert(inSet(sets.states.asleep, F().text));
-  k.feed('x');
-  k.advance(.3);
-  assert.notEqual(F().key, 'asleep', 'awake again');
-  // 6. while the model reads, it listens
+  assert(inSet(sets.states.asleep, F().text), 'asleep face in FACE_STATES.asleep: ' + F().text);
+  assert(asleepHold >= 2.5, 'asleep hold lasts at least 2.5s: ' + asleepHold.toFixed(2));
+  // 6. waiting for the model (hold) does not trigger a new face
   k.judge.oracle(() => new Promise(() => {}));
   k.judge.mode('llm');
   k.reset(5);
   k.feed('a');
   k.advance(.2);
+  const beforeHold = F().count;
   k.feed('比心還醜惡的，是你的花心。');
-  k.advance(.6);
-  assert.equal(F().key, 'hold', 'it listens while the model reads: ' + F().key);
+  k.advance(1.0);
+  assert(k.life.state().hold > .5, 'bouquet is waiting for model');
+  assert.equal(F().count, beforeHold, 'hold does not trigger a face');
+  assert.equal(F().shown, false, 'no face shown while waiting for model');
   k.judge.mode('lexicon');
   k.judge.oracle(null);
-  // 7. mashing: a face that does not understand
+  // 7. mashing into weeds uses chaff material
   k.reset(5);
   k.feed('a');
   k.advance(.2);
   for (let i = 0; i < 3; i++) { k.feed('asdf jkl; qwer uiop zxcv bnm '); k.advance(.4); }
-  k.advance(1.5);
+  k.advance(.5);
   assert.equal(k.life.state().biome, 'weeds');
+  assert.equal(F().material, 'chaff', 'weeds face uses chaff material: ' + F().material);
   assert.equal(F().key, 'biome:weeds');
   assert(inSet(sets.biomes.weeds, F().text), F().text);
-  // 8. the same writing gives the same face in the same place
-  const run = () => {
-    const c = client(false, false, {benchmark: true});
+  // 8. deterministic: same writing twice yields identical text, key, x, y, count (and fallback fake canvas does not throw)
+  const run = (bench) => {
+    const c = client(false, false, bench ? {benchmark: true} : {});
     c.k.reset(9);
-    c.k.feed('a'); c.k.advance(.5);
-    c.k.feed('i am so happy. '); c.k.advance(1.7);
-    c.k.feed('then i cry in grief. '); c.k.advance(4.1);
+    c.k.feed('i am so happy and i love this joy. ');
+    c.k.advance(1.2);
     const face = c.k.life.state().face;
-    return [face.text, face.key, face.x, face.y, face.depth];
+    return [face.text, face.key, face.x, face.y, face.count];
   };
-  assert.deepEqual(run(), run(), 'the face is drawn from the writing alone');
-  // 9. switched off, and the switch is kept
+  assert.deepEqual(run(true), run(true), 'the same writing gives the same face every time');
+  const fallback = run(false);
+  assert.equal(fallback[4], 1, 'fallback without canvas ink still triggers without throwing');
+  // 9. switch off: no trigger, shown === false, keyfall.face === '0', persists across reload
+  k.reset(5);
   k.life.set('face', false);
-  k.advance(.2);
+  k.feed('i am so happy and i love this joy. ');
+  k.advance(.5);
   assert.equal(F().on, false);
   assert.equal(F().shown, false);
+  assert.equal(F().count, 0, 'no trigger while switched off');
   assert.equal(disk.get('keyfall.face'), '0');
   const again = client(false, false, {benchmark: true});
-  assert.equal(again.k.life.state().face.on, false, 'still off after a reload');
+  assert.equal(again.k.life.state().face.on, false, 'still off after reload');
   k.life.set('face', true);
   assert.equal(disk.get('keyfall.face'), '1');
   for (const key of ['keyfall.face', 'keyfall.memory']) assert(!/happy|grief|asdf/.test(String(disk.get(key))), 'no written text in ' + key);
-  // 10. reduced motion: it only goes round with the bouquet, without wandering
+  // 10. reduced motion: shown === false, but #faceLabel still updates
   const still = client(false, false, {benchmark: true, reduced: true});
   still.k.reset(5);
-  still.k.feed('a');
-  still.k.feed('i am so happy. ');
-  still.k.advance(1);
-  assert.equal(still.k.life.state().face.shown, true);
-  assert.equal(still.k.life.state().face.wob, 0, 'no wandering when motion is reduced');
-  // 11. a room has no face
+  still.k.feed('i am so happy and i love this joy. ');
+  still.k.advance(.5);
+  assert.equal(still.k.life.state().face.shown, false, 'reduced motion does not draw any apparition');
+  assert.match(still.element('faceLabel').textContent, /^花靈：/, '#faceLabel still updates in reduced motion');
+  // 11. room mode: count === 0
   disk.delete('keyfall.face');
   const seat = client();
   await seat.k.join(0, '阿明');
-  seat.k.feed('happy sad happy sad ');
-  seat.k.advance(1);
-  assert.equal(seat.k.life.state().face.shown, false, 'the face belongs to the bouquet you tend alone');
-  console.log('Passed the face: woken by the first key, answering a sentence, wearing the season, going round the bouquet, dozing, listening, lost in the weeds, the same every time, its switch, reduced motion and no face in a room.');
+  seat.k.feed('i am so happy and i love this joy. ');
+  seat.k.advance(1.2);
+  assert.equal(seat.k.life.state().face.count, 0, 'room mode never triggers a face');
+  assert.equal(seat.k.life.state().face.shown, false, 'room mode never shows a face');
+  console.log('Passed the face: weather-mote gather/hold/scatter, cooldown, season change, slow asleep hold, no hold trigger, weeds chaff, deterministic output, switch, reduced motion label and no face in a room.');
 }
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];

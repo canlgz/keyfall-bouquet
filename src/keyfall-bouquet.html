@@ -275,7 +275,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.2 · 2026-12-11</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.3 · 2026-12-11</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -302,7 +302,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <h3>兩種判讀：辭典與模型</h3>
       <p>自己玩的時候，右上角的「判讀」可以換讀法。<b>辭典</b>是預設：用內建詞表與規則一個詞一個詞地讀，字不離開這一頁。<b>模型</b>把寫完的片段（一句話、夠長的逗號、或停筆一秒半）交給 OpenAI 的 gpt-6-luna：它挑出句子裡帶情感的詞，給每個詞在這句話裡的冷暖、張力、意象與情感類型，再給整句真正的心意。詞決定花種與花色，整句的讀數推動生態，所以反諷、否定與轉折會照整句的意思反映在桌上。等待時畫面下方那行字會淡淡呼吸，回應後並列模型與辭典兩組讀數；點花看花牌，刻度上實心格是模型、帶藍線的是辭典。模型沒回應就由辭典代讀。金鑰由你自己填、只存在這個瀏覽器；示範文學用的是事先讀好的讀數，不需要金鑰。</p>
       <h3>花束自己的生命：心語、羅盤與回信</h3>
-      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。一張 ASCII 拼成的臉（<b>花靈</b>）繞著花束飄，跟著花束轉，照生態換表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），每寫完一句先用那一句的情感回應一下；字一個一個歪斜抖動，像手畫的。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。「判讀」面板可以關掉心語、羅盤與表情。</p>
+      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。<b>花靈</b>不再常駐，而是在換季、嚇一跳、睡著、全開或寫完一句時，由那個生態的天氣粒子在花束旁偶爾聚成一張歪斜的 ASCII 表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），停一兩秒再順著風散去；這些形狀是照讀數挑的固定符號，不代表它真的有感覺。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。「判讀」面板可以關掉心語、羅盤與表情。</p>
       <h3>冷暖、張力與意象字元</h3>
       <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。</p>
       <div id="legendFamilies"></div>
@@ -312,7 +312,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.2 · 2026-12-11</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.3 · 2026-12-11</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -327,7 +327,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>花束不只照著字開花。它有自己的心情，跟在你寫的句子後面慢慢移動；有心跳，張力越高跳得越快；記得你反覆寫的詞；偶爾會說一句自己的話。</p>
       <div class="choice"><button id="voiceToggle" aria-pressed="true">心語：開</button><button id="compassToggle" aria-pressed="true">情緒羅盤：開</button><button id="faceToggle" aria-pressed="true">表情：開</button></div>
       <p><b>心語</b>是花束自己的一句話，出現在畫面下方。辭典判讀時，它在換季、長刺、你一再寫同一個詞、一段寫完、停筆很久或隔天回來時開口；模型判讀時，每讀完一句由模型替它說。<b>情緒羅盤</b>在左下角：橫軸是冷暖，縱軸是張力，細線是你一句一句走過的路（外面有圈的是模型讀的），會跳的那一點是花束此刻的心情。</p>
-      <p><b>表情</b>是繞著花束飄的一張 ASCII 臉（花靈）：它跟著花束轉，照生態換表情，每寫完一句先用那一句的情感回應一下；字一個一個地歪斜、抖動，像手畫的。關掉之後畫面上就沒有它。</p>
+      <p><b>表情</b>（花靈）平時不會出現，只在換季、嚇一跳、睡著、全開或寫完一句（九秒內最多一次）時，由當下生態的天氣粒子聚成一張歪斜的 ASCII 表情，停一下再順著風散去；表情是照讀數挑的固定符號，不代表它真的有感覺。關掉之後不會再聚成臉。</p>
       <p>按羅盤下方的「花的回信」，花束會把這一路寫成一小段話：辭典判讀時在這一頁由它自己的紀錄拼成，不連網；模型判讀時，把每一句的情感、你反覆寫的詞與最後幾句原文送給模型代筆。花束只在這個瀏覽器記下一件事：上次離開時是哪一種生態、是什麼時候，好在你回來時說得出隔了多久。你寫的字一個都不留。按「重新播種」會連這個一起清掉。</p>
     </section>
     <div id="exports" hidden>
@@ -340,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.2', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.3', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -645,6 +645,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     rows = Math.ceil(cv.height / py);
     sceneWidth = SS * cols;
     sceneHeight = SS * rows;
+    left = sceneWidth;
+    right = -1;
+    topRow = sceneHeight;
+    bottom = -1;
     samples = new Uint32Array(sceneWidth * sceneHeight);
     depth = new Float32Array(samples.length);
     pickDepth=new Float32Array(samples.length);
@@ -2975,6 +2979,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     }
     recentReadings = [];
     bramble = brambleShown = 0;
+    weedsShown = weedHeat = 0;
     proseState = freshProse();
     pendingWeight = 1;
     ecoKey = ecoCache = null;
@@ -6324,15 +6329,16 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     life[name] = !!on;
     try { localStorage.setItem('keyfall.' + name, on ? '1' : '0'); } catch {}
     if (name === 'voice' && !on) life.said.until = 0;
+    if (name === 'face' && !on) { mien.shown = false; mien.phase = ''; mien.motes = []; mien.queued = null; }
     life.drawnAt = -1e9;
     showWhisper();
     lifeUI();
   }
-  // ---- 花靈：繞著花束飄的表情 ----
-  // A face of a few characters that circles the bouquet as it turns. It wears the garden's
-  // season, answers each sentence for a moment, and is drawn a character at a time, each
-  // one leaning and stretching on its own and jumping to a new pose some nine times a second,
-  // so that it reads as drawn by hand. Solo only; nothing about it is stored but the switch.
+  // ---- 花靈：氣象成臉 ----
+  // No permanent face circles the bouquet. Instead, on a few moments (a change of season, a startle,
+  // dozing off, full bloom, or the end of a felt sentence), the garden's own weather motes gather
+  // into a tilted ASCII face, hold for a breath, and scatter back along that season's wind.
+  // Solo only; nothing about it is stored but the switch, and nothing draws on the bouquet's random.
   // A face is [text, turn, roles]: turn 1 stands a sideways face up clockwise, -1 the other way;
   // roles give each character its size: e an eye, m a mouth, n a nose or tear, a an arm or cheek.
   const FACE_STATES = {
@@ -6372,23 +6378,31 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     [[':O', 1, 'em'], ['O_O', 0, 'eme']]];
   const FACE_SIZE = {e: .82, m: 1.38, n: .9, a: 1.05};
   const FACE_STATE_NAMES = {asleep: '睡著了', choke: '屏住氣', hold: '聽著', startle: '嚇了一跳', grand: '全開了'};
-  const FACE_REACT_MS = 2600, FACE_STAY_MS = 14000, FACE_BOIL_MS = 110;
-  const FACE_UP = {blaze: 1, spring: 1, star: 1, dawn: 1}, FACE_DOWN = {rain: 1, autumn: 1, frost: 1, dusk: 1};
-  // A pure hash for the boil, so that nothing here draws on the bouquet's own random numbers.
+  const FACE_BOIL_MS = 110, FACE_COOLDOWN_MS = 9000, FACE_STAGGER_MS = 400;
+  const FACE_GATHER_MS = 900, FACE_HOLD_MS = 1400, FACE_SCATTER_MS = 1200;
+  const FACE_ASLEEP_GATHER_MS = 1600, FACE_ASLEEP_HOLD_MS = 3000, FACE_ASLEEP_SCATTER_MS = 2000;
+  const FACE_MASK_W = 260, FACE_MASK_H = 150;
+  // A pure hash for choosing motes, positions and boil, never touching the bouquet's random numbers.
   const faceHash = (a, b, c) => {
     let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 0x9e37, 668265263) ^ Math.imul((c | 0) + 0x7f4a, 1274126177);
     h = Math.imul(h ^ (h >>> 15), 2246822519);
     h = Math.imul(h ^ (h >>> 13), 3266489917);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   };
-  const freshMien = () => ({key: '', entry: null, prev: null, set: null, serial: 0, since: 0, changeAt: -1e9, turn: 0,
-    count: 0, reactUntil: 0, reactF: 0, flash: null, flashUntil: 0, pulseUp: false, blinkAt: -1e9, nextBlink: 0, blinks: 0,
-    nextTear: 0, tears: 0, tearAt: -1e9, lift: 0, x: 0, y: 0, depth: 1, size: 30, wob: 0, shown: false, placed: false,
-    biome: '', label: '', rects: [], rectsAt: -1e9});
-  let mien = freshMien();
+  const freshMien = () => ({
+    key: '', entry: null, phase: '', phaseAt: 0, lastStartAt: -1e9,
+    gatherMs: FACE_GATHER_MS, holdMs: FACE_HOLD_MS, scatterMs: FACE_SCATTER_MS,
+    turn: 0, count: 0, reactF: 0, reactUntil: 0,
+    x: 0, y: 0, width: 0, tilt: 0, skew: 0,
+    shown: false, biome: '', material: '', rgb: [216, 203, 232], rgb2: null,
+    motes: [], label: '', queued: null, lastByKey: {},
+    prevBiome: '', prevStartle: 0, prevAsleep: false, prevGrand: false, prevLifeCount: 0,
+    rects: [], rectsAt: -1e9
+  });
+  let mien = freshMien(), faceMaskCanvas = null;
   function mienReset() {
-    const keep = {x: mien.x, y: mien.y, placed: mien.placed, turn: mien.turn};
-    mien = Object.assign(freshMien(), keep);
+    mien = freshMien();
+    if (el('faceLabel')) el('faceLabel').textContent = '';
   }
   function mienChoose(eco) {
     const last = life.flow.at(-1);
@@ -6415,228 +6429,452 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     return mien.rects = rects;
   }
-  function mienTick(dt) {
-    const on = life.face && mode === 'solo' && !inRoom() && life.awake && unit > 0;
-    mien.shown = on;
-    if (!on) return;
-    const eco = ecologySummary(), h = life.heart, still = MOTION < 1, t = simTime / 1000;
-    // A sentence just heard: answer it for a moment.
-    if (life.count !== mien.count) {
-      const last = life.flow.at(-1);
-      if (life.count > mien.count && last && last.f) { mien.reactF = last.f; mien.reactUntil = simTime + FACE_REACT_MS; }
-      mien.count = life.count;
-    }
-    const [key, set] = mienChoose(eco);
-    let entry = mien.entry;
-    if (key !== mien.key) {
-      // A new state: the next face of its set, in turn.
-      entry = set[mien.turn++ % set.length];
-      mien.key = key; mien.set = set; mien.since = simTime;
-    } else if (simTime - mien.since >= FACE_STAY_MS && set.length > 1) {
-      // Held too long in one state, it shifts to another face of the same set.
-      entry = set[(set.indexOf(entry) + 1) % set.length];
-      mien.since = simTime;
-    }
-    if (entry !== mien.entry) {
-      mien.prev = mien.entry;
-      mien.entry = entry;
-      mien.serial++;
-      mien.changeAt = still ? -1e9 : simTime;
-    }
-    mien.biome = key.startsWith('biome:') ? key.slice(6) : eco.label ? eco.biome : '';
-    // What it says on its face and what it means: on each beat the face it shows the world flickers through.
-    const last = life.flow.at(-1), torn = !still && last && last.gap >= 2 && last.sv !== undefined && (key.startsWith('react:') || key.startsWith('biome:'));
-    const up = h.pulse > .6;
-    if (torn && up && !mien.pulseUp) {
-      mien.flash = FACE_REACT[last.sv > .5 ? 1 : last.sv < -.5 ? 6 : 3][0];
-      mien.flashUntil = simTime + 180;
-    }
-    mien.pulseUp = up;
-    if (!torn) mien.flashUntil = 0;
-    // A blink every few seconds.
-    if (!still && !life.asleep && simTime >= mien.nextBlink) {
-      if (mien.nextBlink) mien.blinkAt = simTime;
-      mien.nextBlink = simTime + 3200 + 2800 * faceHash(mien.blinks++, 7, 3);
-    }
-    // In the rain a tear falls now and then.
-    if (!still && mien.biome === 'rain' && simTime >= mien.nextTear) {
-      if (mien.nextTear) mien.tearAt = simTime;
-      mien.nextTear = simTime + 3000 + 2000 * faceHash(mien.tears++, 11, 5);
-    }
-    // Where it is: on a ring round the bouquet at the height of its flowers, turning with it,
-    // wandering more the tenser it is. The ring is in the bouquet's own space, so it goes behind.
-    let heads = 0, rise = 0, reach = .3;
-    for (const f of flowers) if (f.planted) { heads++; rise += f.tipY ?? f.wy; reach = Math.max(reach, Math.hypot(f.wx, f.wz)); }
-    const small = W < 620, ringY = heads ? rise / heads : .3;
-    const lift = FACE_UP[mien.biome] ? .16 : FACE_DOWN[mien.biome] ? -.14 : 0;
-    mien.lift = still ? lift : mien.lift + (lift - mien.lift) * Math.min(1, dt * 1.4);
-    const awake = 1 - .8 * life.sleep, a = clamp(h.a, 0, 2);
-    let wobX = 0, wobY = 0, spin = 0, wide = 1;
-    if (!still) {
-      wobX = (6 + 14 * a) * Math.sin(t * (.43 + .2 * a)) * awake;
-      wobY = (4 + 10 * a) * Math.sin(t * (.61 + .25 * a) + 1.3) * awake + 4 * Math.sin(life.breath);
-      if (mien.biome === 'storm') wobX += 22 * (Math.sin(t * 1.7) + .6 * Math.sin(t * 4.3 + .8));
-      if (mien.biome === 'weeds') { wide = 1 + .25 * Math.sin(t * .9) * Math.sin(t * .31); spin = .5 * Math.sin(t * .53); }
-    }
-    mien.wob = Math.hypot(wobX, wobY) + Math.abs(spin);
-    const phi = 1.1 + spin, ring = (reach + .95) * wide;
-    const at = project(ring * Math.sin(phi), ringY + mien.lift - .08 * life.sleep, ring * Math.cos(phi), {x: 0, y: 0});
-    mien.depth = Math.cos(phi + yaw);
-    // As large as the bouquet is: its scale on the screen, measured up its axis.
-    const base = project(0, ringY, 0, {x: 0, y: 0}).y, perUnit = Math.abs(base - project(0, ringY + .5, 0, {x: 0, y: 0}).y) * 2 * cw;
-    mien.size = clamp(perUnit * .24, small ? 24 : 34, small ? 40 : 66) * (.9 + .1 * mien.depth);
-    let x = at.x * cw + wobX, y = at.y * cw + wobY;
-    // Kept on the canvas and off the bars, the compass and the lines at the bottom.
-    const hw = mien.size * 1.6, hh = mien.size * 1.1, m = 16;
-    x = clamp(x, m + hw, Math.max(m + hw, W - m - hw));
-    y = clamp(y, m + hh, Math.max(m + hh, H - m - hh));
-    for (const r of mienObstacles()) {
-      if (x + hw < r.l || x - hw > r.r || y + hh < r.t || y - hh > r.b) continue;
-      const above = r.t - hh - 6, below = r.b + hh + 6;
-      y = above >= m + hh && (above > H * .2 || below > H - m - hh) ? above : below <= H - m - hh ? below : y;
-    }
-    if (!mien.placed || still) { mien.x = x; mien.y = y; mien.placed = true; }
-    else { const k = Math.min(1, dt * 8); mien.x += (x - mien.x) * k; mien.y += (y - mien.y) * k; }
-    // For a screen reader, a plain line whenever the state changes.
-    const label = '花靈：' + entry[0] + '，' + (FACE_STATE_NAMES[key] || (key.startsWith('react:') ? '聽見了「' + key.slice(6) + '」' : (BIOMES[mien.biome]?.name || '含苞')));
-    if (label !== mien.label && el('faceLabel')) { mien.label = label; el('faceLabel').textContent = label; }
-  }
   const faceRGB = hex => {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-    const n = m ? parseInt(m[1], 16) : 0xe9e3f5;
+    const n = m ? parseInt(m[1], 16) : 0xd8cbe8;
     return [n >> 16, (n >> 8) & 255, n & 255];
   };
   function hslRGB(hue, s, l) {
     const k = n => (n + hue / 30) % 12, a = s * Math.min(l, 1 - l);
     return [0, 8, 4].map(n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))));
   }
-  // One face, a character at a time, in the face's own frame (the caller has placed and squashed it).
-  function drawFaceGlyphs(entry, serial, alpha, rgb, step) {
-    const [text, turn, roles] = entry, chars = Array.from(text), n = chars.length, size = mien.size, h = life.heart;
-    const a = clamp(h.a, 0, 2), biome = mien.biome, still = MOTION < 1;
-    const amp = still ? 0 : (mien.biome === 'storm' ? 2 : biome === 'mist' ? .3 : biome === 'frost' ? .6 : 1);
-    const scales = chars.map((c, i) => FACE_SIZE[roles[i]] || 1);
-    const adv = scales.map(s => size * .54 * s), width = adv.reduce((sum, w) => sum + w, 0);
-    let order = chars.map((c, i) => i);
-    // In the weeds one character is knocked askew, or two trade places.
-    let knocked = -1;
-    if (!still && biome === 'weeds' && n > 1) {
-      const pick = Math.floor(faceHash(step, 99, serial) * n);
-      if (faceHash(step, 98, serial) > .5) knocked = pick;
-      else { const j = (pick + 1) % n; order = order.slice(); [order[pick], order[j]] = [order[j], order[pick]]; }
+  // Sample target points on the strokes of a face via an offscreen canvas; falls back to per-character grids if getImageData fails.
+  function sampleFaceTargets(entry, count, serial) {
+    const [text, turn, roles] = entry, chars = Array.from(text), n = chars.length;
+    const scales = chars.map((_, i) => FACE_SIZE[roles[i]] || 1);
+    const totalS = scales.reduce((a, b) => a + b, 0) || 1;
+    const allocate = weights => {
+      const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+      const exact = weights.map(w => count * w / wSum);
+      const alloc = exact.map(v => Math.floor(v));
+      let rem = count - alloc.reduce((a, b) => a + b, 0);
+      const order = weights.map((w, i) => [i, w > 0 ? exact[i] - alloc[i] : -1]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      for (let j = 0; j < order.length && rem > 0; j++) {
+        if (weights[order[j][0]] > 0) { alloc[order[j][0]]++; rem--; }
+      }
+      return alloc;
+    };
+    const charInk = Array.from({length: n}, () => []);
+    let totalInk = 0, minX = FACE_MASK_W, maxX = 0, minY = FACE_MASK_H, maxY = 0;
+    try {
+      if (!faceMaskCanvas) {
+        faceMaskCanvas = document.createElement('canvas');
+        faceMaskCanvas.width = FACE_MASK_W;
+        faceMaskCanvas.height = FACE_MASK_H;
+      }
+      const g = faceMaskCanvas.getContext && faceMaskCanvas.getContext('2d');
+      if (g && g.getImageData) {
+        const base = turn ? Math.min(62, 126 / (totalS * .62)) : Math.min(68, 224 / (totalS * .64));
+        const adv = scales.map(s => base * .62 * s), totalW = adv.reduce((a, b) => a + b, 0);
+        let at = -totalW / 2;
+        for (let i = 0; i < n; i++) {
+          const s = scales[i], cxl = at + adv[i] / 2;
+          at += adv[i];
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.clearRect(0, 0, FACE_MASK_W, FACE_MASK_H);
+          g.save();
+          g.translate(FACE_MASK_W / 2, FACE_MASK_H / 2);
+          if (turn) g.rotate(turn * Math.PI / 2);
+          g.fillStyle = '#fff';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.font = '700 ' + (base * s).toFixed(1) + 'px ' + FONT;
+          g.fillText(chars[i], cxl, 0);
+          g.restore();
+          const data = g.getImageData(0, 0, FACE_MASK_W, FACE_MASK_H).data;
+          if (data && data.length >= FACE_MASK_W * FACE_MASK_H * 4) {
+            const list = charInk[i];
+            for (let x = 0; x < FACE_MASK_W; x++) {
+              for (let y = 0; y < FACE_MASK_H; y++) {
+                if (data[(y * FACE_MASK_W + x) * 4 + 3] >= 110) {
+                  list.push([x, y]);
+                  if (x < minX) minX = x; if (x > maxX) maxX = x;
+                  if (y < minY) minY = y; if (y > maxY) maxY = y;
+                }
+              }
+            }
+            totalInk += list.length;
+          }
+        }
+      }
+    } catch {}
+    if (totalInk > 0) {
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+      const span = Math.max(1, maxX - minX, (maxY - minY) * 1.25);
+      const alloc = allocate(charInk.map(a => a.length ? Math.max(a.length / totalInk, .18) : 0));
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const arr = charInk[i], share = alloc[i], L = arr.length;
+        if (!L || !share) continue;
+        for (let k = 0; k < share; k++) {
+          const lo = Math.floor(k * L / share), hi = Math.max(lo + 1, Math.floor((k + 1) * L / share));
+          const p = arr[Math.min(L - 1, lo + Math.floor(faceHash(serial, pts.length, 13) * (hi - lo)))];
+          pts.push([(p[0] - cx) / span, (p[1] - cy) / span]);
+        }
+      }
+      return pts;
     }
-    ctx.rotate(turn * Math.PI / 2);
-    const bend = 4 * clamp(h.v / 2, -1, 1), twinkle = .55 + .45 * (.5 + .5 * Math.sin(TAU * simTime / 1600));
-    const dark = 'rgb(' + rgb.map(v => Math.round(v * .65)).join(',') + ')', ink = 'rgb(' + rgb.join(',') + ')';
-    let at = -width / 2;
-    const step40 = Math.floor(simTime / 40);
-    for (let slot = 0; slot < n; slot++) {
-      const i = order[slot], c = chars[i], role = roles[i], s = scales[i], u = n > 1 ? slot / (n - 1) : .5;
-      const r = k => faceHash(step, i * 8 + k, serial);
-      let rot = (r(1) - .5) * 2 * (6 + 10 * a) * Math.PI / 180 * amp;
-      const shake = (1 + 2 * a) * amp;
-      let dx = (r(2) - .5) * 2 * shake, dy = (r(3) - .5) * 2 * shake - bend * (2 * u - 1) ** 2;
-      let sx = still ? 1 : .82 + .4 * r(4), sy = still ? 1 : .82 + .4 * r(5);
-      if (!still && biome === 'frost') { dx += (faceHash(step40, i, 1) - .5); dy += (faceHash(step40, i, 2) - .5); }
-      if (!still && biome === 'blaze') { const f = .95 + .2 * r(6); sx *= f; sy *= f; }
-      if (biome === 'rain' && role === 'm') dy += 2;
-      if (i === knocked) rot += (r(7) > .5 ? 1 : -1) * 35 * Math.PI / 180;
-      const cxl = at + adv[slot] / 2;
-      at += adv[slot];
-      ctx.save();
-      ctx.translate(cxl + dx, dy);
-      ctx.rotate(rot);
-      ctx.scale(sx, sy);
-      ctx.font = '700 ' + (size * s).toFixed(1) + 'px ' + FONT;
-      const glow = biome === 'star' && role === 'e' ? twinkle : 1;
-      // The ink bleeds first, heavier and off to one side; then a thick marker stroke and the letter itself.
-      ctx.globalAlpha = .5 * alpha;
-      ctx.lineWidth = size * s * .13;
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = biome === 'thorn' ? 'rgb(120,28,48)' : dark;
-      ctx.strokeText(c, 1, 1.3);
-      ctx.globalAlpha = alpha * glow;
-      ctx.lineWidth = size * s * .06;
-      ctx.strokeStyle = ink;
-      ctx.strokeText(c, 0, 0);
-      ctx.fillStyle = ink;
-      ctx.fillText(c, 0, 0);
-      ctx.restore();
+    // Fallback: arrange points evenly inside a small box for each character.
+    const pts = [], ang = turn * Math.PI / 2, ca0 = Math.cos(ang), sa0 = Math.sin(ang);
+    const alloc = allocate(scales.map(s => Math.max(s / totalS, .18)));
+    let acc = 0;
+    for (let i = 0; i < n; i++) {
+      const share = alloc[i];
+      const colsG = Math.max(1, Math.ceil(Math.sqrt(share))), rowsG = Math.max(1, Math.ceil(share / colsG));
+      const bx0 = acc / totalS - .5, bw = (scales[i] / totalS) * .84, bh = .36 * scales[i];
+      acc += scales[i];
+      for (let k = 0; k < share && pts.length < count; k++) {
+        const gx = (k % colsG + .5) / colsG, gy = (Math.floor(k / colsG) + .5) / rowsG;
+        const lx = bx0 + bw * (gx + (faceHash(serial, pts.length, 41) - .5) * .12);
+        const ly = (gy - .5) * bh + (faceHash(serial, pts.length, 42) - .5) * .04;
+        pts.push([lx * ca0 - ly * sa0, lx * sa0 + ly * ca0]);
+      }
     }
+    return pts;
   }
-  // Where an eye lands on the screen, for a tear.
-  function faceEyeOffset(entry) {
-    const [text, turn, roles] = entry, chars = Array.from(text), size = mien.size;
-    const adv = chars.map((c, i) => size * .54 * (FACE_SIZE[roles[i]] || 1)), width = adv.reduce((s, w) => s + w, 0);
-    let at = -width / 2, ex = 0;
-    for (let i = 0; i < chars.length; i++) { if (roles[i] === 'e') { ex = at + adv[i] / 2; break; } at += adv[i]; }
-    const ang = turn * Math.PI / 2;
-    return [ex * Math.cos(ang), ex * Math.sin(ang) - size * .1];
+  // Place the face beside the actual rendered bouquet box (or above it when neither side fits), clear of UI.
+  function placeApparition(serial) {
+    let heads = 0, rise = 0, reach = .3;
+    for (const f of flowers) if (f.planted) { heads++; rise += f.tipY ?? f.wy; reach = Math.max(reach, Math.hypot(f.wx, f.wz)); }
+    const small = W < 620, minW = small ? 110 : 180, maxW = small ? 170 : 300;
+    const ringY = heads ? rise / heads : .3;
+    const center = project(0, ringY, 0, {x: 0, y: 0});
+    const perUnit = Math.abs(center.y - project(0, ringY + .5, 0, {x: 0, y: 0}).y) * 2 * cw;
+    const estW = perUnit * 2 * (reach + .45);
+    let width = clamp(estW * .45, minW, maxW);
+    let boxL, boxR, boxT, boxB;
+    if (right >= left && bottom >= topRow) {
+      boxL = left * cw / SS;
+      boxR = (right + 1) * cw / SS;
+      boxT = topRow * ch / SS;
+      boxB = (bottom + 1) * ch / SS;
+    } else {
+      const bx = center.x * cw, by = center.y * cw;
+      boxL = bx - estW * .5;
+      boxR = bx + estW * .5;
+      boxT = by - perUnit * .7;
+      boxB = by + perUnit * 1.1;
+    }
+    const m = 16, gap = 14, topGap = 10;
+    const side = faceHash(serial, 17, 29) < .5 ? -1 : 1;
+    const avail = s => s < 0 ? boxL - gap - m : W - m - (boxR + gap);
+    let chosen = 0;
+    if (avail(side) >= width * 1.04) chosen = side;
+    else if (avail(-side) >= width * 1.04) chosen = -side;
+    else if (avail(side) >= minW * 1.04) { chosen = side; width = avail(side) / 1.04; }
+    else if (avail(-side) >= minW * 1.04) { chosen = -side; width = avail(-side) / 1.04; }
+    const hw = width * .52, hh = width * .4;
+    let x, y;
+    if (chosen) {
+      x = chosen < 0 ? boxL - gap - hw : boxR + gap + hw;
+      y = boxT + (boxB - boxT) * .25;
+    } else {
+      x = (boxL + boxR) * .5;
+      y = boxT - topGap - hh;
+    }
+    x = clamp(x, m + hw, Math.max(m + hw, W - m - hw));
+    y = clamp(y, m + hh, Math.max(m + hh, H - m - hh));
+    for (const r of mienObstacles()) {
+      if (x + hw < r.l || x - hw > r.r || y + hh < r.t || y - hh > r.b) continue;
+      const above = r.t - hh - 8, below = r.b + hh + 8;
+      if (r.t < H * .35 && below <= H - m - hh) y = below;
+      else if (above >= m + hh) y = above;
+      else if (below <= H - m - hh) y = below;
+    }
+    y = clamp(y, m + hh, Math.max(m + hh, H - m - hh));
+    return {x, y, width};
   }
-  function drawFace() {
-    if (!mien.shown || !mien.entry) return;
-    const h = life.heart, still = MOTION < 1, step = Math.floor(simTime / FACE_BOIL_MS), eco = ecologySummary();
-    const vis = clamp01((mien.depth + .3) / .6), alpha = (.35 + .65 * vis) * (mien.biome === 'mist' && !still ? .82 + .13 * Math.sin(life.breath) : 1);
-    // Its colour: the season's, lightened; just after a sentence, leaning to that sentence's feeling.
-    let rgb = faceRGB(eco.label && eco.color ? eco.color : '#e9e3f5').map(v => v + (255 - v) * .15);
-    if (mien.reactF && simTime < mien.reactUntil) rgb = rgb.map((v, i) => v + (hslRGB(FEELINGS[mien.reactF].hue, .78, .72)[i] - v) * .6);
-    if (mien.biome === 'frost') { const grey = (rgb[0] + rgb[1] + rgb[2]) / 3; rgb = rgb.map(v => v + (grey - v) * .5); }
-    rgb = rgb.map(v => Math.round(clamp(v * (.6 + .4 * vis), 0, 255)));
+  // Gather a new weather-particle face: pick the next symbol in the set, colour and place it, and build its motes.
+  function spawnApparition(key, set, eco, reactF, slow) {
+    let entry = set[mien.turn++ % set.length];
+    if (set.length > 1 && mien.lastByKey[key] === entry[0]) entry = set[mien.turn++ % set.length];
+    mien.lastByKey[key] = entry[0];
+    mien.count++;
+    const serial = mien.count;
+    const biome = key.startsWith('biome:') ? key.slice(6) : eco.label ? eco.biome : '';
+    const spec = BIOMES[biome] || BIOMES[eco.biome];
+    const material = spec && spec.weather && spec.weather !== 'none' ? spec.weather : 'dust';
+    const baseHex = spec && spec.weather !== 'none' && spec.color ? spec.color : '#d8cbe8';
+    const mixFeel = hex => {
+      const rgb = faceRGB(hex);
+      if (key.startsWith('react:') && reactF && FEELINGS[reactF]) {
+        const fRgb = hslRGB(FEELINGS[reactF].hue, .78, .72);
+        return rgb.map((v, i) => Math.round(v + (fRgb[i] - v) * .5));
+      }
+      return rgb;
+    };
+    mien.key = key;
+    mien.entry = entry;
+    mien.biome = biome;
+    mien.material = material;
+    mien.reactF = reactF || 0;
+    mien.rgb = material === 'dawn' || material === 'dusk' ? mixFeel('#f0be8a') : mixFeel(baseHex);
+    mien.rgb2 = material === 'dawn' || material === 'dusk' ? mixFeel('#8fb6d8') : null;
+    const pos = placeApparition(serial);
+    mien.x = pos.x; mien.y = pos.y; mien.width = pos.width;
+    mien.lastStartAt = simTime;
+    // Screen reader updates whenever a face begins to gather, even with reduced motion.
+    const label = '花靈：' + entry[0] + '，' + (FACE_STATE_NAMES[key] || (key.startsWith('react:') ? '聽見了「' + key.slice(6) + '」' : (BIOMES[biome]?.name || '含苞')));
+    mien.label = label;
+    if (el('faceLabel')) el('faceLabel').textContent = label;
+    if (MOTION < 1) {
+      mien.phase = ''; mien.shown = false; mien.motes = [];
+      return;
+    }
+    mien.phase = 'gather';
+    mien.phaseAt = simTime;
+    mien.gatherMs = slow ? FACE_ASLEEP_GATHER_MS : FACE_GATHER_MS;
+    mien.holdMs = slow ? FACE_ASLEEP_HOLD_MS : FACE_HOLD_MS;
+    mien.scatterMs = slow ? FACE_ASLEEP_SCATTER_MS : FACE_SCATTER_MS;
+    mien.shown = true;
+    const tilt = (faceHash(serial, 5, 1) - .5) * 2 * (12 * Math.PI / 180);
+    const skew = (faceHash(serial, 5, 2) - .5) * 2 * .15;
+    mien.tilt = tilt; mien.skew = skew;
+    const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+    const count = Math.min(220, W < 620
+      ? 100 + Math.floor(faceHash(serial, 3, 7) * 31)
+      : 170 + Math.floor(faceHash(serial, 3, 7) * 41));
+    const targets = sampleFaceTargets(entry, count, serial);
+    const spanX = Math.min(W * .78, H * .80), spanY = Math.min(H * .68, W * .72);
+    const rawLine = llm.context.length ? llm.context.at(-1) : recent.join('');
+    const lineChars = Array.from(String(rawLine || '')).filter(c => c && !/[\s\r\n⌫↵]/.test(c));
+    const chaffPool = material === 'chaff' ? Array.from(weedState().chaff || "/\\|,;'`") : null;
+    const motes = [];
+    for (let i = 0; i < targets.length; i++) {
+      const [nx, ny] = targets[i];
+      const lx = nx * pos.width, ly = ny * pos.width;
+      const kx = lx + skew * ly, ky = ly;
+      const tx = pos.x + kx * cosT - ky * sinT;
+      const ty = pos.y + kx * sinT + ky * cosT;
+      const sxSeed = faceHash(serial, i, 1), sySeed = faceHash(serial, i, 2);
+      const sx = W * .5 + spanX * (sxSeed - .5);
+      const sy = material === 'mist' ? H * (.34 + .38 * sySeed) :
+        (material === 'ember' || material === 'pollen' || material === 'dawn' || material === 'chaff') ? H * (.22 + .52 * sySeed) :
+        H * .20 + spanY * sySeed;
+      let ch = '';
+      if (chaffPool && chaffPool.length) ch = chaffPool[Math.floor(faceHash(serial, i, 24) * chaffPool.length)];
+      else if (lineChars.length && faceHash(serial, i, 23) < .15) ch = lineChars[Math.floor(faceHash(serial, i, 24) * lineChars.length)];
+      motes.push({
+        sx, sy, tx, ty,
+        sz: .7 + faceHash(serial, i, 3) * .72,
+        delay: faceHash(serial, i, 4) * FACE_STAGGER_MS,
+        al: .75 + .20 * faceHash(serial, i, 6),
+        v: faceHash(serial, i, 7),
+        v2: faceHash(serial, i, 8),
+        ph: faceHash(serial, i, 9) * TAU,
+        ang: faceHash(serial, i, 10) * TAU,
+        swirl: (faceHash(serial, i, 11) - .5) * .36,
+        rot: (faceHash(serial, i, 12) - .5) * TAU,
+        ch,
+        alt: (i & 1) === 1
+      });
+    }
+    mien.motes = motes;
+  }
+  function mienTick(dt) {
+    const on = life.face && mode === 'solo' && !inRoom() && unit > 0;
+    if (!on) {
+      mien.shown = false; mien.phase = ''; mien.motes = []; mien.queued = null;
+      return;
+    }
+    const eco = ecologySummary();
+    if (!life.awake || articleShot()) {
+      mien.prevBiome = eco.biome;
+      mien.prevStartle = life.startle;
+      mien.prevAsleep = life.asleep;
+      mien.prevGrand = life.grand;
+      mien.prevLifeCount = life.count;
+      if (!life.awake) { mien.shown = false; mien.phase = ''; mien.motes = []; mien.queued = null; }
+      return;
+    }
+    if (mien.phase) {
+      if (visualDry >= .92 || MOTION < 1) {
+        mien.phase = ''; mien.shown = false; mien.motes = []; mien.queued = null;
+      } else {
+        const elapsed = simTime - mien.phaseAt;
+        if (mien.phase === 'gather' && elapsed >= mien.gatherMs - 1) {
+          mien.phase = 'hold'; mien.phaseAt = simTime;
+        } else if (mien.phase === 'hold' && elapsed >= mien.holdMs - 1) {
+          if (mien.queued) {
+            const q = mien.queued; mien.queued = null;
+            spawnApparition(q.key, q.set, q.eco, q.reactF, q.slow);
+          } else {
+            mien.phase = 'scatter'; mien.phaseAt = simTime;
+          }
+        } else if (mien.phase === 'scatter' && elapsed >= mien.scatterMs - 1) {
+          mien.phase = ''; mien.shown = false; mien.motes = [];
+        }
+      }
+    }
+    const prevBiome = mien.prevBiome;
+    const seasonChanged = eco.biome !== prevBiome && !!eco.label && ((prevBiome !== '' && prevBiome !== 'seed') || eco.biome === 'weeds');
+    const startled = life.startle > .4 && mien.prevStartle <= .4;
+    const fellAsleep = life.asleep && !mien.prevAsleep;
+    const wentGrand = life.grand && !mien.prevGrand;
+    const last = life.flow.at(-1);
+    const sentenceDone = life.count > mien.prevLifeCount && !!last && !!last.f;
+    mien.prevBiome = eco.biome;
+    mien.prevStartle = life.startle;
+    mien.prevAsleep = life.asleep;
+    mien.prevGrand = life.grand;
+    mien.prevLifeCount = life.count;
+    if (visualDry >= .92) { mien.shown = false; return; }
+    let next = null;
+    if (seasonChanged) {
+      mien.reactUntil = 0;
+      const [key, set] = mienChoose(eco);
+      next = {key, set, eco, reactF: 0, slow: key === 'asleep', urgent: true};
+    } else if (startled) {
+      next = {key: 'startle', set: FACE_STATES.startle, eco, reactF: 0, slow: false, urgent: true};
+    } else if (fellAsleep) {
+      next = {key: 'asleep', set: FACE_STATES.asleep, eco, reactF: 0, slow: true, urgent: true};
+    } else if (wentGrand) {
+      next = {key: 'grand', set: FACE_STATES.grand, eco, reactF: 0, slow: false, urgent: true};
+    } else if (sentenceDone && simTime - mien.lastStartAt >= FACE_COOLDOWN_MS && !mien.phase) {
+      next = {key: 'react:' + FEELINGS[last.f].name, set: FACE_REACT[last.f], eco, reactF: last.f, slow: false, urgent: false};
+    }
+    if (next) {
+      if (!mien.phase || mien.phase === 'scatter' || MOTION < 1) {
+        mien.queued = null;
+        spawnApparition(next.key, next.set, next.eco, next.reactF, next.slow);
+      } else if (next.urgent) {
+        mien.queued = next;
+      }
+    }
+    mien.shown = MOTION >= 1 && visualDry < .92 && !!mien.phase;
+  }
+  // Draw the weather-particle apparition while it is gathering, holding, or scattering.
+  function drawApparition() {
+    if (!mien.shown || MOTION < 1 || visualDry >= .92 || !mien.phase || !mien.motes.length) return;
+    const motes = mien.motes, mat = mien.material, phase = mien.phase, serial = mien.count;
+    const elapsed = Math.max(0, simTime - mien.phaseAt);
+    const step = Math.floor(simTime / FACE_BOIL_MS);
+    const breathY = 3 * Math.sin(life.breath);
+    const rgb1 = 'rgb(' + mien.rgb.join(',') + ')';
+    const rgb2 = mien.rgb2 ? 'rgb(' + mien.rgb2.join(',') + ')' : null;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.shadowBlur = 0;
+    const charSize = Math.max(8, Math.min(13, mien.width * .058));
+    ctx.font = '700 ' + charSize.toFixed(1) + 'px ' + FONT;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.translate(mien.x, mien.y);
-    // A little dusk behind it, so that it reads against the flowers it passes.
-    const shade = ctx.createRadialGradient ? ctx.createRadialGradient(0, 0, 0, 0, 0, mien.size * 1.9) : null;
-    if (shade) {
-      shade.addColorStop(0, 'rgba(6,4,10,' + (.6 * alpha).toFixed(3) + ')');
-      shade.addColorStop(1, 'rgba(6,4,10,0)');
-      ctx.fillStyle = shade;
-      ctx.fillRect(-mien.size * 1.9, -mien.size * 1.9, mien.size * 3.8, mien.size * 3.8);
-    }
-    ctx.save();
-    // The whole face: a nod with the breath, a squash on each beat, a shear in the wind, a blink.
-    if (!still) ctx.rotate(2 * Math.PI / 180 * Math.sin(life.breath));
-    let shear = 0;
-    if (!still && mien.biome === 'storm') shear = .26 * Math.sin(simTime / 1000 * 1.7);
-    if (mien.biome === 'thorn') shear = -.18;
-    if (shear) ctx.transform(1, 0, shear, 1, 0, 0);
-    const beat = still ? 0 : h.pulse * (1 - .8 * life.hold);
-    let sx = 1 - .04 * beat, sy = (1 + .08 * beat) * (mien.biome === 'rain' ? 1.1 : 1);
-    const blink = (simTime - mien.blinkAt) / 110;
-    if (!still && blink >= 0 && blink < 1) sy *= 1 - .85 * Math.sin(Math.PI * blink);
-    const since = simTime - mien.changeAt;
-    ctx.shadowColor = 'rgba(' + rgb.join(',') + ',.55)';
-    ctx.shadowBlur = 6;
-    if (!still && since < 140 && mien.prev) {
-      // The old face closes to a line.
-      ctx.scale(sx * Math.max(.02, 1 - since / 140), sy);
-      drawFaceGlyphs(mien.prev, mien.serial - 1, alpha * (1 - since / 140), rgb, step);
-    } else {
-      const open = !still && since < 270 ? Math.max(.02, (since - 140) / 130) : 1;
-      ctx.scale(sx * open, sy);
-      const entry = simTime < mien.flashUntil && mien.flash ? mien.flash : mien.entry;
-      drawFaceGlyphs(entry, mien.serial, alpha, rgb, step);
-    }
-    ctx.restore();
-    ctx.shadowBlur = 0;
-    ctx.font = '700 ' + (mien.size * .5).toFixed(1) + 'px ' + FONT;
-    ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
-    // A tear from the eye, falling and fading.
-    const tear = (simTime - mien.tearAt) / 900;
-    if (!still && mien.biome === 'rain' && tear >= 0 && tear < 1) {
-      const [ex, ey] = faceEyeOffset(mien.entry);
-      ctx.globalAlpha = alpha * (1 - tear);
-      ctx.fillText(faceHash(mien.tears, 3, 3) > .5 ? '.' : "'", ex, ey + mien.size * .3 + 24 * tear * tear);
-    }
-    // Asleep, a z now and then drifts up and away.
-    if (life.sleep > .3) {
-      for (let k = 0; k < 3; k++) {
-        const p = still ? k / 3 : ((simTime / 3600) + k / 3) % 1;
-        ctx.globalAlpha = alpha * life.sleep * Math.sin(Math.PI * p);
-        ctx.font = '700 ' + (mien.size * (.4 + .25 * p)).toFixed(1) + 'px ' + FONT;
-        ctx.fillText(k % 2 ? 'Z' : 'z', mien.size * (.9 + .5 * p), -mien.size * (.5 + .9 * p));
+    ctx.lineWidth = mat === 'storm' ? 1.5 : 1.25;
+    const limit = Math.min(motes.length, 220);
+    for (let i = 0; i < limit; i++) {
+      const m = motes[i], sz = m.sz * 1.3;
+      const dotSize = 2.8 + ((m.sz - .7) / .72) * .8;
+      let x = m.tx, y = m.ty, alpha = m.al, rot = m.rot * .18, morph = 1;
+      if (phase === 'gather') {
+        const u = elapsed <= m.delay ? 0 : clamp01((elapsed - m.delay) / Math.max(1, mien.gatherMs - m.delay));
+        const ease = 1 - (1 - u) ** 3;
+        const dx0 = m.tx - m.sx, dy0 = m.ty - m.sy, arc = Math.sin(Math.PI * ease) * m.swirl;
+        const bx = (faceHash(step, i * 2 + 1, serial) - .5) * 2 * ease;
+        const by = (faceHash(step, i * 2 + 2, serial) - .5) * 2 * ease;
+        x = m.sx + dx0 * ease - dy0 * arc + bx;
+        y = m.sy + dy0 * ease + dx0 * arc + by + breathY * ease;
+        alpha = m.al * (.25 + .75 * ease);
+        rot = m.rot * (1 - .82 * ease);
+        morph = u <= .7 ? 0 : smooth((u - .7) / .3);
+      } else if (phase === 'hold') {
+        x = m.tx + (faceHash(step, i * 2 + 1, serial) - .5) * 2;
+        y = m.ty + (faceHash(step, i * 2 + 2, serial) - .5) * 2 + breathY;
+        morph = 1;
+      } else {
+        const p = clamp01(elapsed / Math.max(1, mien.scatterMs)), p2 = p * p, sp = .65 + .7 * m.v;
+        let sdx = 0, sdy = 0, srot = 0;
+        if (mat === 'rain') { sdx = -38 * p * sp; sdy = 130 * p2 * sp + 25 * p; }
+        else if (mat === 'storm') { sdx = (160 + 80 * m.v) * p * sp; sdy = (45 + 30 * m.v2) * p; }
+        else if (mat === 'ember') { sdx = 22 * Math.sin(p * 6 + m.ph) * p; sdy = -(110 + 70 * m.v) * p; }
+        else if (mat === 'frost') { sdx = 14 * Math.sin(p * 5 + m.ph); sdy = (45 + 35 * m.v) * p; }
+        else if (mat === 'leaf') { sdx = 34 * Math.sin(p * 5.2 + m.ph) * (.4 + p); sdy = (75 + 45 * m.v) * p; }
+        else if (mat === 'mist') { sdx = (m.ph > Math.PI ? 1 : -1) * (80 + 60 * m.v) * p; sdy = 10 * Math.sin(p * 4 + m.ph); }
+        else if (mat === 'star') { sdx = Math.cos(m.ang) * 14 * p; sdy = Math.sin(m.ang) * 14 * p; }
+        else if (mat === 'pollen') { sdx = 20 * Math.sin(p * 4.5 + m.ph); sdy = -(70 + 45 * m.v) * p; }
+        else if (mat === 'dawn') { sdx = 18 * Math.sin(p * 4.5 + m.ph); sdy = -(85 + 50 * m.v) * p; }
+        else if (mat === 'dusk') { sdx = 16 * Math.sin(p * 4 + m.ph); sdy = (70 + 45 * m.v) * p; }
+        else if (mat === 'thorn') { sdx = 14 * Math.cos(p * 4 + m.ph); sdy = (65 + 45 * m.v) * p; }
+        else if (mat === 'chaff') { sdx = Math.cos(m.ang) * (95 + 75 * m.v) * p + 18 * Math.sin(p * 8 + m.ph); sdy = Math.sin(m.ang) * (85 + 65 * m.v) * p - 35 * p; srot = p * (m.v > .5 ? 6 : -5); }
+        else { sdx = Math.cos(m.ang) * (55 + 55 * m.v) * p; sdy = Math.sin(m.ang) * (55 + 55 * m.v) * p; }
+        const fade = 1 - p;
+        x = m.tx + sdx + (faceHash(step, i * 2 + 1, serial) - .5) * 2 * fade;
+        y = m.ty + sdy + (faceHash(step, i * 2 + 2, serial) - .5) * 2 * fade + breathY * fade;
+        alpha = m.al * fade;
+        rot = m.rot * .18 + srot;
+        morph = p >= .3 ? 0 : 1 - smooth(p / .3);
+      }
+      if (mat === 'star') {
+        const tw = .60 + .40 * Math.sin(simTime * (phase === 'scatter' ? .015 : .006) + m.ph);
+        alpha *= tw + (1 - tw) * morph;
+      } else if (mat === 'frost') {
+        const tw = .68 + .32 * Math.sin(simTime * .011 + m.ph);
+        alpha *= tw + (1 - tw) * morph;
+      }
+      if (alpha <= .01) continue;
+      ctx.fillStyle = ctx.strokeStyle = rgb2 && m.alt ? rgb2 : rgb1;
+      if (morph >= .999) {
+        ctx.globalAlpha = clamp01(alpha);
+        ctx.fillRect(x - dotSize * .5, y - dotSize * .5, dotSize, dotSize);
+      } else if (m.ch) {
+        const chA = alpha * (1 - morph);
+        if (chA > .01) {
+          ctx.globalAlpha = clamp01(chA);
+          const sc = 1 - .65 * morph;
+          if (mat === 'chaff' || morph > .001) {
+            ctx.save();
+            ctx.translate(x, y);
+            if (mat === 'chaff') ctx.rotate(rot);
+            if (sc < .999) ctx.scale(sc, sc);
+            ctx.fillText(m.ch, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.fillText(m.ch, x, y);
+          }
+        }
+        const dotA = alpha * morph;
+        if (dotA > .01) {
+          ctx.globalAlpha = clamp01(dotA);
+          const s = dotSize * (.55 + .45 * morph);
+          ctx.fillRect(x - s * .5, y - s * .5, s, s);
+        }
+      } else if (mat === 'rain') {
+        ctx.globalAlpha = clamp01(alpha);
+        const w = 1.3 + (dotSize - 1.3) * morph;
+        const h = 9.5 * sz + (dotSize - 9.5 * sz) * morph;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(.28 * (1 - morph));
+        ctx.fillRect(-w * .5, -h * .5, w, h);
+        ctx.restore();
+      } else if (mat === 'storm') {
+        ctx.globalAlpha = clamp01(alpha);
+        const w = 7.8 * sz + (dotSize - 7.8 * sz) * morph;
+        const h = 1.5 + (dotSize - 1.5) * morph;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(.395 * (1 - morph));
+        ctx.fillRect(-w * .5, -h * .5, w, h);
+        ctx.restore();
+      } else if (mat === 'leaf') {
+        ctx.globalAlpha = clamp01(alpha);
+        const w = sz * 3.0 + (dotSize - sz * 3.0) * morph;
+        const h = sz * 1.5 + (dotSize - sz * 1.5) * morph;
+        ctx.fillRect(x - w * .5, y - h * .5, w, h);
+      } else if (mat === 'mist') {
+        ctx.globalAlpha = clamp01(alpha);
+        const w = sz * 5.2 + (dotSize - sz * 5.2) * morph;
+        const h = sz * 1.25 + (dotSize - sz * 1.25) * morph;
+        ctx.fillRect(x - w * .5, y - h * .5, w, h);
+      } else if (mat === 'ember') {
+        ctx.globalAlpha = clamp01(alpha);
+        const w = sz * 2.6 + (dotSize - sz * 2.6) * morph;
+        const h = sz * 2.9 + (dotSize - sz * 2.9) * morph;
+        ctx.fillRect(x - w * .5, y - h * .5, w, h);
+      } else {
+        ctx.globalAlpha = clamp01(alpha);
+        const s0 = mat === 'frost' ? sz * 2.3 : mat === 'thorn' ? sz * 2.2 : sz * 2.5;
+        const s = s0 + (dotSize - s0) * morph;
+        ctx.fillRect(x - s * .5, y - s * .5, s, s);
       }
     }
     ctx.restore();
@@ -8273,11 +8511,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     unit *= 1 - .18 * visualDry;
     centreX = sceneWidth * 0.5;
     centreY = sceneHeight * (W < H ? .456 : .474) + ((band * .56 - keyboardLift) / ch) * SS;
-    left = sceneWidth;
-    right = -1;
-    topRow = sceneHeight;
-    bottom = -1;
     if (paint) {
+      left = sceneWidth;
+      right = -1;
+      topRow = sceneHeight;
+      bottom = -1;
       samples.fill(0);
       depth.fill(0);
     }
@@ -9714,7 +9952,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     drawEcology();
     drawGlow();
     drawWeather();
-    drawFace();
+    drawApparition();
     const clipped = !focusChip.hidden || ime.classList.contains('on');
     const obstacles = [];
     if (clipped) {
@@ -12242,8 +12480,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         cue: {...life.cue}, choke: +life.choke.toFixed(3), letterInput: letterInput(),
         heart: {v: +life.heart.v.toFixed(3), a: +life.heart.a.toFixed(3), pulse: +life.heart.pulse.toFixed(3)}, hold: +life.hold.toFixed(3),
         heard: [...life.heard], biome: life.biome, strong: life.strong && life.strong.word, compassShown: el('compassWrap').hidden === false, glow: +lifeGlow().toFixed(3),
-        face: {on: life.face, shown: mien.shown && !!mien.entry, text: mien.entry ? mien.entry[0] : '', key: mien.key, biome: mien.biome,
-          x: +mien.x.toFixed(2), y: +mien.y.toFixed(2), depth: +mien.depth.toFixed(3), size: +mien.size.toFixed(1), wob: +mien.wob.toFixed(3), flash: simTime < mien.flashUntil && mien.flash ? mien.flash[0] : '', label: mien.label}})
+        face: {on: life.face, shown: mien.shown, text: mien.entry ? mien.entry[0] : '', key: mien.key, phase: mien.phase,
+          x: +mien.x.toFixed(2), y: +mien.y.toFixed(2), width: +mien.width.toFixed(1), motes: mien.motes.length, count: mien.count, material: mien.material}})
     },
     judge: {
       mode: value => { setJudge(value === true || value === 'llm' ? 'llm' : 'lexicon'); return llm.on; },
