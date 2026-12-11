@@ -275,7 +275,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.4 · 2026-12-11</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.5 · 2026-12-11</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -304,7 +304,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <h3>花束自己的生命：心語、羅盤與回信</h3>
       <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。<b>花靈</b>不再常駐，而是在換季、嚇一跳、睡著、全開或寫完一句時，由那個生態的天氣粒子在花束旁偶爾聚成一張歪斜的 ASCII 表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），停一兩秒再順著風散去；這些形狀是照讀數挑的固定符號，不代表它真的有感覺。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。「判讀」面板可以關掉心語、羅盤與表情。</p>
       <h3>冷暖、張力與意象字元</h3>
-      <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。帶意象的詞落下時，會依意象冒出一小陣字元並發出對應的聲音。</p>
+      <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。帶意象的詞落下時，會依意象冒出一小陣字元並發出對應的聲音。每個生態也帶一層極輕的空間底聲與殘響，聲音依畫面左右與前後遠近變化（建議戴耳機）。</p>
       <div id="legendFamilies"></div>
       <h3>情感類型與花種</h3>
       <p>冷暖與張力說的是感受有多強，情感類型說的是哪一種感受。花讀到的字屬於哪一類，就換成那一類的花：</p>
@@ -312,7 +312,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.4 · 2026-12-11</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.5 · 2026-12-11</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -340,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.4', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.5', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -3086,6 +3086,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (provisional) { provisional.weights.push([tag, word]); return; }
     pruneLoads(simTime, key => tags.some(t => t.word.toLowerCase() === key && t.fade < 0));
     tag.load = addReading({word:tag.word}, simTime);
+    if (tag.load.level > tag.load.from && tag.load.level < 1 && tag.load.level >= 2 / 8 - 1e-6) soundscapeCreak(tag);
   }
 
   /* SCENE_KINDS_BEGIN */
@@ -5287,11 +5288,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         echo.connect(feedback);
         feedback.connect(echo);
         feedback.connect(limiter);
+        soundscapeInitAudio();
       }
       if (audio.state === 'suspended' || audio.state === 'interrupted') audio.resume().catch(() => {});
     } catch {}
   }
-  function tone(index, pan, gain = 0.045, attack = 0.012, decay = 0.52, delay = 0) {
+  function tone(index, pan, gain = 0.045, attack = 0.012, decay = 0.52, delay = 0, cutoff = 18000) {
     if (!soundOn || !bus || audio.state === 'closed') return;
     const accent = attack > 0.02,
       first = accent ? 12 : 0,
@@ -5321,22 +5323,27 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     } else {
       const osc = audio.createOscillator(),
         env = audio.createGain(),
+        filter = audio.createBiquadFilter(),
         stereo = audio.createStereoPanner?.();
+      filter.type = 'lowpass';
+      filter.frequency.value = 18000;
       osc.connect(env);
+      env.connect(filter);
       if (stereo) {
-        env.connect(stereo);
+        filter.connect(stereo);
         stereo.connect(bus);
-      } else env.connect(bus);
-      voice = voices[slot] = { osc, env, stereo, end: 0 };
+      } else filter.connect(bus);
+      voice = voices[slot] = { osc, env, filter, stereo, end: 0 };
       osc.onended = () => {
         osc.disconnect();
         env.disconnect();
+        filter.disconnect();
         stereo?.disconnect();
         if (voices[slot] === voice) voices[slot] = null;
       };
       osc.start(now);
     }
-    const { osc, env, stereo } = voice,
+    const { osc, env, filter, stereo } = voice,
       end = start + attack + decay;
     const midi = 48 + 12 * Math.floor(index / 5) + (moodNow() < -.22 ? darkNotes : scaleNotes)[index % 5];
     osc.frequency.cancelScheduledValues(now);
@@ -5344,6 +5351,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const sour = weedsShown > WEED_SHOWS && attack <= .1 ? clamp01((weedsShown - WEED_SHOWS) / 8) * (38 + 34 * weedHeat) : 0;
     osc.frequency.setValueAtTime(440 * 2 ** ((midi - 69) / 12 + (sour ? sour * (2 * Math.random() - 1) / 1200 : 0)), start);
     osc.type = attack > 0.1 ? 'sine' : 'triangle';
+    filter.frequency.cancelScheduledValues(now);
+    filter.frequency.setValueAtTime(cutoff, start);
     if (stereo) {
       stereo.pan.cancelScheduledValues(now);
       stereo.pan.setValueAtTime(pan, start);
@@ -5628,6 +5637,1205 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       )
     );
   }
+  // ---- 空間聲景 (v2.5) ----
+  // A: spatialization (pan + depth-dependent lowpass & attenuation + moving ramps).
+  // B: per-biome ambient bed (<= .006) & ConvolverNode reverb crossfaded on season change.
+  // C: nine new triggers (C1-C9), capped at <= .012 peak and <= 4 new intents/sec.
+  // Deterministic via faceHash only; never touches the bouquet RNG, zero new storage keys.
+  const SC_MAX_PER_SEC = 4;
+  const SC_LOW_PRI_CAP = 3;
+  const SC_LOG_LIMIT = 200;
+  const SC_BED_MAX_GAIN = .006;
+  const SC_NEW_MAX_GAIN = .012;
+  const SC_BED_OPEN_CUTOFF = 9000;
+  const SC_REVERB_WET = .12;
+  const SC_CROSSFADE = 3.0;
+  const SC_BOX_IDLE = 3.0;
+  const SC_BOX_CD = 900;
+  const SC_PETAL_CD = 150;
+  const SC_CREAK_CD = 400;
+  const SC_SEASON_CD = 8000;
+  const SC_STARTLE_CD = 1500;
+  const SC_BIOME_REVERB = {
+    mist: 3.2, star: 2.6, frost: 2.2, storm: 1.6, rain: 1.4, thorn: .9, study: .6
+  };
+  const SC_BIOME_ROOT = {
+    breeze: [261.63, 392.00], spring: [293.66, 369.99], blaze: [329.63, 493.88],
+    mist: [246.94, 369.99], star: [392.00, 587.33], study: [220.00, 329.63],
+    dawn: [293.66, 440.00], dusk: [261.63, 311.13], rain: [220.00, 261.63],
+    autumn: [246.94, 293.66], frost: [349.23, 523.25], weeds: [233.08, 277.18],
+    storm: [196.00, 233.08], thorn: [207.65, 246.94]
+  };
+  const SC_BIOME_AMB = {
+    spring: [1000, 2200], blaze: [550, 1500], star: [2000, 4000],
+    study: [3000, 6000], rain: [350, 950], autumn: [2000, 5000],
+    frost: [4000, 8000], storm: [8000, 15000], thorn: [5000, 9000]
+  };
+  const SC_BIOME_ID = {
+    seed: 0, breeze: 1, spring: 2, blaze: 3, mist: 4, star: 5, study: 6,
+    dawn: 7, dusk: 8, rain: 9, autumn: 10, frost: 11, weeds: 12, storm: 13, thorn: 14
+  };
+  const SC_WARM_BIOMES = new Set(['breeze', 'spring', 'blaze', 'mist', 'star', 'study', 'dawn']);
+  const SC_DOWN_WEATHER = new Set(['rain', 'frost', 'leaf', 'dusk', 'thorn']);
+  const SC_UP_WEATHER = new Set(['ember', 'pollen', 'dawn']);
+  const freshSoundscapeCounts = () => ({
+    box: 0, petal: 0, creak: 0, snap: 0, season: 0,
+    faceGather: 0, faceHold: 0, faceScatter: 0,
+    startle: 0, hold: 0, sleep: 0, wake: 0,
+    thorn: 0, link: 0, ambient: 0
+  });
+  const sc = {
+    counts: freshSoundscapeCounts(),
+    played: 0,
+    log: [],
+    window: [],
+    lastAt: { box: -1e9, petal: -1e9, season: -1e9, startle: -1e9 },
+    creakAt: new Map(),
+    biome: 'seed',
+    bedLevel: 0,
+    bedGainScale: 1,
+    bedCutoff: SC_BED_OPEN_CUTOFF,
+    reverbSec: 1.2,
+    prevStartle: 0,
+    startleAt: -1e9,
+    holding: false,
+    holdReleaseAt: -1e9,
+    holdFromCutoff: SC_BED_OPEN_CUTOFF,
+    holdFromGain: 1,
+    prevAsleep: false,
+    wakeAt: -1e9,
+    wakeFromCutoff: SC_BED_OPEN_CUTOFF,
+    wakeFromGain: 1,
+    facePhase: '',
+    faceCount: 0,
+    prevBramble: 0,
+    lastMomentKey: '',
+    ambNextAt: Infinity,
+    ambSerial: 0,
+    thornSerial: 0,
+    boxAngles: new Map(),
+    yawRate: 0,
+    synced: false,
+    reverbIn: null,
+    reverbs: [],
+    reverbIR: new Map(),
+    beds: []
+  };
+  const scClock = () => inRoom() ? roomClock : simTime;
+  const scAudioReady = () => !!(soundOn && audio && bus && dryBus && audio.state === 'running');
+  const scFastTyping = () => !inRoom() && rhythm.tempo >= 8 && simTime - rhythm.last < 1000;
+  function scScaleFreq(index, minor = false) {
+    const notes = minor ? darkNotes : scaleNotes;
+    const midi = 48 + 12 * Math.floor(index / 5) + notes[index % 5];
+    return 440 * 2 ** ((midi - 69) / 12);
+  }
+  function scReverbSeconds(biome) {
+    return SC_BIOME_REVERB[biome] ?? 1.2;
+  }
+  function depthOf(wx, wz) {
+    const rz = ca * wz - sa * wx;
+    return clamp01(.5 - rz / 2.2);
+  }
+  function soundSpotParams(x, y, depth) {
+    const d = clamp01(Number.isFinite(depth) ? depth : 0);
+    const w = W || 1;
+    const sx = Number.isFinite(x) ? x : w * .5;
+    const pan = clamp((sx / w) * 2 - 1, -1, 1) * .85;
+    const cutoff = 9000 * (1 - .8 * d);
+    const gain = 1 - .35 * d;
+    return { pan, depth: d, cutoff, gain };
+  }
+  function soundSpot(x, y, depth, dest = bus, sendReverb = true) {
+    const p = soundSpotParams(x, y, depth);
+    if (!scAudioReady() || !dest) {
+      return { input: null, filter: null, gainNode: null, panNode: null, ...p, disconnect() {} };
+    }
+    const filter = audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = p.cutoff;
+    const gainNode = audio.createGain();
+    gainNode.gain.value = p.gain;
+    const panNode = audio.createStereoPanner?.() || null;
+    filter.connect(gainNode);
+    let tail = gainNode;
+    if (panNode) {
+      panNode.pan.value = p.pan;
+      gainNode.connect(panNode);
+      tail = panNode;
+    }
+    tail.connect(dest);
+    if (sendReverb && sc.reverbIn) tail.connect(sc.reverbIn);
+    return {
+      input: filter, filter, gainNode, panNode, ...p,
+      disconnect() {
+        try { filter.disconnect(); } catch {}
+        try { gainNode.disconnect(); } catch {}
+        try { panNode?.disconnect(); } catch {}
+      }
+    };
+  }
+  function scScheduleMove(spot, wx, wy, wz, dur, at) {
+    if (!spot.filter || dur <= .4 || Math.abs(sc.yawRate) < 1e-4) return;
+    const ny = yaw + sc.yawRate * dur, c1 = Math.cos(ny), s1 = Math.sin(ny);
+    const rz1 = c1 * wz - s1 * wx;
+    const zoom1 = CAMERA / (CAMERA - CP * rz1 - SP * wy);
+    const x1 = ((centreX + unit * zoom1 * (c1 * wx + s1 * wz)) / SS) * cw;
+    const d1 = clamp01(.5 - rz1 / 2.2);
+    const end = soundSpotParams(x1, 0, d1);
+    spot.filter.frequency.setValueAtTime(spot.cutoff, at);
+    spot.filter.frequency.linearRampToValueAtTime(end.cutoff, at + dur);
+    if (spot.panNode) {
+      spot.panNode.pan.setValueAtTime(spot.pan, at);
+      spot.panNode.pan.linearRampToValueAtTime(end.pan, at + dur);
+    }
+  }
+  function scBuildIR(seconds) {
+    const key = Math.round(seconds * 10);
+    if (sc.reverbIR.has(key)) return sc.reverbIR.get(key);
+    const rate = audio.sampleRate || 44100;
+    const len = Math.max(1, Math.round(rate * seconds));
+    const buf = audio.createBuffer(2, len, rate);
+    const fadeIn = Math.min(len, Math.round(rate * .002));
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const env = Math.exp(-6.9 * i / len) * (i < fadeIn ? i / fadeIn : 1);
+        data[i] = (faceHash(i, ch + 1, key) * 2 - 1) * env;
+      }
+    }
+    sc.reverbIR.set(key, buf);
+    return buf;
+  }
+  function scDisposeReverb(slot) {
+    try { sc.reverbIn?.disconnect(slot.conv); } catch {}
+    try { slot.conv.disconnect(); } catch {}
+    try { slot.wet.disconnect(); } catch {}
+  }
+  function scSwitchReverb(seconds) {
+    if (!audio || !dryBus || !sc.reverbIn) return;
+    const now = audio.currentTime;
+    const active = sc.reverbs.find(r => !r.fading);
+    if (active && Math.abs(active.seconds - seconds) < 1e-4) return;
+    while (sc.reverbs.length >= 2) scDisposeReverb(sc.reverbs.shift());
+    for (const old of sc.reverbs) {
+      if (!old.fading) {
+        old.fading = true;
+        old.stopAt = now + SC_CROSSFADE + .12;
+        old.wet.gain.cancelScheduledValues(now);
+        old.wet.gain.setValueAtTime(old.wet.gain.value, now);
+        old.wet.gain.linearRampToValueAtTime(0, now + SC_CROSSFADE);
+      }
+    }
+    const conv = audio.createConvolver();
+    conv.buffer = scBuildIR(seconds);
+    const wet = audio.createGain();
+    const initial = sc.reverbs.length === 0;
+    wet.gain.setValueAtTime(initial ? SC_REVERB_WET : 0, now);
+    if (!initial) wet.gain.linearRampToValueAtTime(SC_REVERB_WET, now + SC_CROSSFADE);
+    sc.reverbIn.connect(conv);
+    conv.connect(wet);
+    wet.connect(dryBus);
+    sc.reverbs.push({ conv, wet, seconds, fading: false, stopAt: Infinity });
+  }
+  function soundscapeInitAudio() {
+    if (!audio || !dryBus || sc.reverbIn) return;
+    sc.reverbIn = audio.createGain();
+    sc.reverbIn.gain.value = 1;
+    scSwitchReverb(sc.reverbSec);
+  }
+  function scDisposeBed(bed) {
+    for (const src of bed.sources) {
+      try { src.stop(); } catch {}
+      try { src.disconnect(); } catch {}
+    }
+    for (const n of bed.nodes) try { n.disconnect(); } catch {}
+    try { bed.filter.disconnect(); } catch {}
+    try { bed.gain.disconnect(); } catch {}
+    bed.disposed = true;
+  }
+  function scCreateBed(biome) {
+    if (!scAudioReady() || !noise || biome === 'seed' || biome === 'weeds') return null;
+    const now = audio.currentTime;
+    const filter = audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = sc.bedCutoff;
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0, now);
+    filter.connect(gain);
+    gain.connect(dryBus);
+    if (sc.reverbIn) gain.connect(sc.reverbIn);
+    const sources = [], nodes = [];
+    const meta = { biome, filter, gain, sources, nodes, fading: false, stopAt: Infinity, bornAt: now, fadeInEnd: now + SC_CROSSFADE, scale: 1 };
+    const addNoise = (type, freq, Q, amp = 1, pan = false) => {
+      const src = audio.createBufferSource();
+      src.buffer = noise;
+      src.loop = true;
+      const f = audio.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = freq;
+      f.Q.value = Q;
+      const g = audio.createGain();
+      g.gain.value = amp;
+      src.connect(f);
+      f.connect(g);
+      let tail = g;
+      let panNode = null;
+      if (pan && audio.createStereoPanner) {
+        panNode = audio.createStereoPanner();
+        g.connect(panNode);
+        tail = panNode;
+        nodes.push(panNode);
+      }
+      tail.connect(filter);
+      src.start(now);
+      sources.push(src);
+      nodes.push(f, g);
+      return { src, f, g, panNode };
+    };
+    const addOsc = (type, freq, amp = 1) => {
+      const osc = audio.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const g = audio.createGain();
+      g.gain.value = amp;
+      osc.connect(g);
+      g.connect(filter);
+      osc.start(now);
+      sources.push(osc);
+      nodes.push(g);
+      return { osc, g };
+    };
+    if (biome === 'breeze') {
+      meta.breeze = addNoise('bandpass', 600, 1.6, .85, true);
+    } else if (biome === 'spring') {
+      addNoise('bandpass', 2000, 1.8, .45);
+    } else if (biome === 'blaze') {
+      meta.blazeA = addOsc('sine', 90, .7);
+      meta.blazeB = addOsc('sine', 180, .2);
+    } else if (biome === 'mist') {
+      addNoise('bandpass', 300, .7, .9);
+    } else if (biome === 'star') {
+      addNoise('bandpass', 900, 1.4, .12);
+    } else if (biome === 'study') {
+      addNoise('bandpass', 200, .9, .7);
+    } else if (biome === 'dawn') {
+      meta.padBase = [220, 330];
+      meta.padDir = 1;
+      meta.padA = addOsc('sine', 220, .52);
+      meta.padB = addOsc('sine', 330, .42);
+    } else if (biome === 'dusk') {
+      meta.padBase = [196, 293.66];
+      meta.padDir = -1;
+      meta.padA = addOsc('sine', 196, .52);
+      meta.padB = addOsc('sine', 293.66, .42);
+    } else if (biome === 'rain') {
+      addNoise('bandpass', 3100, .85, .9);
+    } else if (biome === 'autumn') {
+      addNoise('bandpass', 750, 1.3, .45);
+    } else if (biome === 'frost') {
+      addNoise('bandpass', 1400, 1.6, .08);
+    } else if (biome === 'storm') {
+      meta.rumble = addOsc('sine', 75, .55);
+      meta.gust = addNoise('bandpass', 700, 1.5, .55, true);
+    } else if (biome === 'thorn') {
+      addOsc('sine', 110, .42);
+      addOsc('sine', 110 * 2 ** (1 / 12), .40);
+    }
+    return meta;
+  }
+  function scSwitchBed(biome) {
+    if (!audio) return;
+    const now = audio.currentTime;
+    const current = sc.beds.find(b => !b.fading);
+    if (current && current.biome === biome) return;
+    while (sc.beds.length >= 2) scDisposeBed(sc.beds.shift());
+    for (const old of sc.beds) {
+      if (!old.fading) {
+        old.fading = true;
+        old.stopAt = now + SC_CROSSFADE + .15;
+        old.gain.gain.cancelScheduledValues(now);
+        old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+        old.gain.gain.linearRampToValueAtTime(0, now + SC_CROSSFADE);
+      }
+    }
+    if (biome !== 'seed' && biome !== 'weeds' && sc.bedLevel >= .10) {
+      const next = scCreateBed(biome);
+      if (next) sc.beds.push(next);
+    }
+  }
+  function scUpdateBedAudio(nowMs) {
+    if (!audio) return;
+    const t = audio.currentTime;
+    for (let i = sc.reverbs.length - 1; i >= 0; i--) {
+      if (sc.reverbs[i].fading && t >= sc.reverbs[i].stopAt) {
+        scDisposeReverb(sc.reverbs[i]);
+        sc.reverbs.splice(i, 1);
+      }
+    }
+    for (let i = sc.beds.length - 1; i >= 0; i--) {
+      if (sc.beds[i].fading && t >= sc.beds[i].stopAt) {
+        scDisposeBed(sc.beds[i]);
+        sc.beds.splice(i, 1);
+      }
+    }
+    if (!scAudioReady()) {
+      for (const b of sc.beds) b.gain.gain.setTargetAtTime(0, t, .08);
+      return;
+    }
+    soundscapeInitAudio();
+    scSwitchReverb(sc.reverbSec);
+    const wantBed = sc.bedLevel >= .10 && sc.biome !== 'seed' && sc.biome !== 'weeds';
+    const active = sc.beds.find(b => !b.fading);
+    if (wantBed && (!active || active.biome !== sc.biome)) scSwitchBed(sc.biome);
+    else if (!wantBed && active) scSwitchBed('seed');
+    const sec = nowMs / 1000;
+    const baseGain = Math.min(SC_BED_MAX_GAIN, SC_BED_MAX_GAIN * sc.bedLevel) * sc.bedGainScale;
+    for (const b of sc.beds) {
+      b.filter.frequency.setTargetAtTime(sc.bedCutoff, t, .08);
+      if (!b.fading) {
+        const fadeIn = clamp01((t - b.bornAt) / SC_CROSSFADE);
+        let mod = 1;
+        if (b.blazeA) mod = .8 + .2 * Math.sin(sec * TAU * .14);
+        b.gain.gain.setTargetAtTime(baseGain * fadeIn * mod, t, .12);
+      }
+      if (b.breeze?.panNode) {
+        b.breeze.panNode.pan.setTargetAtTime(Math.sin(sec * TAU / 14) * .65, t, .1);
+      }
+      if (b.padA && b.padB) {
+        const cyc = (sec % 20) / 20;
+        const semi = b.padDir * .35 * Math.sin(cyc * Math.PI);
+        const mul = 2 ** (semi / 12);
+        b.padA.osc.frequency.setTargetAtTime(b.padBase[0] * mul, t, .12);
+        b.padB.osc.frequency.setTargetAtTime(b.padBase[1] * mul, t, .12);
+      }
+      if (b.rumble && b.gust) {
+        b.rumble.osc.frequency.setTargetAtTime(75 + 15 * Math.sin(sec * .43), t, .15);
+        const swell = .5 + .5 * Math.sin(sec * .52 + Math.sin(sec * .19));
+        b.gust.f.frequency.setTargetAtTime(420 + 1150 * swell, t, .15);
+        b.gust.g.gain.setTargetAtTime(.25 + .55 * swell, t, .15);
+        if (b.gust.panNode) b.gust.panNode.pan.setTargetAtTime(.7 * Math.sin(sec * .37), t, .15);
+      }
+    }
+  }
+  function scAllow(kind, now) {
+    let keep = 0;
+    for (let i = 0; i < sc.window.length; i++) {
+      if (now - sc.window[i] <= 1000) sc.window[keep++] = sc.window[i];
+    }
+    sc.window.length = keep;
+    const lowPri = kind === 'box' || kind === 'ambient';
+    if (lowPri && scFastTyping()) return false;
+    if (sc.window.length >= (lowPri ? SC_LOW_PRI_CAP : SC_MAX_PER_SEC)) return false;
+    return true;
+  }
+  function scRecord(kind, now, spot, peakGain, extra = null) {
+    sc.counts[kind]++;
+    sc.window.push(now);
+    const entry = {
+      kind,
+      t: +now.toFixed(2),
+      pan: +spot.pan.toFixed(4),
+      depth: +spot.depth.toFixed(4),
+      cutoff: Math.round(spot.cutoff),
+      gain: +Math.min(SC_NEW_MAX_GAIN, Math.max(0, peakGain)).toFixed(5)
+    };
+    if (extra) Object.assign(entry, extra);
+    sc.log.push(entry);
+    if (sc.log.length > SC_LOG_LIMIT) sc.log.shift();
+    return entry;
+  }
+  function soundscapeLevel(eco) {
+    if (!eco || eco.biome === 'seed') return 0;
+    const spec = BIOMES[eco.biome];
+    if (!spec) return 0;
+    const lvl = Math.min(1.25, Math.max(eco.depth * .72, eco.flourish, eco.wilt) * (1 - .75 * visualDry) * (mode === 'solo' ? life.cue.weather : 1));
+    return lvl < .10 ? 0 : +lvl.toFixed(4);
+  }
+  // C1: Music box — a flower head rotates across the front arc.
+  function soundscapeBox(f, now) {
+    if (MOTION < 1 || quiet < SC_BOX_IDLE || (mode === 'solo' && life.asleep)) return;
+    if (now - sc.lastAt.box < SC_BOX_CD) return;
+    if (!scAllow('box', now)) return;
+    sc.lastAt.box = now;
+    const spot = soundSpotParams(f.headX, f.headY, 0);
+    const idx = Math.min(15, Math.floor(((((f.hue % 360) + 360) % 360) / 360) * 16));
+    const peak = .007 * spot.gain;
+    const pitch = +scScaleFreq(idx, ecologySummary().v < -.22).toFixed(1);
+    scRecord('box', now, spot, peak, { pitch });
+    if (!scAudioReady()) return;
+    sc.played++;
+    tone(idx, spot.pan, peak, .012, .7, 0, spot.cutoff);
+  }
+  // C2: Tabletop petal landing.
+  const scPetalPt = { x: 0, y: 0 };
+  function soundscapePetal(p, now) {
+    if (now - sc.lastAt.petal < SC_PETAL_CD) return;
+    if (!scAllow('petal', now)) return;
+    sc.lastAt.petal = now;
+    project(p.landX, TABLE_Y, p.landZ, scPetalPt);
+    const x = scPetalPt.x * cw, y = scPetalPt.y * cw;
+    const d = depthOf(p.landX, p.landZ);
+    const spot = soundSpot(x, y, d, dryBus, true);
+    scRecord('petal', now, spot, .009 * spot.gain);
+    if (!spot.input) return;
+    sc.played++;
+    const at = audio.currentTime + .004;
+    const src = audio.createBufferSource(), band = audio.createBiquadFilter(), gn = audio.createGain();
+    src.buffer = noise;
+    band.type = 'bandpass'; band.frequency.value = 3200; band.Q.value = 2.5;
+    gn.gain.setValueAtTime(.0001, at);
+    gn.gain.exponentialRampToValueAtTime(.008, at + .004);
+    gn.gain.exponentialRampToValueAtTime(.0001, at + .029);
+    src.connect(band); band.connect(gn); gn.connect(spot.input);
+    src.start(at); src.stop(at + .04);
+    const osc = audio.createOscillator(), go = audio.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(1600, at);
+    go.gain.setValueAtTime(.0001, at);
+    go.gain.exponentialRampToValueAtTime(.004, at + .003);
+    go.gain.exponentialRampToValueAtTime(.0001, at + .023);
+    osc.connect(go); go.connect(spot.input);
+    osc.start(at); osc.stop(at + .035);
+    src.onended = () => {
+      try { src.disconnect(); band.disconnect(); gn.disconnect(); osc.disconnect(); go.disconnect(); } catch {}
+      spot.disconnect();
+    };
+  }
+  // C3: Weighted keyword creak (repeats 2..7).
+  function soundscapeCreak(tag, now = scClock()) {
+    const key = (tag.word || '').toLowerCase();
+    if (!key) return;
+    const prev = sc.creakAt.get(key) ?? -1e9;
+    if (now - prev < SC_CREAK_CD) return;
+    if (!scAllow('creak', now)) return;
+    sc.creakAt.set(key, now);
+    const x = Number.isFinite(tag.x) ? tag.x : (Number.isFinite(tag.flower?.headX) ? tag.flower.headX : W * .5);
+    const y = Number.isFinite(tag.labelY) ? tag.labelY : (Number.isFinite(tag.flower?.headY) ? tag.flower.headY : H * .45);
+    const d = tag.flower ? depthOf(tag.flower.wx, tag.flower.wz) : .3;
+    const step = Math.max(0, (tag.load?.level ?? .25) * 8 - 2);
+    const pitch = +(900 * Math.pow(.88, step)).toFixed(1);
+    const spot = soundSpot(x, y, d, dryBus, true);
+    scRecord('creak', now, spot, .009 * spot.gain, { pitch });
+    if (!spot.input) return;
+    sc.played++;
+    const at = audio.currentTime + .004;
+    const osc = audio.createOscillator(), band = audio.createBiquadFilter(), g = audio.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(pitch, at);
+    osc.frequency.exponentialRampToValueAtTime(pitch * .92, at + .25);
+    band.type = 'bandpass'; band.frequency.setValueAtTime(pitch, at); band.Q.value = 10;
+    g.gain.setValueAtTime(.0001, at);
+    g.gain.exponentialRampToValueAtTime(.009, at + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, at + .25);
+    osc.connect(band); band.connect(g); g.connect(spot.input);
+    osc.start(at); osc.stop(at + .27);
+    osc.onended = () => {
+      try { osc.disconnect(); band.disconnect(); g.disconnect(); } catch {}
+      spot.disconnect();
+    };
+  }
+  // C4: Keyword thread snap (8th repeat, before weightLandingSound).
+  function soundscapeSnap(tag, now = scClock()) {
+    if (tag.load && now - tag.load.at - LOAD_EASE > 240) return;
+    if (!scAllow('snap', now)) return;
+    const x = Number.isFinite(tag.x) ? tag.x : W * .5;
+    const y = Number.isFinite(tag.labelY) ? tag.labelY : H * .45;
+    const d = tag.flower ? depthOf(tag.flower.wx, tag.flower.wz) : .25;
+    const spot = soundSpot(x, y, d, dryBus, true);
+    scRecord('snap', now, spot, .011 * spot.gain);
+    if (!spot.input) return;
+    sc.played++;
+    const at = audio.currentTime + .002;
+    const src = audio.createBufferSource(), hp = audio.createBiquadFilter(), gn = audio.createGain();
+    src.buffer = noise;
+    hp.type = 'highpass'; hp.frequency.value = 2200;
+    gn.gain.setValueAtTime(.0001, at);
+    gn.gain.exponentialRampToValueAtTime(.006, at + .0015);
+    gn.gain.exponentialRampToValueAtTime(.0001, at + .0075);
+    src.connect(hp); hp.connect(gn); gn.connect(spot.input);
+    src.start(at); src.stop(at + .018);
+    const osc = audio.createOscillator(), go = audio.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(2400, at);
+    osc.frequency.exponentialRampToValueAtTime(300, at + .08);
+    go.gain.setValueAtTime(.0001, at);
+    go.gain.exponentialRampToValueAtTime(.006, at + .003);
+    go.gain.exponentialRampToValueAtTime(.0001, at + .082);
+    osc.connect(go); go.connect(spot.input);
+    osc.start(at); osc.stop(at + .095);
+    osc.onended = () => {
+      try { src.disconnect(); hp.disconnect(); gn.disconnect(); osc.disconnect(); go.disconnect(); } catch {}
+      spot.disconnect();
+    };
+  }
+  // C5: Season change — soft two-note chord panning L -> R over 1.2s.
+  function soundscapeSeason(biome, now) {
+    if (now - sc.lastAt.season < SC_SEASON_CD) return;
+    if (!scAllow('season', now)) return;
+    sc.lastAt.season = now;
+    const pair = SC_BIOME_ROOT[biome] || [261.63, 392.00];
+    const spot = soundSpot(W * .5, H * .25, .2, bus, true);
+    scRecord('season', now, spot, .010 * spot.gain, { pitch: +pair[0].toFixed(1) });
+    if (!spot.input) return;
+    sc.played++;
+    const at = audio.currentTime + .01;
+    if (spot.panNode) {
+      spot.panNode.pan.setValueAtTime(-.65, at);
+      spot.panNode.pan.linearRampToValueAtTime(.65, at + 1.2);
+    }
+    const o1 = audio.createOscillator(), g1 = audio.createGain();
+    const o2 = audio.createOscillator(), g2 = audio.createGain();
+    o1.type = o2.type = 'sine';
+    o1.frequency.setValueAtTime(pair[0], at);
+    o2.frequency.setValueAtTime(pair[1], at);
+    g1.gain.setValueAtTime(.0001, at);
+    g1.gain.exponentialRampToValueAtTime(.0055, at + .3);
+    g1.gain.exponentialRampToValueAtTime(.0001, at + 2.3);
+    g2.gain.setValueAtTime(.0001, at);
+    g2.gain.exponentialRampToValueAtTime(.0045, at + .3);
+    g2.gain.exponentialRampToValueAtTime(.0001, at + 2.3);
+    o1.connect(g1); g1.connect(spot.input);
+    o2.connect(g2); g2.connect(spot.input);
+    o1.start(at); o1.stop(at + 2.35);
+    o2.start(at); o2.stop(at + 2.35);
+    o1.onended = () => {
+      try { o1.disconnect(); g1.disconnect(); o2.disconnect(); g2.disconnect(); } catch {}
+      spot.disconnect();
+    };
+  }
+  // C6: Weather-face gather / hold / scatter.
+  function soundscapeFace(phase, now) {
+    const kind = phase === 'gather' ? 'faceGather' : phase === 'hold' ? 'faceHold' : phase === 'scatter' ? 'faceScatter' : '';
+    if (!kind || !scAllow(kind, now)) return;
+    const dest = kind === 'faceHold' ? bus : dryBus;
+    const spot = soundSpot(mien.x, mien.y, 0, dest, true);
+    if (kind === 'faceGather') {
+      scRecord(kind, now, spot, .009 * spot.gain);
+      if (!spot.input) return;
+      sc.played++;
+      if (spot.panNode) spot.panNode.pan.value = 0;
+      const at = audio.currentTime + .005;
+      const dur = Math.max(.45, (mien.gatherMs || FACE_GATHER_MS) / 1000);
+      const nodes = [];
+      let last = null;
+      for (const side of [-.8, .8]) {
+        const src = audio.createBufferSource(), band = audio.createBiquadFilter(), g = audio.createGain();
+        const p = audio.createStereoPanner?.() || null;
+        src.buffer = noise; src.loop = true;
+        band.type = 'bandpass'; band.Q.value = 2.6;
+        band.frequency.setValueAtTime(400, at);
+        band.frequency.exponentialRampToValueAtTime(2400, at + dur);
+        g.gain.setValueAtTime(.0001, at);
+        g.gain.exponentialRampToValueAtTime(.0045, at + dur * .65);
+        g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+        src.connect(band); band.connect(g);
+        if (p) {
+          p.pan.setValueAtTime(side, at);
+          p.pan.linearRampToValueAtTime(spot.pan, at + dur);
+          g.connect(p); p.connect(spot.input);
+          nodes.push(p);
+        } else g.connect(spot.input);
+        src.start(at); src.stop(at + dur + .04);
+        nodes.push(src, band, g);
+        last = src;
+      }
+      if (last) last.onended = () => {
+        for (const n of nodes) try { n.disconnect(); } catch {}
+        spot.disconnect();
+      };
+    } else if (kind === 'faceHold') {
+      const asleepFace = mien.key === 'asleep' || life.asleep;
+      const warm = !asleepFace && (
+        mien.key === 'grand' ? true :
+        mien.key === 'startle' ? false :
+        mien.key.startsWith('react:') && mien.reactF && FEELINGS[mien.reactF] ? FEELINGS[mien.reactF].sign >= 0 :
+        mien.biome ? SC_WARM_BIOMES.has(mien.biome) : life.heart.v >= 0
+      );
+      const f1 = asleepFace ? 196.0 : warm ? 329.63 : 293.66;
+      const f2 = asleepFace ? 0 : warm ? f1 * 2 ** (4 / 12) : f1 * 2 ** (3 / 12);
+      scRecord(kind, now, spot, (asleepFace ? .008 : .009) * spot.gain, { pitch: +f1.toFixed(1) });
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .005;
+      const dur = Math.min(1.6, Math.max(.6, (mien.holdMs || FACE_HOLD_MS) / 1000));
+      const o1 = audio.createOscillator(), g1 = audio.createGain();
+      o1.type = 'sine'; o1.frequency.setValueAtTime(f1, at);
+      g1.gain.setValueAtTime(.0001, at);
+      g1.gain.exponentialRampToValueAtTime(asleepFace ? .008 : .005, at + .18);
+      g1.gain.exponentialRampToValueAtTime(.0001, at + dur);
+      o1.connect(g1); g1.connect(spot.input);
+      o1.start(at); o1.stop(at + dur + .04);
+      const cleanupNodes = [o1, g1];
+      if (f2 > 0) {
+        const o2 = audio.createOscillator(), g2 = audio.createGain();
+        o2.type = 'sine'; o2.frequency.setValueAtTime(f2, at);
+        g2.gain.setValueAtTime(.0001, at);
+        g2.gain.exponentialRampToValueAtTime(.004, at + .22);
+        g2.gain.exponentialRampToValueAtTime(.0001, at + dur);
+        o2.connect(g2); g2.connect(spot.input);
+        o2.start(at); o2.stop(at + dur + .04);
+        cleanupNodes.push(o2, g2);
+      }
+      o1.onended = () => {
+        for (const n of cleanupNodes) try { n.disconnect(); } catch {}
+        spot.disconnect();
+      };
+    } else {
+      scRecord(kind, now, spot, .008 * spot.gain);
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .005;
+      const dur = Math.max(.6, (mien.scatterMs || FACE_SCATTER_MS) / 1000);
+      const mat = mien.material || 'dust';
+      const src = audio.createBufferSource(), band = audio.createBiquadFilter(), g = audio.createGain();
+      src.buffer = noise; src.loop = true;
+      band.type = 'bandpass'; band.Q.value = 1.4;
+      band.frequency.setValueAtTime(1200, at);
+      band.frequency.exponentialRampToValueAtTime(3000, at + dur);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.008, at + .12);
+      g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+      if (SC_DOWN_WEATHER.has(mat)) {
+        spot.filter.frequency.setValueAtTime(7000, at);
+        spot.filter.frequency.exponentialRampToValueAtTime(900, at + dur);
+      } else if (SC_UP_WEATHER.has(mat)) {
+        spot.filter.frequency.setValueAtTime(1800, at);
+        spot.filter.frequency.exponentialRampToValueAtTime(8500, at + dur);
+      }
+      if (spot.panNode) {
+        const shift = mat === 'rain' ? -.28 : mat === 'storm' ? .48 : (spot.pan >= 0 ? .28 : -.28);
+        spot.panNode.pan.setValueAtTime(spot.pan, at);
+        spot.panNode.pan.linearRampToValueAtTime(clamp(spot.pan + shift, -.85, .85), at + dur);
+      }
+      src.connect(band); band.connect(g); g.connect(spot.input);
+      src.start(at); src.stop(at + dur + .04);
+      src.onended = () => {
+        try { src.disconnect(); band.disconnect(); g.disconnect(); } catch {}
+        spot.disconnect();
+      };
+    }
+  }
+  // C7: Startle — bed ducks + double low heartbeat at compass position.
+  function soundscapeStartle(now) {
+    if (now - sc.lastAt.startle < SC_STARTLE_CD) return;
+    sc.lastAt.startle = now;
+    sc.startleAt = now;
+    if (!scAllow('startle', now)) return;
+    const cx = clamp(76, 16, W * .2), cy = Math.max(40, H - 100);
+    const spot = soundSpot(cx, cy, .1, dryBus, true);
+    scRecord('startle', now, spot, .010 * spot.gain, { pitch: 60 });
+    if (!spot.input) return;
+    sc.played++;
+    const at = audio.currentTime + .004;
+    const o1 = audio.createOscillator(), g1 = audio.createGain();
+    o1.type = 'sine'; o1.frequency.setValueAtTime(60, at);
+    g1.gain.setValueAtTime(.0001, at);
+    g1.gain.exponentialRampToValueAtTime(.010, at + .012);
+    g1.gain.exponentialRampToValueAtTime(.0001, at + .12);
+    o1.connect(g1); g1.connect(spot.input);
+    o1.start(at); o1.stop(at + .14);
+    const o2 = audio.createOscillator(), g2 = audio.createGain();
+    o2.type = 'sine'; o2.frequency.setValueAtTime(75, at + .14);
+    g2.gain.setValueAtTime(.0001, at + .14);
+    g2.gain.exponentialRampToValueAtTime(.0075, at + .152);
+    g2.gain.exponentialRampToValueAtTime(.0001, at + .26);
+    o2.connect(g2); g2.connect(spot.input);
+    o2.start(at + .14); o2.stop(at + .28);
+    o2.onended = () => {
+      try { o1.disconnect(); g1.disconnect(); o2.disconnect(); g2.disconnect(); } catch {}
+      spot.disconnect();
+    };
+  }
+  function soundscapeBedMod(kind, now, cutoff, gainScale) {
+    if (!scAllow(kind, now)) return;
+    const spot = { pan: 0, depth: 0, cutoff, gain: gainScale };
+    scRecord(kind, now, spot, Math.min(SC_BED_MAX_GAIN, SC_BED_MAX_GAIN * sc.bedLevel) * gainScale);
+    if (scAudioReady() && sc.beds.length) sc.played++;
+  }
+  // C8: Bramble level rises — dry downward scrape + 70 Hz thud.
+  function soundscapeThorn(level, now = scClock()) {
+    if (!scAllow('thorn', now)) return;
+    sc.thornSerial++;
+    const side = faceHash(level, sc.thornSerial, 5) < .5 ? -1 : 1;
+    const x = W * (.5 + side * (.3 / .85) * .5);
+    const spot = soundSpot(x, H * .48, .25, dryBus, true);
+    scRecord('thorn', now, spot, .011 * spot.gain, { pitch: 70 });
+    if (!spot.input) return;
+    sc.played++;
+    const at = audio.currentTime + .004;
+    const src = audio.createBufferSource(), band = audio.createBiquadFilter(), gn = audio.createGain();
+    src.buffer = noise; src.loop = true;
+    band.type = 'bandpass'; band.Q.value = 2.8;
+    band.frequency.setValueAtTime(1200, at);
+    band.frequency.exponentialRampToValueAtTime(500, at + .35);
+    gn.gain.setValueAtTime(.0001, at);
+    gn.gain.exponentialRampToValueAtTime(.006, at + .02);
+    gn.gain.exponentialRampToValueAtTime(.0001, at + .35);
+    src.connect(band); band.connect(gn); gn.connect(spot.input);
+    src.start(at); src.stop(at + .37);
+    const osc = audio.createOscillator(), go = audio.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(70, at);
+    go.gain.setValueAtTime(.0001, at);
+    go.gain.exponentialRampToValueAtTime(.0055, at + .01);
+    go.gain.exponentialRampToValueAtTime(.0001, at + .11);
+    osc.connect(go); go.connect(spot.input);
+    osc.start(at); osc.stop(at + .13);
+    src.onended = () => {
+      try { src.disconnect(); band.disconnect(); gn.disconnect(); osc.disconnect(); go.disconnect(); } catch {}
+      spot.disconnect();
+    };
+  }
+  // C9: Room resonance link — two sines converge from both flowers to midpoint & unison.
+  function scTargetPoint(target, out) {
+    if (momentPoint(target, out)) {
+      if (target.plot !== undefined) {
+        const pl = places[target.plot];
+        out.d = pl ? depthOf(pl.x, pl.z) : .25;
+      } else {
+        const f = flowers.find(x => x.slot === target.slot && x.roomBorn === target.born);
+        out.d = f ? depthOf(f.wx, f.wz) : .25;
+      }
+      return true;
+    }
+    if (target.plot !== undefined && places[target.plot]) {
+      const pl = places[target.plot], pt = { x: 0, y: 0 };
+      project(pl.x, TABLE_Y + .15, pl.z, pt);
+      out.x = pt.x * cw; out.y = pt.y * cw; out.d = depthOf(pl.x, pl.z);
+      return Number.isFinite(out.x);
+    }
+    const f = flowers.find(x => x.slot === target.slot) || slots[target.slot];
+    if (f) {
+      const pt = { x: 0, y: 0 };
+      project(f.wx, f.tipY ?? f.wy, f.wz, pt);
+      out.x = pt.x * cw; out.y = pt.y * cw; out.d = depthOf(f.wx, f.wz);
+      return Number.isFinite(out.x);
+    }
+    return false;
+  }
+  function soundscapeLink(m, now = scClock()) {
+    if (!m) return;
+    const key = m.t + '/' + m.s + '/' + m.other;
+    if (key === sc.lastMomentKey) return;
+    if (!scAllow('link', now)) return;
+    sc.lastMomentKey = key;
+    const pA = { x: W * .35, y: H * .45, d: .25 }, pB = { x: W * .65, y: H * .45, d: .25 };
+    scTargetPoint(m.from, pA);
+    scTargetPoint(m.to, pB);
+    const spA = soundSpot(pA.x, pA.y, pA.d, bus, true);
+    const spB = soundSpot(pB.x, pB.y, pB.d, bus, true);
+    let panA = spA.pan, panB = spB.pan;
+    if (Math.abs(panA - panB) < .04) {
+      const mid = (panA + panB) * .5;
+      panA = clamp(mid - .18, -.85, .85);
+      panB = clamp(mid + .18, -.85, .85);
+      if (spA.panNode) spA.panNode.pan.value = panA;
+      if (spB.panNode) spB.panNode.pan.value = panB;
+    }
+    const midPan = (panA + panB) * .5;
+    const midDepth = (spA.depth + spB.depth) * .5;
+    const midCutoff = (spA.cutoff + spB.cutoff) * .5;
+    const midGain = (spA.gain + spB.gain) * .5;
+    const hueIdx = Math.min(12, Math.max(5, Math.floor(((logic?.res?.hue ?? 180) / 360) * 10) + 5));
+    const unison = scScaleFreq(hueIdx, ecologySummary().v < -.22);
+    scRecord('link', now, { pan: midPan, depth: midDepth, cutoff: midCutoff, gain: midGain }, .011 * midGain, {
+      pitch: +unison.toFixed(1),
+      pans: [+panA.toFixed(4), +panB.toFixed(4)]
+    });
+    if (!spA.input || !spB.input) return;
+    sc.played++;
+    const at = audio.currentTime + .006;
+    const oA = audio.createOscillator(), gA = audio.createGain();
+    const oB = audio.createOscillator(), gB = audio.createGain();
+    oA.type = oB.type = 'sine';
+    oA.frequency.setValueAtTime(unison * 2 ** (-2 / 12), at);
+    oA.frequency.exponentialRampToValueAtTime(unison, at + 1.2);
+    oB.frequency.setValueAtTime(unison * 2 ** (2 / 12), at);
+    oB.frequency.exponentialRampToValueAtTime(unison, at + 1.2);
+    if (spA.panNode) { spA.panNode.pan.setValueAtTime(panA, at); spA.panNode.pan.linearRampToValueAtTime(midPan, at + 1.2); }
+    if (spB.panNode) { spB.panNode.pan.setValueAtTime(panB, at); spB.panNode.pan.linearRampToValueAtTime(midPan, at + 1.2); }
+    spA.filter.frequency.setValueAtTime(spA.cutoff, at); spA.filter.frequency.linearRampToValueAtTime(midCutoff, at + 1.2);
+    spB.filter.frequency.setValueAtTime(spB.cutoff, at); spB.filter.frequency.linearRampToValueAtTime(midCutoff, at + 1.2);
+    gA.gain.setValueAtTime(.0001, at); gA.gain.exponentialRampToValueAtTime(.0055, at + .18); gA.gain.exponentialRampToValueAtTime(.0001, at + 1.45);
+    gB.gain.setValueAtTime(.0001, at); gB.gain.exponentialRampToValueAtTime(.0055, at + .18); gB.gain.exponentialRampToValueAtTime(.0001, at + 1.45);
+    oA.connect(gA); gA.connect(spA.input);
+    oB.connect(gB); gB.connect(spB.input);
+    oA.start(at); oA.stop(at + 1.5);
+    oB.start(at); oB.stop(at + 1.5);
+    oA.onended = () => {
+      try { oA.disconnect(); gA.disconnect(); oB.disconnect(); gB.disconnect(); } catch {}
+      spA.disconnect(); spB.disconnect();
+    };
+  }
+  // B1: Biome ambient occasional events (pure faceHash timing & placement).
+  function soundscapeAmbient(biome, now) {
+    if (!scAllow('ambient', now)) return;
+    const s = sc.ambSerial;
+    const bid = SC_BIOME_ID[biome] || 0;
+    const box = imageryBouquetBox();
+    const bw = Math.max(120, box.r - box.l), bh = Math.max(120, box.b - box.t);
+    let x = clamp(box.l - bw * .2 + faceHash(s, bid, 2) * bw * 1.4, 16, Math.max(16, W - 16));
+    let y = clamp(box.t + faceHash(s, bid, 3) * bh, 16, Math.max(16, H - 16));
+    if (biome === 'blaze') {
+      x = W * (.35 + faceHash(s, bid, 2) * .30);
+      y = H * (.20 + faceHash(s, bid, 3) * .25);
+    }
+    const d = faceHash(s, bid, 4);
+    const dest = (biome === 'star' || biome === 'rain' || biome === 'frost' || biome === 'storm') ? bus : dryBus;
+    const spot = soundSpot(x, y, d, dest, true);
+    const h5 = faceHash(s, bid, 5), h6 = faceHash(s, bid, 6);
+    if (biome === 'spring') {
+      const pitch = +(4000 + h5 * 2000).toFixed(1);
+      scRecord('ambient', now, spot, .005 * spot.gain, { pitch });
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .004;
+      const osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(pitch, at);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.005, at + .002);
+      g.gain.exponentialRampToValueAtTime(.0001, at + .016);
+      osc.connect(g); g.connect(spot.input);
+      osc.start(at); osc.stop(at + .025);
+      osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch {} spot.disconnect(); };
+    } else if (biome === 'blaze') {
+      scRecord('ambient', now, spot, .007 * spot.gain);
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .004;
+      const src = audio.createBufferSource(), hp = audio.createBiquadFilter(), g = audio.createGain();
+      src.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 2000;
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.007, at + .001);
+      g.gain.exponentialRampToValueAtTime(.0001, at + .006);
+      src.connect(hp); hp.connect(g); g.connect(spot.input);
+      src.start(at, h5 * .35); src.stop(at + .015);
+      src.onended = () => { try { src.disconnect(); hp.disconnect(); g.disconnect(); } catch {} spot.disconnect(); };
+    } else if (biome === 'star') {
+      const idx = 15 + Math.floor(h5 * 5);
+      const pitch = +scScaleFreq(idx, false).toFixed(1);
+      scRecord('ambient', now, spot, .007 * spot.gain, { pitch });
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .004;
+      const osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(pitch, at);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.007, at + .015);
+      g.gain.exponentialRampToValueAtTime(.0001, at + 1.6);
+      const ang = h6 * TAU, wx = .75 * Math.sin(ang), wz = .75 * Math.cos(ang);
+      scScheduleMove(spot, wx, .4, wz, 1.6, at);
+      osc.connect(g); g.connect(spot.input);
+      osc.start(at); osc.stop(at + 1.65);
+      osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch {} spot.disconnect(); };
+    } else if (biome === 'study') {
+      scRecord('ambient', now, spot, .007 * spot.gain);
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .004;
+      const nodes = [];
+      let last = null;
+      for (let k = 0; k < 2; k++) {
+        const t0 = at + k * .095;
+        const src = audio.createBufferSource(), band = audio.createBiquadFilter(), g = audio.createGain();
+        src.buffer = noise; band.type = 'bandpass'; band.frequency.value = 1800; band.Q.value = 2.2;
+        g.gain.setValueAtTime(.0001, t0);
+        g.gain.exponentialRampToValueAtTime(k ? .0055 : .007, t0 + .015);
+        g.gain.exponentialRampToValueAtTime(.0001, t0 + .082);
+        src.connect(band); band.connect(g); g.connect(spot.input);
+        src.start(t0, ((h5 + k * .21) % 1) * .35); src.stop(t0 + .095);
+        nodes.push(src, band, g); last = src;
+      }
+      if (last) last.onended = () => { for (const n of nodes) try { n.disconnect(); } catch {} spot.disconnect(); };
+    } else if (biome === 'rain') {
+      const pitch = +(1200 + h5 * 1200).toFixed(1);
+      scRecord('ambient', now, spot, .007 * spot.gain, { pitch });
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .004;
+      const osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(pitch, at);
+      osc.frequency.exponentialRampToValueAtTime(pitch * .82, at + .05);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.007, at + .004);
+      g.gain.exponentialRampToValueAtTime(.0001, at + .052);
+      osc.connect(g); g.connect(spot.input);
+      osc.start(at); osc.stop(at + .065);
+      osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch {} spot.disconnect(); };
+    } else if (biome === 'autumn') {
+      const grains = 3 + Math.floor(h5 * 3);
+      const dir = h6 < .5 ? 1 : -1;
+      scRecord('ambient', now, spot, .006 * spot.gain);
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .004;
+      const totalDur = grains * .085 + .06;
+      if (spot.panNode) {
+        spot.panNode.pan.setValueAtTime(-.62 * dir, at);
+        spot.panNode.pan.linearRampToValueAtTime(.62 * dir, at + totalDur);
+      }
+      const nodes = [];
+      let last = null;
+      for (let k = 0; k < grains; k++) {
+        const t0 = at + k * .085;
+        const src = audio.createBufferSource(), band = audio.createBiquadFilter(), g = audio.createGain();
+        src.buffer = noise; band.type = 'bandpass';
+        band.frequency.value = 2400 + faceHash(s, k, 7) * 1400; band.Q.value = 2.6;
+        g.gain.setValueAtTime(.0001, t0);
+        g.gain.exponentialRampToValueAtTime(.006, t0 + .008);
+        g.gain.exponentialRampToValueAtTime(.0001, t0 + .042);
+        src.connect(band); band.connect(g); g.connect(spot.input);
+        src.start(t0, faceHash(s, k, 8) * .35); src.stop(t0 + .055);
+        nodes.push(src, band, g); last = src;
+      }
+      if (last) last.onended = () => { for (const n of nodes) try { n.disconnect(); } catch {} spot.disconnect(); };
+    } else if (biome === 'frost') {
+      const clicks = 2 + Math.floor(h5 * 2);
+      const baseP = +(3000 + h6 * 2000).toFixed(1);
+      scRecord('ambient', now, spot, .007 * spot.gain, { pitch: baseP });
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .004;
+      const nodes = [];
+      let last = null;
+      for (let k = 0; k < clicks; k++) {
+        const t0 = at + k * (.048 + faceHash(s, k, 9) * .032);
+        const osc = audio.createOscillator(), g = audio.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(clamp(baseP * (.92 + faceHash(s, k, 10) * .18), 3000, 5000), t0);
+        g.gain.setValueAtTime(.0001, t0);
+        g.gain.exponentialRampToValueAtTime(.007, t0 + .0015);
+        g.gain.exponentialRampToValueAtTime(.0001, t0 + .009);
+        osc.connect(g); g.connect(spot.input);
+        osc.start(t0); osc.stop(t0 + .018);
+        nodes.push(osc, g); last = osc;
+      }
+      if (last) last.onended = () => { for (const n of nodes) try { n.disconnect(); } catch {} spot.disconnect(); };
+    } else if (biome === 'storm') {
+      scRecord('ambient', now, spot, .010 * spot.gain);
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .005;
+      const src = audio.createBufferSource(), lp = audio.createBiquadFilter(), g = audio.createGain();
+      src.buffer = noise; src.loop = true;
+      lp.type = 'lowpass'; lp.frequency.value = 200; lp.Q.value = .7;
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.010, at + .22);
+      g.gain.exponentialRampToValueAtTime(.0001, at + 1.5);
+      if (spot.panNode) {
+        spot.panNode.pan.setValueAtTime(spot.pan, at);
+        spot.panNode.pan.linearRampToValueAtTime(clamp(spot.pan + (h5 < .5 ? -.25 : .25), -.85, .85), at + 1.5);
+      }
+      src.connect(lp); lp.connect(g); g.connect(spot.input);
+      src.start(at); src.stop(at + 1.55);
+      src.onended = () => { try { src.disconnect(); lp.disconnect(); g.disconnect(); } catch {} spot.disconnect(); };
+    } else if (biome === 'thorn') {
+      const f0 = +(520 + h5 * 240).toFixed(1);
+      scRecord('ambient', now, spot, .007 * spot.gain, { pitch: f0 });
+      if (!spot.input) return;
+      sc.played++;
+      const at = audio.currentTime + .004;
+      const osc = audio.createOscillator(), band = audio.createBiquadFilter(), g = audio.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f0, at);
+      osc.frequency.exponentialRampToValueAtTime(f0 * .52, at + .45);
+      band.type = 'bandpass'; band.Q.value = 8;
+      band.frequency.setValueAtTime(f0, at);
+      band.frequency.exponentialRampToValueAtTime(f0 * .52, at + .45);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(.007, at + .04);
+      g.gain.exponentialRampToValueAtTime(.0001, at + .45);
+      const ang = h6 * TAU, wx = .65 * Math.sin(ang), wz = .65 * Math.cos(ang);
+      scScheduleMove(spot, wx, .2, wz, .45, at);
+      osc.connect(band); band.connect(g); g.connect(spot.input);
+      osc.start(at); osc.stop(at + .48);
+      osc.onended = () => { try { osc.disconnect(); band.disconnect(); g.disconnect(); } catch {} spot.disconnect(); };
+    }
+  }
+  function scScheduleNextAmbient(biome, now) {
+    const range = SC_BIOME_AMB[biome];
+    const spec = BIOMES[biome];
+    if (!range || !spec || spec.weather === 'none') {
+      sc.ambNextAt = Infinity;
+      return;
+    }
+    const [lo, hi] = range;
+    const h = faceHash(++sc.ambSerial, SC_BIOME_ID[biome] || 0, 1);
+    const mult = (mode === 'solo' && life.asleep) ? 2 : 1;
+    sc.ambNextAt = now + (lo + h * (hi - lo)) * mult;
+  }
+  function soundscapeTick(dt) {
+    const now = scClock();
+    const eco = ecologySummary();
+    if (!sc.synced) {
+      sc.synced = true;
+      sc.biome = eco.biome;
+      sc.reverbSec = scReverbSeconds(eco.biome);
+      sc.prevBramble = brambleNow();
+      sc.prevStartle = life.startle;
+      sc.prevAsleep = life.asleep;
+      sc.facePhase = mien.phase;
+      sc.faceCount = mien.count;
+    }
+    // B1/B2/B3 + C5: Biome change, bed level & reverb.
+    sc.bedLevel = soundscapeLevel(eco);
+    if (eco.biome !== sc.biome) {
+      const from = sc.biome, to = eco.biome;
+      sc.biome = to;
+      sc.reverbSec = scReverbSeconds(to);
+      sc.ambNextAt = Infinity;
+      if (from !== 'seed' && to !== 'seed') soundscapeSeason(to, now);
+    }
+    // C7: Startle, hold/choke, sleep/wake (solo life states).
+    if (mode === 'solo') {
+      if (life.startle > .4 && sc.prevStartle <= .4) soundscapeStartle(now);
+      sc.prevStartle = life.startle;
+      const holdingNow = life.hold > .3 || life.choke > .3;
+      if (holdingNow && !sc.holding) {
+        sc.holding = true;
+        soundscapeBedMod('hold', now, 1200, .55);
+      } else if (!holdingNow && sc.holding) {
+        sc.holding = false;
+        sc.holdReleaseAt = now;
+        sc.holdFromCutoff = sc.bedCutoff;
+        sc.holdFromGain = sc.bedGainScale;
+      }
+      if (life.asleep && !sc.prevAsleep) {
+        sc.prevAsleep = true;
+        sc.wakeAt = -1e9;
+        soundscapeBedMod('sleep', now, 900, .5);
+        if (Number.isFinite(sc.ambNextAt) && sc.ambNextAt > now) {
+          sc.ambNextAt = now + (sc.ambNextAt - now) * 2;
+        }
+      } else if (!life.asleep && sc.prevAsleep) {
+        sc.prevAsleep = false;
+        sc.wakeAt = now;
+        sc.wakeFromCutoff = sc.bedCutoff;
+        sc.wakeFromGain = sc.bedGainScale;
+        soundscapeBedMod('wake', now, SC_BED_OPEN_CUTOFF, 1);
+      }
+    }
+    // Compute effective bed gainScale & cutoff from C7 states.
+    let gScale = 1, cut = SC_BED_OPEN_CUTOFF;
+    if (mode === 'solo') {
+      if (life.asleep) {
+        gScale = Math.min(gScale, .5);
+        cut = Math.min(cut, 900);
+      } else if (now - sc.wakeAt < 1500) {
+        const u = smooth(clamp01((now - sc.wakeAt) / 1500));
+        gScale = Math.min(gScale, sc.wakeFromGain + (1 - sc.wakeFromGain) * u);
+        cut = Math.min(cut, sc.wakeFromCutoff + (SC_BED_OPEN_CUTOFF - sc.wakeFromCutoff) * u);
+      }
+      if (sc.holding) {
+        gScale = Math.min(gScale, .55);
+        cut = Math.min(cut, 1200);
+      } else if (now - sc.holdReleaseAt < 400) {
+        const u = smooth(clamp01((now - sc.holdReleaseAt) / 400));
+        gScale = Math.min(gScale, sc.holdFromGain + (1 - sc.holdFromGain) * u);
+        cut = Math.min(cut, sc.holdFromCutoff + (SC_BED_OPEN_CUTOFF - sc.holdFromCutoff) * u);
+      }
+      const se = (now - sc.startleAt) / 1000;
+      if (se >= 0 && se < .9) {
+        const duck = se < .04 ? 1 - .7 * (se / .04) : se < .4 ? .3 : .3 + .7 * smooth((se - .4) / .5);
+        gScale *= duck;
+      }
+    }
+    sc.bedGainScale = gScale;
+    sc.bedCutoff = cut;
+    // C6: Weather-face phase transitions.
+    if (mien.phase !== sc.facePhase || (mien.phase === 'gather' && mien.count !== sc.faceCount)) {
+      sc.facePhase = mien.phase;
+      sc.faceCount = mien.count;
+      if (mien.phase) soundscapeFace(mien.phase, now);
+    }
+    // C2: Tabletop word-petal touchdowns.
+    for (let i = 0; i < petals.length; i++) {
+      const p = petals[i];
+      if (!p.release || p._scLanded) continue;
+      const tt = touchTime(p);
+      if (now >= tt) {
+        p._scLanded = true;
+        if (now - tt <= 250) soundscapePetal(p, now);
+      }
+    }
+    // C1: Rotating music box — track each flower's rotated azimuth around front.
+    for (let i = 0; i < flowers.length; i++) {
+      const f = flowers[i];
+      if (!f.planted || f.replacement || f.s < .3 || !Number.isFinite(f.headWorldX)) continue;
+      const rx = ca * f.headWorldX + sa * f.headWorldZ;
+      const rz = ca * f.headWorldZ - sa * f.headWorldX;
+      const ang = Math.atan2(rx, rz);
+      const prev = sc.boxAngles.get(f.slot);
+      sc.boxAngles.set(f.slot, ang);
+      if (prev === undefined || Math.abs(ang - prev) > 1.2) continue;
+      const pick = (f.slot % 2 ? 1 : -1) * (.08 + .24 * faceHash(f.slot, 19, 3));
+      if (prev < pick && ang >= pick) soundscapeBox(f, now);
+    }
+    // B1: Biome ambient occasional events.
+    if (sc.bedLevel >= .10 && SC_BIOME_AMB[sc.biome]) {
+      if (!Number.isFinite(sc.ambNextAt)) scScheduleNextAmbient(sc.biome, now);
+      else if (now >= sc.ambNextAt) {
+        soundscapeAmbient(sc.biome, now);
+        scScheduleNextAmbient(sc.biome, now);
+      }
+    } else {
+      sc.ambNextAt = Infinity;
+    }
+    scUpdateBedAudio(now);
+  }
+  function soundscapeReset() {
+    sc.counts = freshSoundscapeCounts();
+    sc.played = 0;
+    sc.log.length = 0;
+    sc.window.length = 0;
+    sc.lastAt = { box: -1e9, petal: -1e9, season: -1e9, startle: -1e9 };
+    sc.creakAt.clear();
+    sc.biome = 'seed';
+    sc.bedLevel = 0;
+    sc.bedGainScale = 1;
+    sc.bedCutoff = SC_BED_OPEN_CUTOFF;
+    sc.reverbSec = 1.2;
+    sc.prevStartle = 0;
+    sc.startleAt = -1e9;
+    sc.holding = false;
+    sc.holdReleaseAt = -1e9;
+    sc.holdFromCutoff = SC_BED_OPEN_CUTOFF;
+    sc.holdFromGain = 1;
+    sc.prevAsleep = false;
+    sc.wakeAt = -1e9;
+    sc.wakeFromCutoff = SC_BED_OPEN_CUTOFF;
+    sc.wakeFromGain = 1;
+    sc.facePhase = '';
+    sc.faceCount = 0;
+    sc.prevBramble = 0;
+    sc.lastMomentKey = '';
+    sc.ambNextAt = Infinity;
+    sc.ambSerial = 0;
+    sc.thornSerial = 0;
+    sc.boxAngles.clear();
+    sc.yawRate = 0;
+    sc.synced = false;
+    while (sc.beds.length) scDisposeBed(sc.beds.pop());
+    for (let i = sc.reverbs.length - 1; i >= 0; i--) {
+      if (sc.reverbs[i].fading) { scDisposeReverb(sc.reverbs[i]); sc.reverbs.splice(i, 1); }
+    }
+  }
+  function soundscapeState() {
+    return {
+      bed: {
+        biome: sc.biome,
+        level: +sc.bedLevel.toFixed(4),
+        gainScale: +sc.bedGainScale.toFixed(4),
+        cutoff: Math.round(sc.bedCutoff),
+        reverb: sc.reverbSec
+      },
+      counts: { ...sc.counts },
+      played: sc.played
+    };
+  }
+  function soundscapeLog(n = 20) {
+    const k = Math.max(0, Math.floor(Number(n) || 0));
+    return k ? sc.log.slice(-k).map(e => e.pans ? { ...e, pans: e.pans.slice() } : { ...e }) : [];
+  }
   function freeSlot() {
     // Estimate the view at arrival. Prefer an unused stem with space around its head.
     const c = Math.cos(yaw + 0.46),
@@ -5715,6 +6923,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     recent = [];
     clearPointerPhrase();
     imageryReset();
+    soundscapeReset();
     rateBins.fill(0);
     simTime = 0;
     soloClock = Date.now();
@@ -5794,7 +7003,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (reading) {
       // Counted once per read word, wherever it lands. A paused preview restores it from its journal.
       const level = brambleStep(bramble, reading);
-      if (level !== bramble) { bramble = level; shapeDirty = true; }
+      if (level !== bramble) {
+        const grew = level > bramble;
+        bramble = level;
+        shapeDirty = true;
+        if (grew) soundscapeThorn(level);
+      }
     }
     if (source.scene) {
       const scene=source.scene, before=scene.sem, oldKind=scene.kind, mood=recentReadings;
@@ -9185,7 +10399,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (Math.abs(dyaw) > 1e-6) {
       const wrapped = dyaw > Math.PI ? dyaw - TAU : dyaw < -Math.PI ? dyaw + TAU : dyaw;
       if (Math.abs(wrapped) > 1e-6) imageryYawDir = wrapped > 0 ? 1 : -1;
-    }
+      sc.yawRate = dt > 1e-6 ? wrapped / dt : 0;
+    } else sc.yawRate = 0;
     ca = Math.cos(yaw);
     sa = Math.sin(yaw);
     // A recital reserves a band under the top bar for its subtitles; the bouquet sits lower and a little smaller.
@@ -9913,6 +11128,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (t.load?.level === 1 && now - t.load.at >= LOAD_EASE) {
         t.breakPose = {x:t.x, y:t.labelY, knot:t.x + clamp(t.ax-t.x,-t.half,t.half),
           edge:clamp(t.x < W/2 ? .20 : .80,(t.half+4)/W,1-(t.half+4)/W), landed:false};
+        soundscapeSnap(t, now);
         updateBrokenTag(t, now);
       }
     }
@@ -10936,6 +12152,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     updateBeads(dt);
     if (article && article.unsettled.length) articleSettle();
     updateTags(dt, paint);
+    soundscapeTick(dt);
     if (paint) {
       updateMound();
       if (cardFlower) positionCard();
@@ -12115,7 +13332,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     layer.style.opacity = '1';
     blendUntil = performance.now() + 450;
   }
-  function readRoomLoads(result, event) {
+  function readRoomLoads(result, event, replay = false) {
     const now = event.t + FALL, b = result.bouquet;
     loads = event.k === 'reset' ? new Map() : new Map(loads);
     for (const hit of result.hits) {
@@ -12125,7 +13342,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const fresh = {...hit, born:hit.serial};
       let anchor = tag || fresh;
       if (prior) anchor = prior.level === 1 ? fresh : prior.anchor;
-      addReading(anchor, now, event);
+      const load = addReading(anchor, now, event);
+      if (!replay && load.level > load.from && load.level < 1 && load.level >= 2 / 8 - 1e-6) {
+        const liveTag = tags.find(t => t.word && t.word.toLowerCase() === key && t.fade < 0);
+        const f = liveTag?.flower || flowers.find(x => x.slot === anchor.slot);
+        soundscapeCreak(liveTag || { word: anchor.word, load, flower: f }, roomClock);
+      }
     }
     pruneLoads(now, key => b.tags.some(t => t.word.toLowerCase() === key));
   }
@@ -12238,6 +13460,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     syncPlots();
     recentReadings=b.readings;
+    if (!animate) sc.prevBramble = b.bramble;
     typed = b.total;
     fed = b.fed;
     recent = b.recent.slice();
@@ -12491,6 +13714,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       closeCard(); closePalette(); sceneViews.fill(null);
       wordWaves.length = petals.length = beads.length = 0;
       imageryReset();
+    soundscapeReset();
 
       toast('重新播種');
       return;
@@ -12521,11 +13745,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (result.voiced) feelSound(result.voiced,(event.s-1)*.5);
       if (result.notice) toast(result.notice);
       else if (result.grown && !seedTold) { seedTold=true; toast('桌上長出了'+sceneKinds.get(result.grown).label+' · 繼續寫到它，它就長實'); }
+      if (result.bouquet.bramble > sc.prevBramble) soundscapeThorn(result.bouquet.bramble, roomClock);
+      sc.prevBramble = result.bouquet.bramble;
       if (result.moment) {
         const m=result.moment;
         const name=i=>cleanName(logic.people[i].split('|').slice(1).join('|')) || cleanName(seats[i]?.name) || '同桌';
         feelHold=performance.now()+2600;
         toast(name(m.other)+' 和 '+name(m.s)+' 同感'+(m.label?' · '+m.label:''));
+        soundscapeLink(m, roomClock);
       }
     }
   }
@@ -12599,6 +13826,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           clearPointerPhrase();
           clearHeavy();
           imageryReset();
+    soundscapeReset();
         }
         base = snap;
         for (const [k, e] of history)
@@ -12652,7 +13880,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         clearPointerPhrase();
         clearHeavy();
       }
-      readRoomLoads(result, e);
+      readRoomLoads(result, e, replay);
       ring.set(e.key, {hash:logicHash, loads});
       if (ring.size > 128) ring.delete(ring.keys().next().value);
       if (replay && e.k==='reset') {
@@ -12777,6 +14005,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         showModel(logic, false);
         fallers.length = beads.length = petals.length = 0;
         imageryReset();
+    soundscapeReset();
       }
       if (!cursor && nextEpoch && (!epoch || epoch !== nextEpoch)) {
         // New generations carry their creation time even after the founder leaves.
@@ -13169,6 +14398,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       state: imageryState,
       motes: imageryMotes,
       box: imageryBouquetBox
+    },
+    soundscape: {
+      state: soundscapeState,
+      log: soundscapeLog
     },
     life: {
       set: (name, on) => { if (name === 'voice' || name === 'compass' || name === 'face') setLife(name, on); },

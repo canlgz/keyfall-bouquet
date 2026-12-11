@@ -252,6 +252,26 @@
 
 字被讀出正面或負面的意思時，聲音會跟著變。讀到負面的詞之後，花束原本的撥弦會改用同一個主音上的小調五聲音階，聽起來暗一些，十幾秒內慢慢回到原本明亮的大調。帶情感的詞自己也會回應一聲：正面的詞是兩三個往上走的音，負面的詞是較低、較柔、往下走的音。讀不出情感的詞不改變任何聲音。同一個詞組用點的反覆澆時，調性會維持，但回應聲不會每一輪都重複。
 
+## 空間聲景
+
+從 v2.5 起，花束周圍多了一層空間感，原本只在畫面上看得到的許多時刻也會發出很輕的聲音，全部跟著右上角的「聲音開／關」走，不另外加開關。
+
+- **聲音有左右與遠近。** 每個新聲音都會放在事件發生的畫面位置：在左側就偏左耳、在右側就偏右耳；落在花瓶後面的聲音會變悶、也略小聲，在正前方的則比較明亮。持續較久的聲音（例如換季、花靈聚散、同桌共感連線，以及較長的環境事件）會跟著來源在空間裡移動。
+- **每個生態有自己的空氣。** 進入生態之後，背景會浮出一層極輕的底聲與專屬長度的殘響（靜水茶煙的殘響最長、流年書齋最短），並依生態偶爾冒出細小的環境聲——春園的高音微點、盛夏的劈啪火星、星夜的高音餘韻、書齋的翻頁、煙雨的水滴、秋落的落葉擦地、寒雪的冰裂、狂風的遠雷、荊棘的枝條吱嘎（亂草沿用既有的風聲）。換季時新舊底聲與殘響會在三秒內交叉淡換；乾旱時底聲會跟著降下來。
+- **哪些時刻會響。**
+  - **轉動音盒**：停筆三秒以上、還沒睡著時，花頭轉過正前方會輕撥那朵花自己的音（全畫面 0.9 秒最多一聲；減少動態時不轉也不響）。
+  - **花瓣落桌**：字花瓣觸到桌面的那一刻有一聲像紙片輕觸桌面的微響，落在花瓶後面的較悶。
+  - **關鍵字變重與斷線**：同一個關鍵字重複第 2 到第 7 次，牽著它的線每次會發出一聲越來越低的吱嘎；第 8 次線斷開時先有一聲乾脆的斷裂聲，再接上原本的落地聲。
+  - **換季**：生態從一個換到另一個時（不含第一次從種子進入），會有兩個音的柔和和弦從左耳移向右耳。
+  - **花靈的聚散**：天氣粒子聚成臉時氣流從兩側收進臉的位置；停留時依冷暖發出大三度或小三度的柔和雙音（睡著的臉是一個低音）；散開時順著天氣方向淡出。
+  - **嚇一跳、屏息、睡著與醒來**：嚇一跳時底聲瞬間壓低並響起兩下左下角羅盤位置的低心跳；等模型回應而屏息時底聲收暗；睡著時底聲變輕變悶、偶發環境聲的間隔拉長一倍；醒來後在 1.5 秒內慢慢打開。
+  - **長刺**：荊棘每升一級，花束一側有一聲乾的刮擦與低悶響。
+  - **共感連線**：一起澆花出現共感時刻，兩個柔和的音各自從兩朵花出發，在 1.2 秒內向中間靠攏並合為同音。
+
+為了不干擾原本的撥弦，所有新聲音與環境偶發事件全畫面每秒最多四個；打字很快（每秒八鍵以上）時，轉動音盒與偶發環境聲會先暫停。
+
+**限制。** 建議戴耳機才能聽出左右聲像與遠近悶亮的差別；底聲刻意設得很輕，只像房間裡有一層空氣，在音量較小的內建喇叭上可能聽不太出來；同桌一起澆花時，聲景完全在各自的機器上本機產生，每台裝置各自發聲，不會跨裝置同步；這一版只用左右聲像搭配濾波與音量模擬遠近，沒有用 HRTF 做三維定位。
+
 ## 造景：桌上的物件
 
 花束插在花瓶裡，立在一張小圓桌上；桌子、花瓶和桌上的東西都跟花束用同一個視角一起轉，轉到後面時會被花瓶和花擋住。畫面以花束為主，桌面的邊緣可能超出畫面。
@@ -371,4 +391,5 @@
 - 心語、情緒羅盤、心跳與回信在原始碼的「生命感」區塊（`life` 是狀態，`BIOME_LINES` 與 `RETURN_LINES` 是辭典模式的句子，`LETTER_SYSTEM` 是回信的提示詞）。`node tests/test-room.js --only life` 可以單獨跑這一段的測試。
 - 花靈也在「生命感」區塊（`FACE_STATES`、`FACE_BIOMES`、`FACE_REACT` 是表情表，`mienTick` 判斷觸發與聚停散階段，`sampleFaceTargets` 與 `placeApparition` 取字形目標點與避開介面，`spawnApparition` 建立粒子，`drawApparition` 畫出各生態的天氣粒子聚散，抖動與選點只用純函式 `faceHash`，不動花束的亂數）。規格在 `docs/SPEC-v2.3-weather-face.md`；`node tests/test-room.js --only face` 單獨跑它的測試。
 - 意象語法（v2.4）在「意象音色」與「意象語法」區塊：`imageryScaleFreq` 與 `imageSound` 負責七種意象音色，`imageryReset`、`pruneImagery`、`spawnImagery`、`evalImageryMote`、`drawImagery` 負責落詞時的意象一陣，`drawImageryWeather` 在 `drawEcology` 後補上意象天氣層，`imageryState` 與 `imageryMotes` 掛在 `__kf.imagery` 供測試檢查（一律用 `faceHash`，不動花瓣的 `vary()` 與亂數）。規格在 `docs/SPEC-v2.4-imagery-grammar.md`；`node tests/test-room.js --only imagery` 單獨跑它的測試。
+- 空間聲景（v2.5）在「空間聲景」區塊：`depthOf`、`soundSpotParams`、`soundSpot`、`scScheduleMove` 負責左右聲像、深度濾波與移動排程；`scReverbSeconds`、`scBuildIR`、`soundscapeInitAudio`、`scSwitchReverb`、`scDisposeReverb` 負責以 `faceHash` 產生脈衝響應的 `ConvolverNode` 殘響與三秒交叉淡換；`scCreateBed`、`scSwitchBed`、`scDisposeBed`、`scUpdateBedAudio`、`soundscapeLevel`、`soundscapeAmbient`、`scScheduleNextAmbient` 負責各生態底聲與偶發環境事件；`soundscapeBox`、`soundscapePetal`、`soundscapeCreak`、`soundscapeSnap`、`soundscapeSeason`、`soundscapeFace`、`soundscapeStartle`、`soundscapeBedMod`、`soundscapeThorn`、`scTargetPoint`、`soundscapeLink` 負責 C1–C9 九種觸動；`scAllow`、`scRecord`、`soundscapeTick`、`soundscapeReset`、`soundscapeState`、`soundscapeLog` 負責每秒四聲上限與 `__kf.soundscape` 測試介面（另只在 `tone()` 的 StereoPanner 前插入預設 18 kHz 的低通濾波供轉動音盒使用，不改既有十四種聲音與 `Math.random` 次數）。規格在 `docs/SPEC-v2.5-soundscape.md`；`node tests/test-room.js --only soundscape` 單獨跑它的測試。
 - 模型判讀的程式在原始碼的「模型判讀」區塊（`LLM_SYSTEM` 是提示詞、`LLM_SCHEMA` 是回傳格式）。示範文學的預先讀數 `LLM_PRESETS` 由 `OPENAI_API_KEY=… EFFORT=low node tools/gen-presets.js gpt-6.2-sol > presets.json` 產生，再貼回原始碼。測試不連網，用 `__kf.judge.oracle(fn)` 以函式代替模型。`OPENAI_API_KEY=… node tools/eval-undertone.js` 用 `tests/undertone-cases.json` 的例句實際呼叫模型，統計情感類型命中、落差偵測、平鋪直敘被誤判的比例與延遲，改提示詞前後可以各跑一次比較。

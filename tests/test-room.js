@@ -2171,6 +2171,260 @@ async function testImagery() {
 
   console.log('Passed imagery grammar: seven bursts and motions, lifespans, caps, per-category throttles, reduced motion, determinism, unchanged petal landings, ambient weather, room mode, and zero new storage or Math.random.');
 }
+// 空間聲景 (v2.5): spatialization, biome beds & reverb, nine new triggers (C1-C9), density cap & determinism.
+async function testSoundscape() {
+  const beforeKeys = new Set(disk.keys());
+  const c = client(false, false, { width: 1280, height: 760 });
+  const k = c.k;
+  const S = () => k.soundscape.state();
+  const L = (n = 200) => k.soundscape.log(n);
+
+  // Verify initial state & schema after reset
+  k.reset(5);
+  const init = S();
+  assert.equal(init.bed.biome, 'seed');
+  assert.equal(init.bed.level, 0);
+  assert.equal(init.played, 0);
+  assert.deepEqual(Object.keys(init.counts).sort(), [
+    'ambient', 'box', 'creak', 'faceGather', 'faceHold', 'faceScatter',
+    'hold', 'link', 'petal', 'season', 'sleep', 'snap', 'startle', 'thorn', 'wake'
+  ]);
+
+  // 1. 轉動音盒 (C1): grow flowers, stop typing, advance 20s -> counts.box >= 3, intervals >= 0.9s, pan has + and -;
+  //    idle < 3s (just typed a key) -> does not ring; reduced motion -> counts.box === 0.
+  k.reset(5);
+  k.feed('happy joy warm bright spring bloom smile sunshine ');
+  k.advance(2.5);
+  assert.equal(S().counts.box, 0, 'music box silent before 3s idle');
+  k.advance(20);
+  const boxEvents = L(200).filter(e => e.kind === 'box');
+  assert(S().counts.box >= 3 && boxEvents.length >= 3, 'counts.box >= 3 over 20s idle: ' + S().counts.box);
+  for (let i = 1; i < boxEvents.length; i++) {
+    assert(boxEvents[i].t - boxEvents[i - 1].t >= 899, 'adjacent box interval >= 0.9s: ' + (boxEvents[i].t - boxEvents[i - 1].t));
+  }
+  assert(boxEvents.some(e => e.pan < 0) && boxEvents.some(e => e.pan > 0), 'box pan has both negative and positive: ' + boxEvents.map(e => e.pan));
+  // Typing a key resets idle < 3s so box pauses
+  const boxBeforeKey = S().counts.box;
+  k.feed('a');
+  k.advance(2.5);
+  assert.equal(S().counts.box, boxBeforeKey, 'box does not ring within 3s of typing a key');
+  // Reduced motion: counts.box === 0
+  const still = client(false, false, { width: 1280, height: 760, reduced: true });
+  still.k.reset(5);
+  still.k.feed('happy joy warm bright spring bloom ');
+  still.k.advance(20);
+  assert.equal(still.k.soundscape.state().counts.box, 0, 'reduced motion: counts.box === 0');
+
+  // 2. 花瓣落桌 (C2): one meaningful word -> counts.petal in 1..6, intervals >= 150ms, depth in 0..1,
+  //    and depth > .5 has lower cutoff than depth < .5.
+  k.reset(7);
+  k.feed('love ');
+  k.advance(14);
+  const singlePetals = L(200).filter(e => e.kind === 'petal');
+  assert(S().counts.petal >= 1 && S().counts.petal <= 6, 'single word counts.petal in 1..6: ' + S().counts.petal);
+  for (let i = 1; i < singlePetals.length; i++) {
+    assert(singlePetals[i].t - singlePetals[i - 1].t >= 149, 'adjacent petal interval >= 150ms');
+  }
+  for (const e of singlePetals) assert(e.depth >= 0 && e.depth <= 1, 'petal depth in 0..1: ' + e.depth);
+  // Check front vs back cutoff across petals (add more words if single word happened to fall all on one side)
+  k.reset(7);
+  k.feed('love ');
+  k.advance(2);
+  k.feed('rain ');
+  k.advance(2);
+  k.feed('wind ');
+  k.advance(14);
+  const allPetals = L(200).filter(e => e.kind === 'petal');
+  const frontP = allPetals.filter(e => e.depth < .5);
+  const backP = allPetals.filter(e => e.depth > .5);
+  assert(frontP.length > 0 && backP.length > 0, 'both front (depth<.5) and back (depth>.5) petals observed');
+  const maxBackCut = Math.max(...backP.map(e => e.cutoff));
+  const minFrontCut = Math.min(...frontP.map(e => e.cutoff));
+  assert(maxBackCut < minFrontCut, 'depth>.5 cutoff (' + maxBackCut + ') < depth<.5 cutoff (' + minFrontCut + ')');
+
+  // 3. 關鍵字越來越重 (C3 & C4): repeat same keyword 8 times -> 6 creaks (2nd-7th) with decreasing pitch, 8th -> 1 snap.
+  k.reset(42);
+  k.feed('book ');
+  k.advance(.45);
+  for (let repeat = 1; repeat <= 8; repeat++) {
+    k.feed('book ');
+    k.advance(.5);
+  }
+  const creaks = L(200).filter(e => e.kind === 'creak');
+  const snaps = L(200).filter(e => e.kind === 'snap');
+  assert.equal(S().counts.creak, 6, '6 creaks on repeats 2..7: ' + S().counts.creak);
+  assert.equal(creaks.length, 6);
+  for (let i = 1; i < creaks.length; i++) {
+    assert(creaks[i].pitch < creaks[i - 1].pitch, 'creak pitch decreases: ' + creaks.map(e => e.pitch));
+  }
+  assert.equal(S().counts.snap, 1, '1 snap on 8th repeat: ' + S().counts.snap);
+  assert.equal(snaps.length, 1);
+
+  // 4. 換季 (C5): first transition from seed does NOT count; changing biome -> counts.season === 1,
+  //    bed.biome & bed.reverb update; another change within 8s does not increment.
+  k.reset(5);
+  k.feed('happy joy love warm spring bright ');
+  k.advance(.3);
+  const firstBiome = S().bed.biome;
+  assert(firstBiome !== 'seed', 'entered first biome from seed: ' + firstBiome);
+  assert.equal(S().counts.season, 0, 'first biome from seed does not trigger season sound');
+  k.feed('雨 下雨 眼淚 哭 悲傷 哀傷 雨 細雨 ');
+  k.advance(.3);
+  assert.equal(S().bed.biome, 'rain', 'switched to rain biome: ' + S().bed.biome);
+  assert.equal(S().bed.reverb, 1.4, 'rain reverb is 1.4s');
+  assert.equal(S().counts.season, 1, 'season change increments counts.season to 1');
+  // Change again within 8s (e.g. to weeds) -> bed updates, counts.season stays 1
+  for (let i = 0; i < 4; i++) { k.feed('asdf jkl; qwer uiop zxcv bnm '); k.advance(.2); }
+  k.advance(.3);
+  assert.equal(S().bed.biome, 'weeds');
+  assert.equal(S().bed.reverb, 1.2);
+  assert.equal(S().counts.season, 1, 'second season change within 8s is throttled');
+
+  // 5. 臉的聚散 (C6): trigger weather face -> faceGather, faceHold, faceScatter in order; pan sign matches face.x side.
+  k.reset(5);
+  k.feed('i am so happy and i love this joy. ');
+  k.advance(.1);
+  const faceX = k.life.state().face.x;
+  assert(k.life.state().face.shown, 'face triggered');
+  k.advance(4.2);
+  const faceKinds = L(200).filter(e => e.kind === 'faceGather' || e.kind === 'faceHold' || e.kind === 'faceScatter');
+  assert.deepEqual(Array.from(faceKinds, e => e.kind), ['faceGather', 'faceHold', 'faceScatter'], 'face sequence: ' + faceKinds.map(e => e.kind));
+  const expectedSign = faceX < 640 ? -1 : faceX > 640 ? 1 : 0;
+  for (const e of faceKinds) {
+    assert.equal(Math.sign(e.pan), expectedSign, 'face pan sign matches face.x (' + faceX + '): pan=' + e.pan);
+  }
+
+  // 6. 嚇一跳、屏息、睡著、醒來 (C7)
+  k.reset(5);
+  k.feed('i am so happy. ');
+  k.advance(.2);
+  k.feed('then i cry in grief. ');
+  k.advance(.1);
+  assert(S().counts.startle >= 1, 'startle counted');
+  assert(S().bed.gainScale <= .35, 'within 0.2s of startle bed.gainScale <= .35: ' + S().bed.gainScale);
+  k.advance(1.0);
+  assert(S().bed.gainScale >= .9, '1s after startle bed.gainScale >= .9: ' + S().bed.gainScale);
+  // Hold (waiting for LLM oracle)
+  k.judge.oracle(() => new Promise(() => {}));
+  k.judge.mode('llm');
+  k.reset(5);
+  k.feed('比心還醜惡的，是你的花心。');
+  k.advance(.6);
+  assert(k.life.state().hold > .3, 'bouquet holding breath for model');
+  assert(S().bed.cutoff <= 1200, 'hold bed.cutoff <= 1200: ' + S().bed.cutoff);
+  assert(S().counts.hold >= 1, 'counts.hold >= 1');
+  k.judge.mode('lexicon');
+  k.judge.oracle(null);
+  // Sleep & Wake
+  k.reset(5);
+  k.feed('i am so happy and i love this joy. ');
+  k.advance(25);
+  k.advance(25);
+  k.advance(10);
+  assert.equal(k.life.state().asleep, true, 'bouquet fell asleep');
+  assert(S().bed.cutoff <= 900, 'sleep bed.cutoff <= 900: ' + S().bed.cutoff);
+  assert.equal(S().counts.sleep, 1, 'counts.sleep === 1');
+  k.feed('x');
+  k.advance(.1);
+  assert.equal(k.life.state().asleep, false, 'key woke bouquet');
+  assert.equal(S().counts.wake, 1, 'counts.wake === 1');
+  k.advance(1.5);
+  assert(S().bed.cutoff >= 8000, '1.5s after wake bed.cutoff >= 8000: ' + S().bed.cutoff);
+
+  // 7. 長刺 (C8): raise bramble one level -> counts.thorn increments by 1.
+  k.reset(5);
+  const thornBefore = S().counts.thorn;
+  k.feed('hate ');
+  k.advance(.1);
+  assert(k.state().bramble.value > 0, 'bramble rose');
+  assert.equal(S().counts.thorn, thornBefore + 1, 'counts.thorn incremented by 1');
+
+  // 8. 共感連線 (C9): room resonance -> counts.link + 1, log has two distinct starting pans.
+  disk.delete(roomKey);
+  const a = client(true, true, { width: 1280, height: 760 });
+  const b = client(true, true, { width: 1280, height: 760 });
+  assert(await a.k.join(0, '阿明'));
+  assert(await b.k.join(1, '小芸'));
+  await type(a, 'not happy ');
+  await type(b, '難過 ');
+  await advance([a, b], 1300);
+  assert.equal(a.k.soundscape.state().counts.link, 1, 'room resonance counts.link === 1');
+  const linkEntry = a.k.soundscape.log(50).find(e => e.kind === 'link');
+  assert(linkEntry && Array.isArray(linkEntry.pans) && linkEntry.pans.length === 2, 'link entry records two starting pans');
+  assert(linkEntry.pans[0] !== linkEntry.pans[1], 'two starting pans differ: ' + JSON.stringify(linkEntry.pans));
+  await b.k.leave();
+  await a.k.leave();
+
+  // 9. 底聲 (B): seed has bed.level === 0; rain-heavy text -> bed.biome === 'rain', bed.level > 0, advance 5s -> counts.ambient >= 3.
+  k.reset(5);
+  assert.equal(S().bed.biome, 'seed');
+  assert.equal(S().bed.level, 0, 'seed has bed.level === 0');
+  k.feed('雨 下雨 眼淚 哭 悲傷 哀傷 雨 細雨 ');
+  k.advance(.2);
+  assert.equal(S().bed.biome, 'rain', 'rain biome active: ' + S().bed.biome);
+  assert(S().bed.level > 0, 'rain bed.level > 0: ' + S().bed.level);
+  const ambBefore = S().counts.ambient;
+  k.advance(5);
+  assert(S().counts.ambient - ambBefore >= 3, 'rain advance 5s produces counts.ambient >= 3: ' + (S().counts.ambient - ambBefore));
+
+  // 10. 密度 (Section 4): any 1s window has <= 4 new sound intents; fast typing (tempo >= 8) has no box or ambient.
+  k.reset(5);
+  k.feed('雨 下雨 眼淚 哭 悲傷 哀傷 雨 細雨 恨 痛苦 悲痛 ');
+  for (let i = 0; i < 6; i++) {
+    k.feed('恨 ');
+    k.advance(.45);
+  }
+  k.advance(10);
+  const fullLog = L(200);
+  for (let i = 0; i < fullLog.length; i++) {
+    let inWin = 0;
+    for (let j = i; j < fullLog.length && fullLog[j].t - fullLog[i].t <= 1000; j++) inWin++;
+    assert(inWin <= 4, 'at most 4 intents in any 1s window, saw ' + inWin + ' at t=' + fullLog[i].t);
+  }
+  // Fast typing (tempo >= 8): zero box and zero ambient while rushing
+  k.reset(5);
+  k.feed('雨 下雨 眼淚 哭 悲傷 哀傷 雨 細雨 ');
+  k.advance(.2);
+  assert.equal(S().bed.biome, 'rain');
+  const rushChars = 'abcdefghijklmnopqrstuvwxyz'.repeat(2);
+  for (let i = 0; i < 16; i++) { k.feed(rushChars[i]); k.advance(.08); }
+  assert(k.state().rhythm.tempo >= 8, 'tempo reached >= 8: ' + k.state().rhythm.tempo);
+  const boxAtRush = S().counts.box, ambAtRush = S().counts.ambient;
+  for (let i = 16; i < 40; i++) { k.feed(rushChars[i]); k.advance(.08); }
+  assert.equal(S().counts.box, boxAtRush, 'no box during fast typing (tempo >= 8)');
+  assert.equal(S().counts.ambient, ambAtRush, 'no ambient during fast typing (tempo >= 8)');
+
+  // 11. 確定性: same seed, same input, same advance -> identical log().
+  const runDet = () => {
+    const x = client(false, false, { width: 1280, height: 760 });
+    x.k.reset(11);
+    x.k.feed('雨 下雨 眼淚 哭 悲傷 哀傷 雨 細雨. ');
+    x.k.advance(12);
+    return x.k.soundscape.log(200);
+  };
+  const logA = runDet(), logB = runDet();
+  assert(logA.length > 0, 'determinism run produced intents');
+  assert.equal(JSON.stringify(logA), JSON.stringify(logB), 'identical seed/input/advance produces identical log()');
+
+  // Verify reset clears counts, log, and bed
+  k.reset(5);
+  assert.equal(S().bed.biome, 'seed');
+  assert.equal(S().bed.level, 0);
+  assert.equal(L(20).length, 0);
+  assert.equal(Object.values(S().counts).reduce((a, b) => a + b, 0), 0);
+
+  // 12. Math.random count stays 12 & no new localStorage keys
+  const srcHtml = fs.readFileSync(__dirname + '/../src/keyfall-bouquet.html', 'utf8');
+  const randLines = srcHtml.split('\n').filter(line => line.includes('Math.random')).length;
+  assert.equal(randLines, 12, 'grep -c Math.random count stays 12: ' + randLines);
+  const allowedNew = new Set(['keyfall.shape.v1', 'keyfall.memory', 'keyfall.name', 'keyfall.judge', roomKey]);
+  for (const key of disk.keys()) {
+    if (!beforeKeys.has(key)) assert(allowedNew.has(key), 'no new localStorage key: ' + key);
+  }
+  disk.delete('keyfall.judge');
+
+  console.log('Passed soundscape: music box, petal touchdown depth/cutoff, keyword creak & snap, season crossfade & throttle, face gather/hold/scatter, startle/hold/sleep/wake, thorn, room resonance link, biome bed & ambient, 4/s density cap & fast-typing pause, determinism, and zero new storage or Math.random.');
+}
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
   assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
@@ -3663,6 +3917,7 @@ async function main() {
   await testLife();
   await testFace();
   await testImagery();
+  await testSoundscape();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -3688,7 +3943,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery};
+  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {
