@@ -196,6 +196,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 #whisperText:empty{display:none}
 #compassWrap{position:absolute;left:12px;bottom:46px;z-index:1;pointer-events:none;opacity:.94;display:flex;flex-direction:column;gap:4px}
 #compassWrap[hidden]{display:none}
+#faceLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #compass{display:block;width:132px;height:150px}
 #letterOpen{pointer-events:auto;font:inherit;font-size:11px;letter-spacing:.12em;color:#cfc3d8;background:rgb(12 9 18 / .72);border:1px solid var(--line);border-radius:3px;padding:4px 0;cursor:pointer}
 #letterOpen:hover,#letterOpen:focus-visible{border-color:var(--accent);color:var(--accent)}
@@ -261,6 +262,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   <div id="toast" role="status"></div>
   <div id="readLine" aria-hidden="true"><span id="readText"></span><span id="readMark"></span></div>
   <div id="whisper"><span id="whisperText" aria-hidden="true"></span><span id="whisperFull" role="status" aria-label="花的心語"></span></div>
+  <span id="faceLabel" role="status"></span>
   <div id="compassWrap" hidden><canvas id="compass" role="img" aria-label="情緒羅盤：橫軸冷暖，縱軸張力；下面一排是每一句的情感"></canvas><button id="letterOpen" type="button">花的回信</button></div>
   <aside id="letterCard" hidden aria-labelledby="letterTitle"><h2 id="letterTitle">花的回信<button id="letterClose" type="button" aria-label="關上回信">×</button></h2><p id="letterText" role="status"></p><small id="letterBy"></small></aside>
   <aside id="flowerCard" hidden aria-labelledby="cardTitle">
@@ -273,7 +275,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.1 · 2026-12-11</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.2 · 2026-12-11</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -300,7 +302,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <h3>兩種判讀：辭典與模型</h3>
       <p>自己玩的時候，右上角的「判讀」可以換讀法。<b>辭典</b>是預設：用內建詞表與規則一個詞一個詞地讀，字不離開這一頁。<b>模型</b>把寫完的片段（一句話、夠長的逗號、或停筆一秒半）交給 OpenAI 的 gpt-6-luna：它挑出句子裡帶情感的詞，給每個詞在這句話裡的冷暖、張力、意象與情感類型，再給整句真正的心意。詞決定花種與花色，整句的讀數推動生態，所以反諷、否定與轉折會照整句的意思反映在桌上。等待時畫面下方那行字會淡淡呼吸，回應後並列模型與辭典兩組讀數；點花看花牌，刻度上實心格是模型、帶藍線的是辭典。模型沒回應就由辭典代讀。金鑰由你自己填、只存在這個瀏覽器；示範文學用的是事先讀好的讀數，不需要金鑰。</p>
       <h3>花束自己的生命：心語、羅盤與回信</h3>
-      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。「判讀」面板可以關掉心語與羅盤。</p>
+      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。一張 ASCII 拼成的臉（<b>花靈</b>）繞著花束飄，跟著花束轉，照生態換表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），每寫完一句先用那一句的情感回應一下；字一個一個歪斜抖動，像手畫的。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。「判讀」面板可以關掉心語、羅盤與表情。</p>
       <h3>冷暖、張力與意象字元</h3>
       <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。</p>
       <div id="legendFamilies"></div>
@@ -310,7 +312,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.1 · 2026-12-11</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.2 · 2026-12-11</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -323,8 +325,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     </section>
     <section id="lifeBox" hidden>
       <p>花束不只照著字開花。它有自己的心情，跟在你寫的句子後面慢慢移動；有心跳，張力越高跳得越快；記得你反覆寫的詞；偶爾會說一句自己的話。</p>
-      <div class="choice"><button id="voiceToggle" aria-pressed="true">心語：開</button><button id="compassToggle" aria-pressed="true">情緒羅盤：開</button></div>
+      <div class="choice"><button id="voiceToggle" aria-pressed="true">心語：開</button><button id="compassToggle" aria-pressed="true">情緒羅盤：開</button><button id="faceToggle" aria-pressed="true">表情：開</button></div>
       <p><b>心語</b>是花束自己的一句話，出現在畫面下方。辭典判讀時，它在換季、長刺、你一再寫同一個詞、一段寫完、停筆很久或隔天回來時開口；模型判讀時，每讀完一句由模型替它說。<b>情緒羅盤</b>在左下角：橫軸是冷暖，縱軸是張力，細線是你一句一句走過的路（外面有圈的是模型讀的），會跳的那一點是花束此刻的心情。</p>
+      <p><b>表情</b>是繞著花束飄的一張 ASCII 臉（花靈）：它跟著花束轉，照生態換表情，每寫完一句先用那一句的情感回應一下；字一個一個地歪斜、抖動，像手畫的。關掉之後畫面上就沒有它。</p>
       <p>按羅盤下方的「花的回信」，花束會把這一路寫成一小段話：辭典判讀時在這一頁由它自己的紀錄拼成，不連網；模型判讀時，把每一句的情感、你反覆寫的詞與最後幾句原文送給模型代筆。花束只在這個瀏覽器記下一件事：上次離開時是哪一種生態、是什麼時候，好在你回來時說得出隔了多久。你寫的字一個都不留。按「重新播種」會連這個一起清掉。</p>
     </section>
     <div id="exports" hidden>
@@ -337,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.1', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.2', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -5862,7 +5865,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const freshAcc = () => ({v: 0, a: 0, n: 0, feel: Array(11).fill(0), at: 0});
   // How a sentence the model read sets the pace for a few seconds (see undertoneCue), and its turn of the garden.
   const freshCue = () => ({sway: 1, bpm: 0, glow: 1, bud: 1, weather: 1, until: 0, arc: '', tempo: ''});
-  const life = {voice: true, compass: true, flow: [], acc: freshAcc(), heart: {v: 0, a: 0, phase: 0, pulse: 0}, breath: 0, hold: 0,
+  const life = {voice: true, compass: true, face: true, flow: [], acc: freshAcc(), heart: {v: 0, a: 0, phase: 0, pulse: 0}, breath: 0, hold: 0,
     said: {text: '', at: -1e9, until: 0, hue: null}, heard: new Map(), biome: '', thorned: false, grand: false, mused: false,
     awake: false, greeted: false, drawnAt: -1e9, memory: null, turn: 0, count: 0, paraFrom: 0, paraDue: false, origin: null, endAt: 0, strong: null,
     later: null, piece: '', startle: 0, asleep: false, sleep: 0, letterOpen: false, letterAsk: 0,
@@ -5870,6 +5873,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   try {
     life.voice = localStorage.getItem('keyfall.voice') !== '0';
     life.compass = localStorage.getItem('keyfall.compass') !== '0';
+    life.face = localStorage.getItem('keyfall.face') !== '0';
     const kept = JSON.parse(localStorage.getItem('keyfall.memory') || 'null');
     if (kept && typeof kept.b === 'string' && Number.isSafeInteger(kept.t)) life.memory = kept;
   } catch {}
@@ -5941,6 +5945,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     turnKick = {value: 0, at: -1e9};
     life.piece = '';
     life.asleep = false;
+    mienReset();
     closeLetter();
     // The clock starts again with the scene.
     life.said.until = 0;
@@ -6312,6 +6317,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('voiceToggle').setAttribute('aria-pressed', String(life.voice));
     el('compassToggle').textContent = life.compass ? '情緒羅盤：開' : '情緒羅盤：關';
     el('compassToggle').setAttribute('aria-pressed', String(life.compass));
+    el('faceToggle').textContent = life.face ? '表情：開' : '表情：關';
+    el('faceToggle').setAttribute('aria-pressed', String(life.face));
   }
   function setLife(name, on) {
     life[name] = !!on;
@@ -6320,6 +6327,319 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     life.drawnAt = -1e9;
     showWhisper();
     lifeUI();
+  }
+  // ---- 花靈：繞著花束飄的表情 ----
+  // A face of a few characters that circles the bouquet as it turns. It wears the garden's
+  // season, answers each sentence for a moment, and is drawn a character at a time, each
+  // one leaning and stretching on its own and jumping to a new pose some nine times a second,
+  // so that it reads as drawn by hand. Solo only; nothing about it is stored but the switch.
+  // A face is [text, turn, roles]: turn 1 stands a sideways face up clockwise, -1 the other way;
+  // roles give each character its size: e an eye, m a mouth, n a nose or tear, a an arm or cheek.
+  const FACE_STATES = {
+    asleep: [['-_-', 0, 'eme'], ['u_u', 0, 'eme'], ['(-.-)', 0, 'aenea']],
+    choke: [[':X', 1, 'em'], [':-#', 1, 'enm']],
+    hold: [['o_o', 0, 'eme'], ['(·_·)', 0, 'aemea'], [':|', 1, 'em']],
+    startle: [['O_O', 0, 'eme'], ['D:', -1, 'me'], ['0_0', 0, 'eme'], [':O', 1, 'em']],
+    grand: [['\\(^o^)/', 0, 'aaemeaa'], ['\\o/', 0, 'ama'], ['XD', 1, 'em']]
+  };
+  const FACE_BIOMES = {
+    breeze: [['·_·', 0, 'eme'], [':)', 1, 'em'], ['o_o', 0, 'eme']],
+    spring: [[':D', 1, 'em'], ['^_^', 0, 'eme'], [':)', 1, 'em'], ['^o^', 0, 'eme']],
+    blaze: [['XD', 1, 'em'], ['8D', 1, 'em'], [':D', 1, 'em'], ['^O^', 0, 'eme']],
+    mist: [['-ω-', 0, 'eme'], ['u_u', 0, 'eme'], [':)', 1, 'em'], ['(~_~)', 0, 'aemea']],
+    star: [['*_*', 0, 'eme'], ['°w°', 0, 'eme'], ['^.^', 0, 'eme'], [':3', 1, 'em']],
+    study: [['9_9', 0, 'eme'], ['-_-', 0, 'eme'], [':]', 1, 'em'], ['(._.)', 0, 'aemea']],
+    dawn: [[":')", 1, 'enm'], ['^_~', 0, 'eme'], [';)', 1, 'em'], [':-)', 1, 'enm']],
+    dusk: [[':/', 1, 'em'], ['._.', 0, 'eme'], [':-\\', 1, 'enm'], ['-_-', 0, 'eme']],
+    rain: [['T_T', 0, 'eme'], [":'(", 1, 'enm'], [';_;', 0, 'eme'], ['Q.Q', 0, 'eme']],
+    autumn: [[':(', 1, 'em'], ['._.', 0, 'eme'], [':-(', 1, 'enm'], ['u_u', 0, 'eme']],
+    frost: [[':|', 1, 'em'], ['-.-', 0, 'eme'], ["'_'", 0, 'eme'], [':s', 1, 'em']],
+    storm: [['D:', -1, 'me'], ['>_<', 0, 'eme'], [':-O', 1, 'enm'], ['X(', 1, 'em']],
+    thorn: [['>:(', 1, 'nem'], ['>_<', 0, 'eme'], [':-#', 1, 'enm'], ['x_x', 0, 'eme']],
+    weeds: [['?_?', 0, 'eme'], ['@_@', 0, 'eme'], ['o.O', 0, 'eme'], ['%)', 1, 'em']]
+  };
+  // How it answers a sentence of each feeling (FEELINGS order).
+  const FACE_REACT = [null,
+    [[':D', 1, 'em'], ['^o^', 0, 'eme']],
+    [['<3', -1, 'mm'], [':*', 1, 'em'], ['^3^', 0, 'eme']],
+    [['-ω-', 0, 'eme'], ['u_u', 0, 'eme']],
+    [['^_^', 0, 'eme'], [':)', 1, 'em']],
+    [['9_9', 0, 'eme'], [':]', 1, 'em']],
+    [['T_T', 0, 'eme'], [":'(", 1, 'enm']],
+    [['>:(', 1, 'nem'], ['>_<', 0, 'eme']],
+    [['D:', -1, 'me'], ['o_O', 0, 'eme']],
+    [[":'(", 1, 'enm'], ['._.', 0, 'eme']],
+    [[':O', 1, 'em'], ['O_O', 0, 'eme']]];
+  const FACE_SIZE = {e: .82, m: 1.38, n: .9, a: 1.05};
+  const FACE_STATE_NAMES = {asleep: '睡著了', choke: '屏住氣', hold: '聽著', startle: '嚇了一跳', grand: '全開了'};
+  const FACE_REACT_MS = 2600, FACE_STAY_MS = 14000, FACE_BOIL_MS = 110;
+  const FACE_UP = {blaze: 1, spring: 1, star: 1, dawn: 1}, FACE_DOWN = {rain: 1, autumn: 1, frost: 1, dusk: 1};
+  // A pure hash for the boil, so that nothing here draws on the bouquet's own random numbers.
+  const faceHash = (a, b, c) => {
+    let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 0x9e37, 668265263) ^ Math.imul((c | 0) + 0x7f4a, 1274126177);
+    h = Math.imul(h ^ (h >>> 15), 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 3266489917);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const freshMien = () => ({key: '', entry: null, prev: null, set: null, serial: 0, since: 0, changeAt: -1e9, turn: 0,
+    count: 0, reactUntil: 0, reactF: 0, flash: null, flashUntil: 0, pulseUp: false, blinkAt: -1e9, nextBlink: 0, blinks: 0,
+    nextTear: 0, tears: 0, tearAt: -1e9, lift: 0, x: 0, y: 0, depth: 1, size: 30, wob: 0, shown: false, placed: false,
+    biome: '', label: '', rects: [], rectsAt: -1e9});
+  let mien = freshMien();
+  function mienReset() {
+    const keep = {x: mien.x, y: mien.y, placed: mien.placed, turn: mien.turn};
+    mien = Object.assign(freshMien(), keep);
+  }
+  function mienChoose(eco) {
+    const last = life.flow.at(-1);
+    if (life.asleep) return ['asleep', FACE_STATES.asleep];
+    if (life.choke > .5) return ['choke', FACE_STATES.choke];
+    if (life.hold > .5) return ['hold', FACE_STATES.hold];
+    if (life.startle > .4) return ['startle', FACE_STATES.startle];
+    if (life.grand) return ['grand', FACE_STATES.grand];
+    if (mien.reactF && simTime < mien.reactUntil) return ['react:' + FEELINGS[mien.reactF].name, FACE_REACT[mien.reactF]];
+    const biome = (life.thorned || eco.biome === 'thorn') && eco.biome !== 'weeds' ? 'thorn' : eco.label && FACE_BIOMES[eco.biome] ? eco.biome : 'breeze';
+    return ['biome:' + biome, FACE_BIOMES[biome]];
+  }
+  // The UI it must not sit on, measured a few times a second.
+  function mienObstacles() {
+    if (simTime - mien.rectsAt < 250) return mien.rects;
+    mien.rectsAt = simTime;
+    const rects = [], box = cv.getBoundingClientRect ? cv.getBoundingClientRect() : {left: 0, top: 0};
+    for (const id of ['topBar', 'bottomBar', 'compassWrap', 'whisper', 'readLine', 'arcWrap']) {
+      const node = el(id);
+      if (!node || node.hidden || !node.getBoundingClientRect) continue;
+      if ((id === 'whisper' || id === 'readLine') && !node.classList.contains('on')) continue;
+      const r = node.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) rects.push({l: r.left - box.left, t: r.top - box.top, r: r.right - box.left, b: r.bottom - box.top});
+    }
+    return mien.rects = rects;
+  }
+  function mienTick(dt) {
+    const on = life.face && mode === 'solo' && !inRoom() && life.awake && unit > 0;
+    mien.shown = on;
+    if (!on) return;
+    const eco = ecologySummary(), h = life.heart, still = MOTION < 1, t = simTime / 1000;
+    // A sentence just heard: answer it for a moment.
+    if (life.count !== mien.count) {
+      const last = life.flow.at(-1);
+      if (life.count > mien.count && last && last.f) { mien.reactF = last.f; mien.reactUntil = simTime + FACE_REACT_MS; }
+      mien.count = life.count;
+    }
+    const [key, set] = mienChoose(eco);
+    let entry = mien.entry;
+    if (key !== mien.key) {
+      // A new state: the next face of its set, in turn.
+      entry = set[mien.turn++ % set.length];
+      mien.key = key; mien.set = set; mien.since = simTime;
+    } else if (simTime - mien.since >= FACE_STAY_MS && set.length > 1) {
+      // Held too long in one state, it shifts to another face of the same set.
+      entry = set[(set.indexOf(entry) + 1) % set.length];
+      mien.since = simTime;
+    }
+    if (entry !== mien.entry) {
+      mien.prev = mien.entry;
+      mien.entry = entry;
+      mien.serial++;
+      mien.changeAt = still ? -1e9 : simTime;
+    }
+    mien.biome = key.startsWith('biome:') ? key.slice(6) : eco.label ? eco.biome : '';
+    // What it says on its face and what it means: on each beat the face it shows the world flickers through.
+    const last = life.flow.at(-1), torn = !still && last && last.gap >= 2 && last.sv !== undefined && (key.startsWith('react:') || key.startsWith('biome:'));
+    const up = h.pulse > .6;
+    if (torn && up && !mien.pulseUp) {
+      mien.flash = FACE_REACT[last.sv > .5 ? 1 : last.sv < -.5 ? 6 : 3][0];
+      mien.flashUntil = simTime + 180;
+    }
+    mien.pulseUp = up;
+    if (!torn) mien.flashUntil = 0;
+    // A blink every few seconds.
+    if (!still && !life.asleep && simTime >= mien.nextBlink) {
+      if (mien.nextBlink) mien.blinkAt = simTime;
+      mien.nextBlink = simTime + 3200 + 2800 * faceHash(mien.blinks++, 7, 3);
+    }
+    // In the rain a tear falls now and then.
+    if (!still && mien.biome === 'rain' && simTime >= mien.nextTear) {
+      if (mien.nextTear) mien.tearAt = simTime;
+      mien.nextTear = simTime + 3000 + 2000 * faceHash(mien.tears++, 11, 5);
+    }
+    // Where it is: on a ring round the bouquet at the height of its flowers, turning with it,
+    // wandering more the tenser it is. The ring is in the bouquet's own space, so it goes behind.
+    let heads = 0, rise = 0, reach = .3;
+    for (const f of flowers) if (f.planted) { heads++; rise += f.tipY ?? f.wy; reach = Math.max(reach, Math.hypot(f.wx, f.wz)); }
+    const small = W < 620, ringY = heads ? rise / heads : .3;
+    const lift = FACE_UP[mien.biome] ? .16 : FACE_DOWN[mien.biome] ? -.14 : 0;
+    mien.lift = still ? lift : mien.lift + (lift - mien.lift) * Math.min(1, dt * 1.4);
+    const awake = 1 - .8 * life.sleep, a = clamp(h.a, 0, 2);
+    let wobX = 0, wobY = 0, spin = 0, wide = 1;
+    if (!still) {
+      wobX = (6 + 14 * a) * Math.sin(t * (.43 + .2 * a)) * awake;
+      wobY = (4 + 10 * a) * Math.sin(t * (.61 + .25 * a) + 1.3) * awake + 4 * Math.sin(life.breath);
+      if (mien.biome === 'storm') wobX += 22 * (Math.sin(t * 1.7) + .6 * Math.sin(t * 4.3 + .8));
+      if (mien.biome === 'weeds') { wide = 1 + .25 * Math.sin(t * .9) * Math.sin(t * .31); spin = .5 * Math.sin(t * .53); }
+    }
+    mien.wob = Math.hypot(wobX, wobY) + Math.abs(spin);
+    const phi = 1.1 + spin, ring = (reach + .95) * wide;
+    const at = project(ring * Math.sin(phi), ringY + mien.lift - .08 * life.sleep, ring * Math.cos(phi), {x: 0, y: 0});
+    mien.depth = Math.cos(phi + yaw);
+    // As large as the bouquet is: its scale on the screen, measured up its axis.
+    const base = project(0, ringY, 0, {x: 0, y: 0}).y, perUnit = Math.abs(base - project(0, ringY + .5, 0, {x: 0, y: 0}).y) * 2 * cw;
+    mien.size = clamp(perUnit * .24, small ? 24 : 34, small ? 40 : 66) * (.9 + .1 * mien.depth);
+    let x = at.x * cw + wobX, y = at.y * cw + wobY;
+    // Kept on the canvas and off the bars, the compass and the lines at the bottom.
+    const hw = mien.size * 1.6, hh = mien.size * 1.1, m = 16;
+    x = clamp(x, m + hw, Math.max(m + hw, W - m - hw));
+    y = clamp(y, m + hh, Math.max(m + hh, H - m - hh));
+    for (const r of mienObstacles()) {
+      if (x + hw < r.l || x - hw > r.r || y + hh < r.t || y - hh > r.b) continue;
+      const above = r.t - hh - 6, below = r.b + hh + 6;
+      y = above >= m + hh && (above > H * .2 || below > H - m - hh) ? above : below <= H - m - hh ? below : y;
+    }
+    if (!mien.placed || still) { mien.x = x; mien.y = y; mien.placed = true; }
+    else { const k = Math.min(1, dt * 8); mien.x += (x - mien.x) * k; mien.y += (y - mien.y) * k; }
+    // For a screen reader, a plain line whenever the state changes.
+    const label = '花靈：' + entry[0] + '，' + (FACE_STATE_NAMES[key] || (key.startsWith('react:') ? '聽見了「' + key.slice(6) + '」' : (BIOMES[mien.biome]?.name || '含苞')));
+    if (label !== mien.label && el('faceLabel')) { mien.label = label; el('faceLabel').textContent = label; }
+  }
+  const faceRGB = hex => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    const n = m ? parseInt(m[1], 16) : 0xe9e3f5;
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  };
+  function hslRGB(hue, s, l) {
+    const k = n => (n + hue / 30) % 12, a = s * Math.min(l, 1 - l);
+    return [0, 8, 4].map(n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))));
+  }
+  // One face, a character at a time, in the face's own frame (the caller has placed and squashed it).
+  function drawFaceGlyphs(entry, serial, alpha, rgb, step) {
+    const [text, turn, roles] = entry, chars = Array.from(text), n = chars.length, size = mien.size, h = life.heart;
+    const a = clamp(h.a, 0, 2), biome = mien.biome, still = MOTION < 1;
+    const amp = still ? 0 : (mien.biome === 'storm' ? 2 : biome === 'mist' ? .3 : biome === 'frost' ? .6 : 1);
+    const scales = chars.map((c, i) => FACE_SIZE[roles[i]] || 1);
+    const adv = scales.map(s => size * .54 * s), width = adv.reduce((sum, w) => sum + w, 0);
+    let order = chars.map((c, i) => i);
+    // In the weeds one character is knocked askew, or two trade places.
+    let knocked = -1;
+    if (!still && biome === 'weeds' && n > 1) {
+      const pick = Math.floor(faceHash(step, 99, serial) * n);
+      if (faceHash(step, 98, serial) > .5) knocked = pick;
+      else { const j = (pick + 1) % n; order = order.slice(); [order[pick], order[j]] = [order[j], order[pick]]; }
+    }
+    ctx.rotate(turn * Math.PI / 2);
+    const bend = 4 * clamp(h.v / 2, -1, 1), twinkle = .55 + .45 * (.5 + .5 * Math.sin(TAU * simTime / 1600));
+    const dark = 'rgb(' + rgb.map(v => Math.round(v * .65)).join(',') + ')', ink = 'rgb(' + rgb.join(',') + ')';
+    let at = -width / 2;
+    const step40 = Math.floor(simTime / 40);
+    for (let slot = 0; slot < n; slot++) {
+      const i = order[slot], c = chars[i], role = roles[i], s = scales[i], u = n > 1 ? slot / (n - 1) : .5;
+      const r = k => faceHash(step, i * 8 + k, serial);
+      let rot = (r(1) - .5) * 2 * (6 + 10 * a) * Math.PI / 180 * amp;
+      const shake = (1 + 2 * a) * amp;
+      let dx = (r(2) - .5) * 2 * shake, dy = (r(3) - .5) * 2 * shake - bend * (2 * u - 1) ** 2;
+      let sx = still ? 1 : .82 + .4 * r(4), sy = still ? 1 : .82 + .4 * r(5);
+      if (!still && biome === 'frost') { dx += (faceHash(step40, i, 1) - .5); dy += (faceHash(step40, i, 2) - .5); }
+      if (!still && biome === 'blaze') { const f = .95 + .2 * r(6); sx *= f; sy *= f; }
+      if (biome === 'rain' && role === 'm') dy += 2;
+      if (i === knocked) rot += (r(7) > .5 ? 1 : -1) * 35 * Math.PI / 180;
+      const cxl = at + adv[slot] / 2;
+      at += adv[slot];
+      ctx.save();
+      ctx.translate(cxl + dx, dy);
+      ctx.rotate(rot);
+      ctx.scale(sx, sy);
+      ctx.font = '700 ' + (size * s).toFixed(1) + 'px ' + FONT;
+      const glow = biome === 'star' && role === 'e' ? twinkle : 1;
+      // The ink bleeds first, heavier and off to one side; then a thick marker stroke and the letter itself.
+      ctx.globalAlpha = .5 * alpha;
+      ctx.lineWidth = size * s * .13;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = biome === 'thorn' ? 'rgb(120,28,48)' : dark;
+      ctx.strokeText(c, 1, 1.3);
+      ctx.globalAlpha = alpha * glow;
+      ctx.lineWidth = size * s * .06;
+      ctx.strokeStyle = ink;
+      ctx.strokeText(c, 0, 0);
+      ctx.fillStyle = ink;
+      ctx.fillText(c, 0, 0);
+      ctx.restore();
+    }
+  }
+  // Where an eye lands on the screen, for a tear.
+  function faceEyeOffset(entry) {
+    const [text, turn, roles] = entry, chars = Array.from(text), size = mien.size;
+    const adv = chars.map((c, i) => size * .54 * (FACE_SIZE[roles[i]] || 1)), width = adv.reduce((s, w) => s + w, 0);
+    let at = -width / 2, ex = 0;
+    for (let i = 0; i < chars.length; i++) { if (roles[i] === 'e') { ex = at + adv[i] / 2; break; } at += adv[i]; }
+    const ang = turn * Math.PI / 2;
+    return [ex * Math.cos(ang), ex * Math.sin(ang) - size * .1];
+  }
+  function drawFace() {
+    if (!mien.shown || !mien.entry) return;
+    const h = life.heart, still = MOTION < 1, step = Math.floor(simTime / FACE_BOIL_MS), eco = ecologySummary();
+    const vis = clamp01((mien.depth + .3) / .6), alpha = (.35 + .65 * vis) * (mien.biome === 'mist' && !still ? .82 + .13 * Math.sin(life.breath) : 1);
+    // Its colour: the season's, lightened; just after a sentence, leaning to that sentence's feeling.
+    let rgb = faceRGB(eco.label && eco.color ? eco.color : '#e9e3f5').map(v => v + (255 - v) * .15);
+    if (mien.reactF && simTime < mien.reactUntil) rgb = rgb.map((v, i) => v + (hslRGB(FEELINGS[mien.reactF].hue, .78, .72)[i] - v) * .6);
+    if (mien.biome === 'frost') { const grey = (rgb[0] + rgb[1] + rgb[2]) / 3; rgb = rgb.map(v => v + (grey - v) * .5); }
+    rgb = rgb.map(v => Math.round(clamp(v * (.6 + .4 * vis), 0, 255)));
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.translate(mien.x, mien.y);
+    // A little dusk behind it, so that it reads against the flowers it passes.
+    const shade = ctx.createRadialGradient ? ctx.createRadialGradient(0, 0, 0, 0, 0, mien.size * 1.9) : null;
+    if (shade) {
+      shade.addColorStop(0, 'rgba(6,4,10,' + (.6 * alpha).toFixed(3) + ')');
+      shade.addColorStop(1, 'rgba(6,4,10,0)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(-mien.size * 1.9, -mien.size * 1.9, mien.size * 3.8, mien.size * 3.8);
+    }
+    ctx.save();
+    // The whole face: a nod with the breath, a squash on each beat, a shear in the wind, a blink.
+    if (!still) ctx.rotate(2 * Math.PI / 180 * Math.sin(life.breath));
+    let shear = 0;
+    if (!still && mien.biome === 'storm') shear = .26 * Math.sin(simTime / 1000 * 1.7);
+    if (mien.biome === 'thorn') shear = -.18;
+    if (shear) ctx.transform(1, 0, shear, 1, 0, 0);
+    const beat = still ? 0 : h.pulse * (1 - .8 * life.hold);
+    let sx = 1 - .04 * beat, sy = (1 + .08 * beat) * (mien.biome === 'rain' ? 1.1 : 1);
+    const blink = (simTime - mien.blinkAt) / 110;
+    if (!still && blink >= 0 && blink < 1) sy *= 1 - .85 * Math.sin(Math.PI * blink);
+    const since = simTime - mien.changeAt;
+    ctx.shadowColor = 'rgba(' + rgb.join(',') + ',.55)';
+    ctx.shadowBlur = 6;
+    if (!still && since < 140 && mien.prev) {
+      // The old face closes to a line.
+      ctx.scale(sx * Math.max(.02, 1 - since / 140), sy);
+      drawFaceGlyphs(mien.prev, mien.serial - 1, alpha * (1 - since / 140), rgb, step);
+    } else {
+      const open = !still && since < 270 ? Math.max(.02, (since - 140) / 130) : 1;
+      ctx.scale(sx * open, sy);
+      const entry = simTime < mien.flashUntil && mien.flash ? mien.flash : mien.entry;
+      drawFaceGlyphs(entry, mien.serial, alpha, rgb, step);
+    }
+    ctx.restore();
+    ctx.shadowBlur = 0;
+    ctx.font = '700 ' + (mien.size * .5).toFixed(1) + 'px ' + FONT;
+    ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
+    // A tear from the eye, falling and fading.
+    const tear = (simTime - mien.tearAt) / 900;
+    if (!still && mien.biome === 'rain' && tear >= 0 && tear < 1) {
+      const [ex, ey] = faceEyeOffset(mien.entry);
+      ctx.globalAlpha = alpha * (1 - tear);
+      ctx.fillText(faceHash(mien.tears, 3, 3) > .5 ? '.' : "'", ex, ey + mien.size * .3 + 24 * tear * tear);
+    }
+    // Asleep, a z now and then drifts up and away.
+    if (life.sleep > .3) {
+      for (let k = 0; k < 3; k++) {
+        const p = still ? k / 3 : ((simTime / 3600) + k / 3) % 1;
+        ctx.globalAlpha = alpha * life.sleep * Math.sin(Math.PI * p);
+        ctx.font = '700 ' + (mien.size * (.4 + .25 * p)).toFixed(1) + 'px ' + FONT;
+        ctx.fillText(k % 2 ? 'Z' : 'z', mien.size * (.9 + .5 * p), -mien.size * (.5 + .9 * p));
+      }
+    }
+    ctx.restore();
   }
   const llmLive = () => llm.on && mode === 'solo';
   const llmCan = () => !!(llm.oracle || llm.key);
@@ -9394,6 +9714,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     drawEcology();
     drawGlow();
     drawWeather();
+    drawFace();
     const clipped = !focusChip.hidden || ime.classList.contains('on');
     const obstacles = [];
     if (clipped) {
@@ -9565,6 +9886,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   el('letterClose').onclick = () => closeLetter();
   el('voiceToggle').onclick = () => setLife('voice', !life.voice);
   el('compassToggle').onclick = () => setLife('compass', !life.compass);
+  el('faceToggle').onclick = () => setLife('face', !life.face);
   lifeUI();
   el('llmTry').onclick = () => {
     const typed = el('llmKey').value.trim();
@@ -9629,6 +9951,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     updateWeather(dt);
     if (inRoom()) lifeTick(dt);
+    mienTick(dt);
     if (paint) drawCompass();
     const slot = Math.floor(simTime / 100) % rateBins.length;
     if (slot !== rateSlot) {
@@ -11906,7 +12229,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     },
     card: openCard,
     life: {
-      set: (name, on) => { if (name === 'voice' || name === 'compass') setLife(name, on); },
+      set: (name, on) => { if (name === 'voice' || name === 'compass' || name === 'face') setLife(name, on); },
+      faces: () => ({states: FACE_STATES, biomes: FACE_BIOMES, react: FACE_REACT}),
       say: (text, priority = 2) => whisper(text, null, priority),
       remember: (b, hours) => { life.memory = {b, t: Date.now() - Math.round(hours * 3600000)}; life.greeted = false; },
       letter: open => open === false ? closeLetter() : openLetter(),
@@ -11917,7 +12241,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         flow: life.flow.map(({v, a, f, by, sv, gap, arc, ghost}) => ({v, a, f, by, ...(sv === undefined ? {} : {sv, gap}), ...(arc ? {arc} : {}), ...(ghost ? {ghost: true} : {})})),
         cue: {...life.cue}, choke: +life.choke.toFixed(3), letterInput: letterInput(),
         heart: {v: +life.heart.v.toFixed(3), a: +life.heart.a.toFixed(3), pulse: +life.heart.pulse.toFixed(3)}, hold: +life.hold.toFixed(3),
-        heard: [...life.heard], biome: life.biome, strong: life.strong && life.strong.word, compassShown: el('compassWrap').hidden === false, glow: +lifeGlow().toFixed(3)})
+        heard: [...life.heard], biome: life.biome, strong: life.strong && life.strong.word, compassShown: el('compassWrap').hidden === false, glow: +lifeGlow().toFixed(3),
+        face: {on: life.face, shown: mien.shown && !!mien.entry, text: mien.entry ? mien.entry[0] : '', key: mien.key, biome: mien.biome,
+          x: +mien.x.toFixed(2), y: +mien.y.toFixed(2), depth: +mien.depth.toFixed(3), size: +mien.size.toFixed(1), wob: +mien.wob.toFixed(3), flash: simTime < mien.flashUntil && mien.flash ? mien.flash[0] : '', label: mien.label}})
     },
     judge: {
       mode: value => { setJudge(value === true || value === 'llm' ? 'llm' : 'lexicon'); return llm.on; },

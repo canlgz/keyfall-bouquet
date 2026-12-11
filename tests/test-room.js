@@ -1752,6 +1752,114 @@ async function testLife() {
   assert.equal(seat.k.life.state().glow, 1);
   console.log('Passed the bouquet\'s own life: its greeting, the path of sentences, the sudden turn, the word that returns, the paragraph, dozing and waking, the letter from either reader, and the little it remembers.');
 }
+// 花靈: the face that circles the bouquet, wearing its season and answering each sentence.
+async function testFace() {
+  for (const key of ['keyfall.memory', 'keyfall.voice', 'keyfall.compass', 'keyfall.face', 'keyfall.judge']) disk.delete(key);
+  const {k} = client(false, false, {benchmark: true});
+  const F = () => k.life.state().face, sets = k.life.faces();
+  const inSet = (list, text) => list.some(entry => entry[0] === text);
+  k.reset(5);
+  // 1. on by default, but nothing until the first key
+  assert.equal(F().on, true);
+  k.advance(.3);
+  assert.equal(F().shown, false, 'no face before the bouquet is woken');
+  k.feed('a');
+  k.advance(.3);
+  assert.equal(F().shown, true, 'the first key wakes the face');
+  assert.equal(F().key, 'biome:breeze');
+  assert(inSet(sets.biomes.breeze, F().text), 'a face of the breeze: ' + F().text);
+  assert.match(F().label, /^花靈：/);
+  // 2. it answers a sentence for a moment, then goes back to the season
+  k.feed('i am so happy and i love this joy. ');
+  k.advance(.3);
+  assert.match(F().key, /^react:/, 'a sentence is answered: ' + F().key);
+  const felt = F().key.slice(6), f = ['', '喜', '愛', '靜', '望', '念', '哀', '怒', '懼', '失', '驚'].indexOf(felt);
+  assert(f > 0 && inSet(sets.react[f], F().text), 'with a face of that feeling: ' + F().key + ' ' + F().text);
+  k.advance(3);
+  assert.match(F().key, /^biome:/, 'and then wears the season again: ' + F().key);
+  const season = F().key.slice(6);
+  assert(inSet(sets.biomes[season], F().text), 'a face of ' + season + ': ' + F().text);
+  assert.equal(season, k.life.state().biome === 'seed' ? 'breeze' : k.life.state().biome, 'the season it wears is the garden\'s');
+  // 3. a cold, heavy run brings a cold face
+  k.advance(8);
+  for (const line of ['i cry in grief. ', 'i am sad and alone. ', 'the tears fall like rain. ', 'i miss you and i cry. ']) { k.feed(line); k.advance(3.2); }
+  const cold = F();
+  assert(/^biome:(rain|autumn|frost|dusk|thorn|storm)$/.test(cold.key), 'a cold season: ' + cold.key);
+  assert(inSet(sets.biomes[cold.key.slice(6)], cold.text), cold.text);
+  assert(!/^:D|XD|\^_\^/.test(cold.text), 'not a laughing face: ' + cold.text);
+  // 4. moving: it follows the turning bouquet
+  const a = F();
+  k.advance(2);
+  const b = F();
+  assert(Math.hypot(a.x - b.x, a.y - b.y) > .5, 'the face drifts as the bouquet turns: ' + JSON.stringify([a.x, a.y, b.x, b.y]));
+  assert(Math.abs(a.depth - b.depth) > 1e-3, 'and goes round it');
+  // 5. left alone it dozes, and so does its face; a key wakes it
+  for (let i = 0; i < 8; i++) k.advance(8);
+  assert.equal(k.life.state().asleep, true);
+  assert.equal(F().key, 'asleep');
+  assert(inSet(sets.states.asleep, F().text));
+  k.feed('x');
+  k.advance(.3);
+  assert.notEqual(F().key, 'asleep', 'awake again');
+  // 6. while the model reads, it listens
+  k.judge.oracle(() => new Promise(() => {}));
+  k.judge.mode('llm');
+  k.reset(5);
+  k.feed('a');
+  k.advance(.2);
+  k.feed('比心還醜惡的，是你的花心。');
+  k.advance(.6);
+  assert.equal(F().key, 'hold', 'it listens while the model reads: ' + F().key);
+  k.judge.mode('lexicon');
+  k.judge.oracle(null);
+  // 7. mashing: a face that does not understand
+  k.reset(5);
+  k.feed('a');
+  k.advance(.2);
+  for (let i = 0; i < 3; i++) { k.feed('asdf jkl; qwer uiop zxcv bnm '); k.advance(.4); }
+  k.advance(1.5);
+  assert.equal(k.life.state().biome, 'weeds');
+  assert.equal(F().key, 'biome:weeds');
+  assert(inSet(sets.biomes.weeds, F().text), F().text);
+  // 8. the same writing gives the same face in the same place
+  const run = () => {
+    const c = client(false, false, {benchmark: true});
+    c.k.reset(9);
+    c.k.feed('a'); c.k.advance(.5);
+    c.k.feed('i am so happy. '); c.k.advance(1.7);
+    c.k.feed('then i cry in grief. '); c.k.advance(4.1);
+    const face = c.k.life.state().face;
+    return [face.text, face.key, face.x, face.y, face.depth];
+  };
+  assert.deepEqual(run(), run(), 'the face is drawn from the writing alone');
+  // 9. switched off, and the switch is kept
+  k.life.set('face', false);
+  k.advance(.2);
+  assert.equal(F().on, false);
+  assert.equal(F().shown, false);
+  assert.equal(disk.get('keyfall.face'), '0');
+  const again = client(false, false, {benchmark: true});
+  assert.equal(again.k.life.state().face.on, false, 'still off after a reload');
+  k.life.set('face', true);
+  assert.equal(disk.get('keyfall.face'), '1');
+  for (const key of ['keyfall.face', 'keyfall.memory']) assert(!/happy|grief|asdf/.test(String(disk.get(key))), 'no written text in ' + key);
+  // 10. reduced motion: it only goes round with the bouquet, without wandering
+  const still = client(false, false, {benchmark: true, reduced: true});
+  still.k.reset(5);
+  still.k.feed('a');
+  still.k.feed('i am so happy. ');
+  still.k.advance(1);
+  assert.equal(still.k.life.state().face.shown, true);
+  assert.equal(still.k.life.state().face.wob, 0, 'no wandering when motion is reduced');
+  // 11. a room has no face
+  disk.delete('keyfall.face');
+  const seat = client();
+  await seat.k.join(0, '阿明');
+  seat.k.feed('happy sad happy sad ');
+  seat.k.advance(1);
+  assert.equal(seat.k.life.state().face.shown, false, 'the face belongs to the bouquet you tend alone');
+  console.log('Passed the face: woken by the first key, answering a sentence, wearing the season, going round the bouquet, dozing, listening, lost in the weeds, the same every time, its switch, reduced motion and no face in a room.');
+}
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];
   assert(await a.k.join(0,'棘')); assert(await b.k.join(1,'花')); assert(await watcher.k.watch());
@@ -3242,6 +3350,7 @@ async function main() {
   await testJudge();
   await testUndertone();
   await testLife();
+  await testFace();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -3267,7 +3376,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge, undertone: testUndertone, life: testLife};
+  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {
