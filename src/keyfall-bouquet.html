@@ -273,7 +273,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.0 · 2026-12-10</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.1 · 2026-12-11</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -310,7 +310,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.0 · 2026-12-10</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.1 · 2026-12-11</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -337,7 +337,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.0', BUILD_DATE = '2026-12-10', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.1', BUILD_DATE = '2026-12-11', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -2480,7 +2480,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return readingMood;
   }
   const freshProse = () => ({words:0, scored:0, v:0, a:0, weight:0, prosody:0, cats:Array(8).fill(0), bases:[], weeds:0, heat:0, chaff:''});
-  let proseState = freshProse(), pendingWeight = 1, ecoKey = null, ecoBramble = -1, ecoWeeds = -1, ecoCache = null;
+  let proseState = freshProse(), pendingWeight = 1, ecoKey = null, ecoBramble = -1, ecoWeeds = -1, ecoCache = null, ecoKick = 0;
+  // The model's turn of the garden: for a few seconds after a sentence it marks as the turn (llmTurn).
+  let turnKick = {value: 0, at: -1e9};
   function stepProse(prev, base, reading, w = 1) {
     const key = String(base || '').toLowerCase();
     const bases = !key || prev.bases.includes(key) ? prev.bases : [...prev.bases.slice(-23), key];
@@ -2686,6 +2688,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (line) lines.push(line);
     return lines;
   }
+  // How the model hears a sentence's feeling move, as a writing pace and a rest after it.
+  const LLM_TEMPO_PACE = {'急': {pace: .7, after: .2}, '穩': {pace: 1, after: .6}, '緩': {pace: 1.15, after: .8}, '頓': {pace: .95, after: 1.2}, '延': {pace: 1.25, after: 1.4}};
   // How a sentence moves, read from its length, its clauses and its marks alone.
   const ARTICLE_RHYTHM = {
     even:     {name: '平穩', tension: 0,    pace: 1,    after: .6},
@@ -2799,13 +2803,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         thorns = thornsBefore;
         for (const w of j.part.words) { thorns = brambleStep(thorns, w.reading); if (w.reading.c) now.cats[w.reading.c] += .6; }
         if (reading) {
-          now.v = reading.v; now.a = reading.a; now.w = 1; now.n = Math.max(1, j.part.words.length);
+          now.v = llmV(reading); now.a = llmA(reading); now.w = 1; now.n = Math.max(1, j.part.words.length);
           if (reading.c) now.cats[reading.c] += 1;
         }
       }
       rhythm = articleRhythm(text, rhythm, index ? beatSum / index : 0, index > 1 && index + 1 === texts.length);
       beatSum += rhythm.beats;
-      const move = ARTICLE_RHYTHM[rhythm.kind];
+      const local = ARTICLE_RHYTHM[rhythm.kind], tempo = j && LLM_TEMPO_PACE[j.part.tempo];
+      // The page hears the length and the marks; the model hears how fast the feeling moves. Half each.
+      const move = tempo ? {...local, pace: (local.pace + tempo.pace) / 2, after: (local.after + tempo.after) / 2} : local;
       // Each sentence speaks with one voice however many words it has, a single read word a little
       // more quietly. The window: this sentence in full, the one before at under half, and so on down.
       const say = now.n ? Math.min(1, .5 + .25 * now.n) : 0, ownV = now.w ? now.v / now.w : 0, ownA = now.w ? now.a / now.w : 0;
@@ -2820,13 +2826,20 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       let meanA = clamp((near ? .8 * win.a / win.w + .2 * total.a / total.w : far ? total.a / total.w : 0) + now.prosody + move.tension, 0, 2);
       if (j && j.whole) {
         // The paragraph closes here: what it comes to as a whole gives the table one more push.
-        meanV = .6 * meanV + .4 * j.whole.v;
-        meanA = clamp(.6 * meanA + .4 * j.whole.a, 0, 2);
-        win = {...win, v: .6 * win.v + .4 * j.whole.v * win.w, a: .6 * win.a + .4 * j.whole.a * win.w};
+        const wv = llmV(j.whole), wa = llmA(j.whole);
+        meanV = .6 * meanV + .4 * wv;
+        meanA = clamp(.6 * meanA + .4 * wa, 0, 2);
+        win = {...win, v: .6 * win.v + .4 * wv * win.w, a: .6 * win.a + .4 * wa * win.w};
         if (j.whole.c) win.cats[j.whole.c] += 1;
       }
       const own = now.w ? now.v / now.w : 0;
-      const turn = now.n && hadRead >= 2 && before * own < 0 ? (own - before) / 4 * Math.min(1, Math.abs(before), Math.abs(own)) : 0;
+      let turn = now.n && hadRead >= 2 && before * own < 0 ? (own - before) / 4 * Math.min(1, Math.abs(before), Math.abs(own)) : 0;
+      // Where the model hears the paragraph turn, the garden turns, even if the warmth only bends.
+      const turning = !!(j && (j.part.arc === '轉折' || j.turn));
+      if (turning && !turn && hadRead >= 1) {
+        const dv = own - before, sign = Math.abs(dv) >= .5 ? Math.sign(dv) : FEELINGS[j.part.reading?.f]?.sign || 0;
+        if (sign) turn = sign * Math.max(.3, Math.min(1, Math.abs(dv) / 4));
+      }
       const eco = buildEcoRecord(meanV, meanA, turn, thorns, words, scored, scored, win.cats, wild.weeds, wild.heat);
       // A read article moves the whole bouquet, not only the heads that own a word.
       eco.gain = 1.45;
@@ -2839,7 +2852,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       }
       sentences.push({text, chars, kind: rhythm.kind, name: move.name, pace: move.pace, after: move.after,
         feel: milli(clamp(meanV / 1.5, -1, 1)), tension: milli(meanA / 2), read: now.n, eco,
-        by: j ? 'model' : 'lexicon', type: j ? j.part.reading?.f || 0 : 0, closes: !!(j && j.whole), ends: para[index] !== para[index + 1]});
+        by: j ? 'model' : 'lexicon', type: j ? j.part.reading?.f || 0 : 0, closes: !!(j && j.whole), ends: para[index] !== para[index + 1],
+        // What the sentence says aloud beside what it means, and where it stands in its paragraph.
+        // drawn beside the curve: the curve's own point, moved by as much as the words differ from the meaning.
+        surface: j && j.part.said ? milli(clamp(meanV / 1.5 + (llmV(j.part.surface) - own) / 1.5, -1, 1)) : null, said: j && j.part.said && j.part.surface ? j.part.surface.f : 0,
+        gap: j ? j.part.gap : 0, blend: j ? j.part.blend : 0, arc: j ? j.part.arc : '', tempo: j ? j.part.tempo : '', turning});
       before = meanV;
     });
     // The path through the piece: where it starts, its lowest and highest points, where it ends.
@@ -2879,11 +2896,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const restoredOnly = !shared && !proseState.words && (thorns > 0 || flowers.some(f => f.sem?.n));
     const key = shared ? recentReadings : (restoredOnly ? flowers : proseState);
     const wild = weedState(), weeds = wild.weeds || 0;
-    if (key === ecoKey && thorns === ecoBramble && weeds === ecoWeeds && ecoCache) return ecoCache;
-    ecoKey = key; ecoBramble = thorns; ecoWeeds = weeds;
+    const kick = shared || restoredOnly ? 0 : turnKickNow();
+    if (key === ecoKey && thorns === ecoBramble && weeds === ecoWeeds && kick === ecoKick && ecoCache) return ecoCache;
+    ecoKey = key; ecoBramble = thorns; ecoWeeds = weeds; ecoKick = kick;
     const {v:moodV, a:moodA, turn} = bouquetMood();
     if (!shared && !restoredOnly) {
-      ecoCache = summarizeProse(proseState, turn, thorns);
+      ecoCache = summarizeProse(proseState, Math.abs(kick) > Math.abs(turn) ? kick : turn, thorns);
       return ecoCache;
     }
     const cats = Array(8).fill(0);
@@ -2904,7 +2922,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     ecoCache = buildEcoRecord(meanV, meanA, turn, thorns, words, scored, distinct, cats, weeds, wild.heat || 0);
     return ecoCache;
   }
-  function readWord(flower, word, reading) {
+  function readWord(flower, word, reading, tally = 1) {
     const before = flower.sem, history = flower.words;
     if (provisional) {
       const mood = recentReadings, born = flower.born;
@@ -2920,7 +2938,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     }
     flower.words = [...history.slice(-7), { word, reading }];
     if (!reading) return;
-    flower.sem = averageReading(before,reading);
+    flower.sem = averageReading(before,reading,tally);
     updateFamily(flower);
     recentReadings = [...recentReadings.slice(-11), reading];
     shapeDirty = true;
@@ -3050,6 +3068,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     tag.dirty = true;
     tag.hue = hue;
     tag.read = read;
+    tag.inkSat = 1; tag.bleed = null; tag.dim = 1; tag.role = '';
     tag.color = `hsl(${Math.round(tag.hue)},67%,84%)`;
     if (MOTION === 1) tag.sources = sources.slice();
     return tag;
@@ -3317,11 +3336,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     scene.done=packed.used>=sceneKinds.get(scene.kind).capacity;
     return scene.done;
   }
-  function averageReading(before,reading) {
+  function averageReading(before,reading,tally=1) {
     const n=Math.min(5,before.n+1), cats=before.cats.map(score => score*.85);
     if (reading.c) cats[reading.c]++;
     const feel=before.feel.map(score => score*.85), type=reading.f ?? ruleFeeling(reading);
-    if (type) feel[type]++;
+    if (type) feel[type]+=tally;
     return {n,v:before.v+(reading.v-before.v)/n,a:before.a+(reading.a-before.a)/n,cats,feel};
   }
   const idleRoomPlots={scenes:null,focus:null};
@@ -4881,12 +4900,19 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         if (token !== articleAsk) return resolve(false);
         if (next === batches.length) { if (done === batches.length) finish(); return; }
         const batch = batches[next++], parts = texts.slice(batch.from, batch.to);
-        llmAsk({context: texts.slice(Math.max(0, batch.from - 3), batch.from).join('').slice(-160), state: '', parts}, LLM_WAIT + 2500 * parts.length, (result, problem) => {
+        // A paragraph is read whole, so every sentence in it is read knowing how the paragraph ends.
+        llmAsk({context: texts.slice(Math.max(0, batch.from - 3), batch.from).join('').slice(-160), earlier: [], hindsight: true, state: '', parts}, LLM_WAIT + 2500 * parts.length, (result, problem) => {
           const got = Array.isArray(result?.parts) && result.parts.length >= parts.length;
           if (got) {
-            parts.forEach((_, i) => { judged[batch.from + i] = {part: llmPart(result.parts[i]), whole: null, echo: ''}; });
+            const fine = result.parts.some(llmFine), turn = Math.round(+result.para?.turn || 0);
+            parts.forEach((text, i) => {
+              const part = llmPart(result.parts[i], fine);
+              if (llmEnds(text)) part.open = false;
+              judged[batch.from + i] = {part, whole: null, echo: '', turn: turn === i + 1};
+            });
             // The last sentence of a paragraph carries the paragraph's reading and the bouquet's line about it.
-            if (batch.to === texts.length || para[batch.to] !== para[batch.from]) Object.assign(judged[batch.to - 1], {whole: llmOne(result.whole), echo: String(result.echo || '')});
+            if (batch.to === texts.length || para[batch.to] !== para[batch.from])
+              Object.assign(judged[batch.to - 1], {whole: llmOne(result.para || result.whole, fine), echo: String(result.echo || '')});
           } else { failed++; error = problem || '回應不完整'; llm.failed++; llm.error = error; }
           done++;
           note(done, batches.length);
@@ -4945,7 +4971,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const a = article, n = a.sentences.length;
     if (a.view !== null) {
       const x = a.sentences[a.view], text = articleChars(x.text);
-      return '第 ' + (a.view + 1) + ' 句 · ' + x.name + (x.eco.label ? ' · ' + x.eco.label : '') + ' — ' + text.slice(0, 22).join('') + (text.length > 22 ? '…' : '');
+      const deep = x.by === 'model' && x.type ? ' · 底層' + FEELINGS[x.type].name + (x.gap ? ' · 字面' + (x.said ? FEELINGS[x.said].name : '平') + ' · 落差 ' + x.gap : '') : '';
+      return '第 ' + (a.view + 1) + ' 句 · ' + x.name + (x.eco.label ? ' · ' + x.eco.label : '') + deep + ' — ' + text.slice(0, 22).join('') + (text.length > 22 ? '…' : '');
     }
     if (!a.done) {
       const x = a.sentences[Math.max(0, a.cursor)];
@@ -4985,8 +5012,28 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       g.lineWidth = 1.2 + 3 * q.tension;
       g.beginPath(); g.moveTo(x(i - 1), y(p.feel)); g.lineTo(x(i), y(q.feel)); g.stroke();
     }
+    // What each sentence said aloud, a thin pale line beside what it meant.
+    if (a.sentences.some(s => s.surface !== null && s.surface !== undefined)) {
+      g.strokeStyle = 'rgba(255,255,255,.5)';
+      g.lineWidth = 1;
+      if (g.setLineDash) g.setLineDash([3, 2]);
+      g.beginPath();
+      let on = false;
+      for (let i = 0; i <= shown; i++) {
+        const s = a.sentences[i];
+        if (s.surface === null || s.surface === undefined) { on = false; continue; }
+        const sy = clamp(y(s.surface), 3, h - 3);
+        if (on) g.lineTo(x(i), sy); else g.moveTo(x(i), sy);
+        on = true;
+      }
+      g.stroke();
+      if (g.setLineDash) g.setLineDash([]);
+    }
     for (let i = 0; i <= shown; i++) {
       const s = a.sentences[i];
+      // The turn of a paragraph is notched; its height is ringed with a dot above.
+      if (s.turning) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x(i) - .6, 3, 1.2, h - 6); }
+      if (s.arc === '高點') { g.fillStyle = tint(s.feel); g.beginPath(); g.arc(x(i), clamp(y(s.feel) - 8 - 2.4 * s.tension, 3, h - 3), 1.6, 0, TAU); g.fill(); }
       g.fillStyle = tint(s.feel);
       g.beginPath(); g.arc(x(i), y(s.feel), 2 + 2.4 * s.tension, 0, TAU); g.fill();
       if (i === a.view || (a.view === null && live && !a.done && i === shown)) {
@@ -5620,9 +5667,16 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       else discover(word.toLowerCase());
     }
     if (flower.born !== source.flowerBorn) return;
-    const hue = reading?.v && !special ? feelingHue(reading.v) : flower.replacement?.hue ?? flower.hue;
-    readWord(flower, word, reading);
-    if (llmReplaying === 'model' && reading) flower.words[flower.words.length - 1].by = 'model';
+    const typed = llmReplaying === 'model' && reading?.f && !special;
+    // A word the model read wears the colour of its feeling; the lexicon's words are gold or blue by warmth.
+    const hue = typed ? FEELINGS[reading.f].hue : reading?.v && !special ? feelingHue(reading.v) : flower.replacement?.hue ?? flower.hue;
+    const judged = llmReplaying === 'model' && reading ? llmWordAt : null;
+    // A plain thing carrying the sentence's feeling counts for more of the flower's species than a word that only says it.
+    readWord(flower, word, reading, judged ? (LLM_WEIGHT[judged.role] ?? .6) / .6 : 1);
+    if (llmReplaying === 'model' && reading) {
+      flower.words[flower.words.length - 1].by = 'model';
+      if (judged) { flower.words[flower.words.length - 1].role = judged.role; llmFace(flower, judged.frag); }
+    }
     lifeWord(word, base, reading);
     feelSound(reading);
     let tag;
@@ -5643,6 +5697,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       tag = attachWord(word, flower, sources, hue, !!reading);
     }
     weighTag(tag, word);
+    if (judged && tag) llmTagged(tag, flower, word, reading, judged);
   }
 
   emitWord.plain = (text,sources) => {
@@ -5720,46 +5775,83 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   const LLM_MODEL = 'gpt-6-luna', LLM_URL = 'https://api.openai.com/v1/responses', LLM_WAIT = 9000;
   const LLM_FEEL = ['無', '喜', '愛', '靜', '望', '念', '哀', '怒', '懼', '失', '驚'];
   const LLM_IMG = ['無', '水', '光火', '草木', '風空', '身體', '時間', '失去'];
-  const llmShape = extra => ({type: 'object', additionalProperties: false, required: [...Object.keys(extra), 'f', 'v', 'a', 'c'],
-    properties: {...extra, f: {type: 'string', enum: LLM_FEEL}, v: {type: 'integer', minimum: -2, maximum: 2},
-      a: {type: 'integer', minimum: 0, maximum: 2}, c: {type: 'string', enum: LLM_IMG}}});
-  const LLM_SCHEMA = {type: 'object', additionalProperties: false, required: ['parts', 'whole', 'echo'], properties: {
-    parts: {type: 'array', items: llmShape({words: {type: 'array', items: llmShape({t: {type: 'string'}})}})},
-    whole: llmShape({}), echo: {type: 'string'}}};
-  const LLM_SYSTEM = `你是「鍵落成花」裡的那束花。有人在你面前寫字，你讀每一句的情感，花束會照你的讀數開花、變色、換季。
+  const LLM_ARC = ['鋪陳', '推進', '轉折', '高點', '回落', '餘韻'], LLM_TEMPO = ['急', '穩', '緩', '頓', '延'], LLM_ROLE = ['情', '象', '轉'];
+  // Two layers to every sentence: what it says (surface) and what it means (the undertone, in f/v/a/c).
+  // Warmth and tension come back on a scale of a hundred; the page keeps the lexicon's units beside them.
+  const llmObj = props => ({type: 'object', additionalProperties: false, required: Object.keys(props), properties: props});
+  const LLM_F = {type: 'string', enum: LLM_FEEL}, LLM_C = {type: 'string', enum: LLM_IMG};
+  const LLM_V = {type: 'integer', minimum: -100, maximum: 100}, LLM_A = {type: 'integer', minimum: 0, maximum: 100};
+  const LLM_SCHEMA = llmObj({
+    parts: {type: 'array', items: llmObj({
+      words: {type: 'array', items: llmObj({t: {type: 'string'}, role: {type: 'string', enum: LLM_ROLE}, f: LLM_F, v: LLM_V, a: LLM_A, c: LLM_C})},
+      surface: llmObj({f: LLM_F, v: LLM_V}),
+      f: LLM_F, v: LLM_V, a: LLM_A, c: LLM_C, blend: LLM_F,
+      gap: {type: 'integer', minimum: 0, maximum: 3},
+      arc: {type: 'string', enum: LLM_ARC}, tempo: {type: 'string', enum: LLM_TEMPO}, open: {type: 'boolean'}})},
+    para: llmObj({f: LLM_F, v: LLM_V, a: LLM_A, c: LLM_C, turn: {type: 'integer', minimum: 0, maximum: 40}}),
+    revise: {type: 'array', items: llmObj({n: {type: 'integer', minimum: 1, maximum: 40}, f: LLM_F, v: LLM_V, a: LLM_A})},
+    echo: {type: 'string'}});
+  const LLM_SYSTEM = `你是「鍵落成花」裡的那束花。有人在你面前寫字，你讀每一句的情感，花束照你的讀數開花、變色、換季。你要讀的不只是字面，還有字底下沒說出口的心意。
 
-輸入有三部分：〔前文〕是先前寫過的句子，只當背景，不要判讀；〔花束〕是你此刻的狀態與記得的事；〔片段〕是這次要讀的句子，每行一個編號。
+輸入有四部分：〔前文〕是更早的段落，只當背景；〔本段先前〕是同一段裡已經讀過的句子，編號 p1、p2…；〔花束〕是你此刻的狀態；〔片段〕是這次要讀的句子，每行一個編號。
 
-對每個片段回一筆 parts（順序、數量與片段一致），欄位：
-- f 情感類型：喜（快樂、得意）、愛（親密、溫柔、疼惜）、靜（安寧、放鬆）、望（希望、期待、勇氣）、念（思念、回憶、鄉愁）、哀（悲傷、孤單、疲憊）、怒（憤怒、厭惡、怨）、懼（害怕、焦慮、不安）、失（失去、離別、死亡、遺憾）、驚（驚訝、意外）、無（沒有明顯情感）。
-- v 冷暖：-2 很冷很痛、-1 偏冷、0 中性、1 偏暖、2 很暖很亮。
-- a 張力：0 平靜低語、1 有起伏、2 激烈。
-- c 意象：水、光火、草木、風空、身體（身體與人）、時間（時間與記憶）、失去；沒有就填無。
-- words：這個片段裡真正帶情感的詞或短語，照出現順序，最多六個；t 必須是片段原文裡連續的一段字（一到八個字，英文一到三個詞），不可改寫。每個詞的 f、v、a、c 是它「在這句話裡」的意思：被否定、反諷、轉折、比喻改變的，照改變後的意思給。純虛詞、代名詞、沒有情感的名詞不要列；整句沒有帶情感的詞就給空陣列。
+對每個片段回一筆 parts（順序、數量與片段一致）：
+- surface：字面上說出口的情感（f 類型、v 冷暖）。
+- f、v、a、c：這句真正的心意（底層）。要連同〔本段先前〕一起讀：同樣一句「我把它收進來了」，接在逝者的遺物後面就是失去。字面與底層一致時兩者相同。
+- blend：同時存在的第二種情感（例如暖裡帶失、笑裡帶哀），沒有就填無。
+- gap：表裡落差。0 一致；1 略有保留；2 明顯反差（字面暖、心裡冷，或反過來）；3 反諷、強顏歡笑、說反話。字面與心意一致的句子很常見，沒有證據時給 0。
+- arc：這句在本段情感走勢裡的位置：鋪陳、推進、轉折、高點、回落、餘韻。
+- tempo：情感的步調：急（逼近、爆發）、穩、緩（舒展）、頓（停住、哽住）、延（拖長、餘音）。
+- open：句意還沒說完、在等下一句時為 true（讓步「雖然…」、懸念、只寫了半句），否則 false。
+- words：照出現順序最多六個，t 必須是片段原文裡連續的一段字（一到八個字，英文一到三個詞），不可改寫。role：「情」是本身帶情感的詞；「象」是字面中性、卻承載這句隱藏情感的物件、意象或動作（例如遺物、兩杯咖啡、空椅子、撕信）；「轉」是情感在此轉向的詞，讀數給轉向之後的情感。每個詞的 f、v、a、c 給它在這句話、這一段裡的意思；「象」的讀數給它承載的隱藏情感。純虛詞與代名詞不要列。
 
-讀的是整句真正的心意，不是字面相加：否定、雙重否定、反問、反諷、讓步後的轉折、典故與意在言外都要讀進去。古文、詩詞、英文、中英夾雜、網路用語都照意思讀。看不懂或只是亂打的片段，f 填無、v 與 a 填 0。
+讀數尺度：v 冷暖 -100（很冷很痛）到 100（很暖很亮），0 中性；a 張力 0（平靜低語）到 100（激烈）。請用整個範圍細分，不要只給級距的中間值。f 類型：喜（快樂、得意）、愛（親密、溫柔、疼惜）、靜（安寧、放鬆）、望（希望、期待、勇氣）、念（思念、回憶、鄉愁）、哀（悲傷、孤單、疲憊）、怒（憤怒、厭惡、怨）、懼（害怕、焦慮、不安）、失（失去、離別、死亡、遺憾）、驚（驚訝、意外）、無。c 意象：水、光火、草木、風空、身體（身體與人）、時間（時間與記憶）、失去、無。古文、詩詞、英文、中英夾雜、網路用語都照意思讀。
 
-whole 是這次全部片段合起來的整體情感（只有一個片段時與它相同）。
+para：到這次片段為止，本段整體的底層情感；turn 是本段情感真正轉向的那一句的片段編號（在〔片段〕裡才填，否則 0）。
 
-echo 是你身為花束的一句心語：十四個字以內的繁體中文（原文全是英文時用英文，八個詞以內），像自言自語，說你此刻感覺到什麼、注意到什麼或想起什麼，可以呼應〔花束〕裡的狀態與記憶。不說教、不安慰、不發問、不重複原句、不加引號與表情符號。沒有情感可感時給空字串。`;
+revise：讀了這次的片段之後，〔本段先前〕裡哪些句子的底層心意應該改讀，給 p 的編號 n 與新的 f、v、a。後文揭露前面的笑是強顏、前面的讓步被轉折推翻、前面的平靜其實是壓抑時，都要列；沒有就給空陣列，只列真的改變的句子。
+
+看不懂或亂打的片段：f 填無、v 與 a 填 0、words 空陣列。
+
+echo：你身為花束的一句心語，十四個字以內的繁體中文（原文全是英文時用英文，八個詞以內），說你此刻感覺到什麼；可以說出你察覺的弦外之音，但不說破、不說教、不安慰、不發問、不重複原句、不加引號與表情符號。沒有可感時給空字串。`;
   const llm = {on: false, key: '', oracle: null, frag: null, closed: null, queue: [], waiting: [], busy: 0, epoch: 0,
-    cache: new Map(), context: [], script: null, calls: 0, failed: 0, used: {input: 0, cached: 0, output: 0}, error: '',
+    cache: new Map(), context: [], para: [], prior: '', script: null, calls: 0, failed: 0, used: {input: 0, cached: 0, output: 0}, error: '',
     line: {text: '', mark: '', state: '', until: 0}, told: false};
-  let llmReplaying = null;
+  let llmReplaying = null, llmWordAt = null;
   try {
     llm.on = localStorage.getItem('keyfall.judge') === 'llm';
     llm.key = String(localStorage.getItem('keyfall.llmKey') || '').trim();
   } catch {}
   /* LLM_PRESETS_BEGIN: made by tools/gen-presets.js */
-  const LLM_PRESETS = {"congcong":[["4306",[["去了","9107"],["再來","4306"]]],["4303",[["枯了","9103"],["再青","4303"]]],["4303",[["謝了","9103"],["再開","4303"]]],["8115",[["你告訴我","8115"]]],["9016",[["一去不復返","9017"]]],["9117",[["偷了","9117"]],"花能再開，那天不能"],["8117",[["藏在何處","8117"]]],["9117",[["自己逃走","9117"]]],["9116",[["又到了哪裡","9116"]]],["0200",[]],["9106",[["不知道","8100"],["多少日子","9106"]]],["9015",[["我的手","9105"],["漸漸空虛","9017"]],"墨還未乾，日子已遠"],["5106",[["默默裡算著","5106"]]],["9016",[["八千多日子","5106"],["從我手中溜去","9017"]]],["9101",[["針尖上一滴水","9101"],["滴在大海裡","9101"]]],["9106",[["滴在時間的流裡","9106"]]],["9007",[["沒有聲音","9107"],["沒有影子","9007"]]],["6025",[["頭涔涔","8025"],["淚潸潸","6025"]],"花瓣一涼，又過了一季"],["0200",[]],["9116",[["儘管去了","9117"]]],["8116",[["匆匆","8116"]]],["0206",[]],["3302",[["斜斜的太陽","3302"]]],["9116",[["有腳啊","a215"],["輕輕悄悄地挪移","9106"]],"花瓣上的光又薄了一點"],["9115",[["茫茫然","9110"],["跟著旋轉","9115"]]],["9101",[["從水盆裡過去","9101"]]],["9106",[["從飯碗裡過去","9106"]]],["9105",[["默默","3200"],["凝然的雙眼","9105"],["過去","9106"]]],["9116",[["覺察","a116"],["去的匆匆","9116"]]],["9117",[["伸出手遮挽","8115"],["又從","9117"],["手邊過去","9117"]],"筆尖一頓，又少了一瞬"],["0206",[]],["9116",[["伶伶俐俐地","9116"],["從我身上跨過","9115"]]],["9117",[["飛去了","9117"]]],["9116",[["又溜走了一日","9116"]]],["6115",[["掩著面","6115"],["嘆息","6115"]]],["9116",[["日子的影兒","9106"],["嘆息","6115"],["閃過了","9116"]],"墨還沒乾，晨光已薄了"],["0200",[]],["9116",[["逃去如飛","9116"]]],["6115",[["千門萬戶","6105"],["能做些什麼","6110"]]],["6116",[["只有徘徊","6115"],["只有匆匆","9116"]]],["9017",[["八千多日的匆匆","9116"],["徘徊","6115"],["又剩些什麼","9017"]]],["9104",[["過去的日子","5106"],["如輕煙","9104"],["被微風吹散了","9104"]],"筆尖一響，花瓣又薄了一層"],["9101",[["薄霧","9101"],["蒸融了","9107"]]],["9117",[["留著些什麼痕跡","9117"]]],["9017",[["何曾留著","9017"],["游絲樣的痕跡","9017"]]],["0205",[]],["9017",[["轉眼間","9116"],["赤裸裸的回去","9017"]]],["7027",[["不能平","7020"],["偏要白白走","7027"]],"筆尖落下，我聽見一聲不甘"],["0200",[]],["4210",[["告訴我","4210"]]],["9016",[["日子","5106"],["一去不復返","9017"]],"我聽見日子從筆尖滑落"]],"kangqiao":[["9107",[["輕輕的","3300"],["走了","9107"]]],["5306",[["輕輕的來","5306"]]],["2305",[["輕輕的招手","2305"]]],["9104",[["作別","9107"],["西天的雲彩","2304"]]],["0200",[]],["2303",[["河畔的金柳","2303"]],"我的花瓣還留著一點晚光"],["2412",[["夕陽","3302"],["新娘","2415"]]],["2411",[["波光","3301"],["豔影","2412"]]],["2311",[["心頭蕩漾","2311"]]],["0200",[]],["3303",[["青荇","3303"]]],["1311",[["油油的","1303"],["在水底招搖","1311"]],"我也在波光裡輕輕一晃"],["3301",[["柔波","3301"]]],["2413",[["甘心","2410"],["一條水草","2303"]],"我的花梗也想在水裡生根"],["0200",[]],["3301",[["榆蔭下的一潭","3301"]]],["a412",[["天上虹","a412"]]],["3311",[["揉碎","3312"]]],["5302",[["沉澱","3301"],["彩虹似的夢","5402"]]],["0200",[],"花瓣上也浮著一點虹光"],["4311",[["尋夢","4310"]]],["4313",[["青草更青","4413"],["漫溯","3301"]]],["1412",[["滿載一船星輝","1412"]]],["1422",[["星輝斑斕","1412"],["放歌","1425"]]],["0200",[]],["9117",[["不能放歌","9117"]],"花瓣上的星光忽然靜了"],["9117",[["悄悄","3100"],["別離的笙簫","9117"]]],["6100",[["為我沉默","6100"]]],["9117",[["沉默","9117"],["今晚的康橋","5116"]],"花瓣收住了最後一聲"],["0200",[]],["9107",[["悄悄的","3200"],["走了","9107"]]],["5306",[["悄悄的來","5306"]]],["9105",[["揮一揮衣袖","9105"]]],["3204",[["不帶走","3207"],["一片雲彩","2304"]],"花瓣聽見一場無聲的別離"]],"dingfengbo":[["0201",[]],["3311",[["皆狼狽","8115"],["余獨不覺","3301"]]],["3302",[["遂晴","3302"]],"我在雨聲裡慢慢舒展"],["0200",[]],["3213",[["莫聽","3210"],["穿林打葉聲","3213"]]],["3305",[["吟嘯","1315"],["徐行","3305"]]],["4325",[["輕勝馬","1315"],["誰怕","4320"]]],["3301",[["一蓑煙雨","3201"],["任平生","3306"]],"筆尖落雨，花瓣不慌"],["0200",[]],["0114",[["料峭春風","0114"],["吹酒醒","a215"],["微冷","0105"]]],["1412",[["斜照卻相迎","1412"]]],["5206",[["回首向來","5206"],["蕭瑟處","5104"],["歸去","3200"]]],["3204",[["無風雨也無晴","3204"]],"花瓣不再數雨滴"]],"shengshengman":[["6017",[["尋尋覓覓","9117"],["冷冷清清","6000"]]],["6020",[["淒淒慘慘戚戚","6020"]]],["6015",[["乍暖還寒","8116"],["最難將息","6015"]]],["6101",[["淡酒","6101"]]],["6024",[["怎敵他","9020"],["晚來風急","8024"]]],["6017",[["雁過也","5114"],["正傷心","6017"]],"雁影一過，花瓣更冷了"],["5016",[["舊時相識","5116"]],"雁翅掠過，花瓣微涼"],["0200",[]],["6013",[["黃花堆積","6103"],["憔悴損","6015"]]],["6017",[["如今","9106"],["有誰堪摘","6013"]]],["6026",[["守著窗兒","6106"],["獨自","6015"],["怎生得黑","6026"]],"暮色遲遲不落在花瓣上"],["0200",[]],["6111",[["梧桐","6103"],["細雨","6101"]]],["6011",[["黃昏","6106"],["點點滴滴","6011"]]],["6020",[["愁字","6010"],["怎一個愁字了得","6020"]],"雨聲沉進我的花瓣"]],"huxinting":[["5106",[["崇禎五年十二月","5106"]]],["3104",[["大雪三日","3101"],["人鳥聲俱絕","3104"]]],["3101",[["更定矣","3106"],["拏一小舟","3201"]]],["3101",[["擁毳衣爐火","3302"],["獨往","3105"],["看雪","3101"]],"我醒在一點爐火旁"],["0200",[]],["3104",[["霧凇沆碭","3104"],["上下一白","3104"]]],["3101",[["長堤一痕","3101"],["湖心亭一點","3101"]]],["3101",[["余舟一芥","3101"],["舟中人兩三粒","3105"]],"筆聲也輕得像雪"],["0200",[]],["3305",[["鋪氈對坐","3305"]]],["3302",[["酒爐正沸","3302"]]],["1425",[["大喜","1420"],["焉得更有此人","a425"]]],["1315",[["拉余同飲","1415"],["強飲三大白","1315"],["而別","9107"]]],["5100",[["客此","5100"]],"雪裡竟有人替我斟酒"],["3205",[["喃喃","3205"]]],["1315",[["莫說相公痴","2305"],["更有痴似相公者","a315"]],"雪裡竟有人同痴"]],"daffodils":[["6104",[["wandered lonely","6100"],["as a cloud","6104"]]],["3204",[["floats on high","3204"]]],["a313",[["all at once","a216"],["a crowd","a313"]]],["1413",[["A host","a313"],["golden daffodils","1413"]]],["3301",[["Beside the lake","3301"],["beneath the trees","3303"]]],["1414",[["Fluttering and dancing","1413"],["in the breeze","3304"]],"Even my petals catch that breeze."],["0200",[]],["a312",[["stars that shine","1312"]]],["1312",[["twinkle","1312"],["milky way","a312"]]],["a313",[["never-ending line","a313"]]],["3301",[["margin of a bay","3301"]]],["a423",[["Ten thousand","a423"],["at a glance","a315"]],"The shore feels full of stars."],["1423",[["Tossing their heads","1313"],["sprightly dance","1423"]],"My stems catch the rhythm."],["0200",[]],["1311",[["waves beside them danced","1311"]]],["1423",[["Out-did","1423"],["sparkling waves","1311"],["glee","1420"]]],["1415",[["be gay","1410"]]],["1413",[["jocund company","1413"]]],["3315",[["gazed—and gazed","3315"],["little thought","5206"]],"My petals catch the bay’s laughter."],["1416",[["What wealth","a410"]],"I bloom again in someone’s memory."],["0200",[]],["3205",[]],["6100",[["pensive mood","6100"]]],["5312",[["flash","a312"],["inward eye","5306"]]],["3400",[["bliss of solitude","3400"]]],["1415",[["heart","1305"],["pleasure fills","1415"]],"I bloom again in the quiet."],["1413",[["dances","1415"],["daffodils","1413"]],"My stems sway to that quiet joy."]],"sonnet18":[["2306",[["a summer's day","2306"]]],["2415",[["more lovely","2415"],["more temperate","3304"]]],["2113",[["Rough winds","8114"],["shake","8114"],["darling buds","2313"]]],["9116",[["summer's lease","9106"],["too short","9116"]],"I wake to warmth already slipping away."],["0200",[]],["8112",[["too hot","8112"],["eye of heaven","0212"]]],["9112",[["gold complexion dimmed","9112"]]],["9117",[["every fair","2300"],["sometime declines","9116"]]],["9116",[["By chance","8110"],["nature's changing course","9106"],["untrimmed","9117"]],"I hear the gold thinning between pen strokes."],["0200",[]],["2416",[["eternal summer","2416"],["not fade","4416"]]],["2415",[["Nor lose","4317"],["that fair","2405"]]],["4427",[["death brag","4327"],["his shade","9117"]]],["4416",[["eternal lines","4416"],["grow'st","4413"]]],["4315",[["So long as","4316"],["can breathe","4305"],["eyes can see","4305"]],"I feel the ink keeping summer warm."],["2416",[["So long lives","4416"],["gives life","2415"]],"I hear a heartbeat in the ink."]],"hope":[["4304",[["Hope","4300"],["with feathers","4304"]]],["3305",[["perches","3304"],["in the soul","3305"]]],["4304",[["sings the tune","1314"],["without the words","3300"]]],["4416",[["never stops - at","4416"]],"I wake to a hum between petals."],["0200",[]],["4424",[["sweetest","4410"],["Gale","8124"]]],["4324",[["sore","8020"],["storm","8024"]]],["2314",[["abash","8110"],["little Bird","2314"]]],["2405",[["warm","2405"]],"My petals hear warmth through the wind."],["0200",[]],["4315",[["heard it","4305"],["the chillest land","6010"]]],["4311",[["the strangest Sea","8111"]]],["2310",[["never","2310"],["in Extremity","8020"]]],["2400",[["asked a crumb","2400"]],"That small song asks nothing back."]],"ozymandias":[["5206",[["antique land","5206"]]],["a117",[["vast","a215"],["trunkless legs","9115"]]],["6104",[["the desert","6104"]]],["9017",[["Half sunk","9107"],["shattered visage","9015"],["frown","7115"]]],["7015",[["wrinkled lip","7115"],["sneer","7015"],["cold command","7010"]],"The stone still scowls at nothing."],["0200",[]],["a115",[["well","1300"],["those passions","7115"]]],["9116",[["yet survive","a216"],["lifeless things","9017"]]],["9115",[["hand that mocked","7115"],["heart that fed","9115"]]],["0210",[]],["1127",[["King of Kings","1127"]],"The boast outlives the breath."],["9027",[["my Works","9017"],["ye Mighty","1115"],["despair","6027"]],"I hear the boast outlive the king."],["0200",[]],["9017",[["Nothing beside remains","9017"],["decay","9106"]]],["9017",[["colossal Wreck","9017"],["boundless and bare","6104"]]],["6104",[["lone and level","6104"],["stretch far away","6104"]],"I hear the boast go quiet."]],"invictus":[["8112",[["night that covers","8112"]]],["8022",[["Black","8022"],["the pit","8020"],["pole to pole","8114"]]],["1310",[["thank","1310"]]],["4425",[["unconquerable soul","4425"]],"In the dark, my stems straighten."],["0200",[]],["8025",[["fell clutch","8025"]]],["4315",[["not winced","4315"],["nor cried aloud","4315"]]],["6025",[["bludgeonings of chance","6025"]]],["4325",[["bloody","6025"],["unbowed","4425"]]],["0200",[],"I feel my bruised stems straighten."],["6121",[["wrath","7020"],["tears","6111"]]],["8027",[["Looms","8110"],["Horror","8020"],["the shade","9017"]]],["8126",[["the menace","8120"],["the years","8116"]]],["4426",[["shall find","4316"],["unafraid","4420"]],"My stems hold steady in the dark."],["0200",[]],["4310",[["matters not","4310"],["strait the gate","4310"]]],["4320",[["charged with punishments","4320"]]],["4426",[["master of","4420"],["my fate","4426"]]],["4421",[["captain","4421"],["my soul","4420"]],"I feel my stems straighten."]],"mashtea":[["0200",[]],["0200",[]],["7120",[["啊啊啊啊啊啊啊啊","7120"]]],["7020",[["煩死了煩死了","7020"],["什麼都不想寫","6110"]],"花瓣被一聲喊震醒"],["6100",[["算了","6100"]]],["3301",[["喝一口茶","3301"],["慢慢說","2300"]]],["6015",[["很累","6115"],["被罵了","6115"],["很委屈","6010"]]],["2304",[["風很溫柔","2304"]],"風裡還有一點委屈"],["3302",[["月亮也很亮","3302"]]],["4305",[["睡一覺","3305"],["就會好一點","4300"]]],["4413",[["明天","4306"],["還是想","4310"],["好好地開花","4413"]],"月光在我的花苞上歇著"]],"breath":[["0200",[]],["a120",[["AAAAAAAAAA GGGGGGGG","a120"],["WHAT IS THIS!!!!!","a120"]]],["7110",[["ugh","7110"]],"My petals twitch, then droop."],["0200",[]],["7025",[["tired","6105"],["angry","7020"],["not know why","8110"]]],["6007",[["nothing i type","6007"]],"My petals feel the hush after heat."],["3301",[["window is open","3304"],["rain is soft","3301"]]],["3305",[["i breathe","3305"],["tea is warm","3301"],["in my hands","3305"]]],["4306",[["maybe tomorrow","4306"],["kind and true","2300"]],"My petals loosen in the hush."]]};
+  const LLM_PRESETS = {"congcong":[["3204",[["燕子","3204","象"],["去了","9207","象"],["再來","4306","象"]],"","43190208a2b"],["3203",[["楊柳","3203","象"],["枯了","9103","象"],["再青","4203","象"]],"","43191108238"],["9213",[["桃花","3203","象"],["謝了","9113","象"],["再開","4203","象"]],"","4324120674d"],["8116",[["但是","8116","轉"],["告訴我","4215","象"]],"","0214231507d"],["9116",[["日子","5116","象"],["一去不復返","9016","象"]],"","910633028ba"],["9116",[["偷了","9117","象"]],"花還會開，我卻涼了一寸","a114541368c"],["9116",[["藏","4216","象"]],"","02140015473"],["9116",[["逃走","9116","象"]],"","0218111467d"],["9116",[["現在","9116","象"],["到了哪裡","9116","象"]],"","02151413e70"],["0200",[]],["9116",[["不知道","9116","轉"],["多少日子","9116","象"]],"","02162213859"],["9015",[["手","9115","象"],["漸漸","9116","象"],["空虛","9017"]],"掌心留不住花影","9006340207a"],["9116",[["默默","8200","象"],["算著","9116","象"]],"","0218021594a"],["9116",[["八千多日子","a116","象"],["手中","9115","象"],["溜去","9116"]],"","910a1103499"],["9111",[["針尖上","9111","象"],["一滴水","9111","象"],["大海裡","8111","象"]],"","02181412f85"],["9116",[["我的日子","9116","象"],["滴在","9111","象"],["時間的流","9116","象"]],"","02161402896"],["9017",[["沒有聲音","9117","象"],["沒有影子","9017","象"]],"","02161301cab"],["6025",[["不禁","6025","轉"],["頭涔涔","8025","象"],["淚潸潸","6025"]],"那麼多年，竟比一滴還輕","600830012e0"],["0200",[]],["9116",[["儘管去了","9116","象"],["儘管來著","9206","象"]],"","02160114f4a"],["8116",[["去來的中間","9116","象"],["匆匆","8116"]],"","a219101419e"],["3206",[["早上","3206","象"],["起來","3205","象"]],"","0200421852b"],["3202",[["小屋","3200","象"],["兩三方","3202","象"],["斜斜的太陽","9212","象"]],"","33190209038"],["9116",[["有腳啊","a215","轉"],["輕輕悄悄地","9116","象"],["挪移了","9116","象"]],"光還在，晨已薄了一層","a22a2414973"],["9116",[["茫茫然","8200"],["跟著旋轉","9116","象"]],"","82180205b45"],["9111",[["洗手","9205","象"],["水盆","9111","象"],["過去","9116","象"]],"","02101105057"],["9116",[["吃飯","9115","象"],["飯碗","9110","象"],["過去","9116","象"]],"","02101104a61"],["9115",[["默默","6115","象"],["凝然的雙眼","9115","象"],["過去","9116","象"]],"","02161303c73"],["8116",[["覺察","a116","轉"],["匆匆","8116"]],"","a11920036b0"],["9025",[["伸出手","8115","象"],["遮挽","4225","象"],["又從","9126","轉"],["手邊","9125","象"],["過去","9026","象"]],"花瓣一顫，掌心已空","90083001fcf"],["9205",[["天黑","9206","象"],["躺在床上","9205","象"]],"","02100216230"],["9115",[["伶伶俐俐","9116"],["從我身上跨過","9115","象"]],"","122a101458a"],["9116",[["腳邊","9115","象"],["飛去了","9116","象"]],"","02101003b9e"],["9116",[["睜開眼","a215","象"],["和太陽再見","9112","象"],["又溜走了一日","9116","轉"]],"","91162302f78"],["6115",[["掩著面","6115","象"],["嘆息","6115"]],"","61093302482"],["9116",[["但是","9116","轉"],["新來的日子","9116","象"],["影兒","9112","象"],["嘆息","6115"],["閃過了","9116","象"]],"一口氣還沒嘆完，花影已偏","911650022a3"],["0200",[]],["9116",[["逃去如飛","8116","象"],["日子","9116","象"]],"","91180013eb3"],["8125",[["千門萬戶","6115","象"],["能做些什麼","8120"]],"","811923034c2"],["9116",[["徘徊","6115","象"],["匆匆","9116","象"]],"","611613029a3"],["9027",[["八千多日","9026","象"],["徘徊","6115","象"],["又剩些什麼","9027"]],"","910633016d9"],["9114",[["過去的日子","5116","象"],["輕煙","9114","象"],["微風","9114","象"],["吹散","9114","象"]],"花瓣間留不住一點煙","91155412275"],["9111",[["薄霧","9101","象"],["初陽","9102","象"],["蒸融","9117","象"]],"","0210020454f"],["9117",[["留著","4216","象"],["痕跡","9117","象"]],"","02181303d7d"],["9117",[["何曾","9117","轉"],["游絲","9114","象"],["痕跡","9117","象"]],"","91061302b9c"],["9115",[["赤裸裸","9115","象"],["來到這世界","9115","象"]],"","02104214957"],["9016",[["轉眼間","8116","轉"],["赤裸裸","9115","象"],["回去","9017","象"]],"","911810020b3"],["7027",[["但不能平","7120","轉"],["偏要","7020"],["白白","9027"],["走這一遭","9026","象"]],"霧散了，枝梢還在顫","700930016f2"],["0200",[]],["4215",[["告訴我","4215","象"]],"","42191316175"],["9116",[["日子","5116","象"],["一去不復返","9016"]],"花瓣還朝著昨日","910634022ad"]],"kangqiao":[["9207",[["輕輕","2305","象"],["走了","9207","象"]],"","32120206933"],["5206",[["輕輕","3205","象"],["來","5206","象"]],"","3219120912b"],["2205",[["輕輕","2305","象"],["招手","2215","象"]],"","32191219a3d"],["9214",[["作別","9117"],["西天的雲彩","5304","象"]],"","92023406f4f"],["3200",[],"","02095308012"],["2313",[["河畔","5301","象"],["金柳","2313","象"]],"手已放下，眼裡還有金色","0215241b845"],["2312",[["夕陽","5302","象"],["新娘","2315","象"]],"","2305020d061"],["2311",[["波光","2311","象"],["豔影","2312","象"]],"","2305141cb6b"],["5311",[["心頭","5315","轉"],["蕩漾","5311","象"]],"","2312340bd87"],["0200",[]],["3303",[["軟泥","3201","象"],["青荇","2303","象"]],"","0212421a833"],["2311",[["油油","1313","象"],["水底","3301","象"],["招搖","2313","象"]],"暮色輕輕牽住我","1313120c259"],["2311",[["康河","5311","象"],["柔波","2301","象"]],"","3303021cd40"],["2413",[["甘心","2410"],["水草","2413","象"]],"花莖也想在波裡生根","4305340e79c"],["0200",[]],["5301",[["榆蔭","3303","象"],["一潭","5301","象"]],"","3313021ad29"],["a312",[["清泉","3301","象"],["不是清泉，是","a312","轉"],["天上虹","2312","象"]],"","a302230d280"],["9212",[["揉碎","9212","轉"],["浮藻","5203","象"]],"","02124216e5c"],["5306",[["沉澱","5301","象"],["彩虹似的夢","5316","象"]],"","3319540b43d"],["0200",[],"水底的光還捨不得暗"],["5311",[["尋夢","4316"],["撐一支長篙","5311","象"]],"","4314031a15c"],["5313",[["青草更青處","2313","象"],["漫溯","5311","象"]],"","4312120af57"],["5312",[["滿載","5311","象"],["星輝","2312","象"]],"","1311141bd80"],["4312",[["星輝斑斕","5312","象"],["放歌","4315"]],"","1419340b5b3"],["0200",[]],["9117",[["不能放歌","9117","轉"]],"星光還亮，聲音已收住","91122312eab"],["9114",[["悄悄","9114","象"],["別離","9117"],["笙簫","5214","象"]],"","91050204e63"],["9114",[["夏蟲","2203","象"],["沉默","9114","象"]],"","32121305054"],["9114",[["沉默","9114","象"],["今晚","5116","象"],["康橋","5114","象"]],"我在無聲處聽見送別","3215340418a"],["0200",[]],["9117",[["悄悄","3200"],["走了","9117","象"]],"","32150204b45"],["5206",[["悄悄的來","5206","象"]],"","32194206f36"],["9115",[["揮一揮衣袖","9115","象"]],"","32121105957"],["2204",[["不帶走","2217","轉"],["一片雲彩","5204","象"]],"袖口空著，風還是暖的","3219540983d"]],"dingfengbo":[["a201",[["遇雨","a201","象"]],"","0210010743d"],["3305",[["雨具先去","8211","象"],["狼狽","8115"],["余獨不覺","3305","轉"]],"","3300210a82e"],["3302",[["遂晴","3302","象"],["作此詞","1306","象"]],"花瓣沾了雨，仍慢慢舒展","0211520b01f"],["0200",[]],["3211",[["莫聽","3210","轉"],["穿林打葉聲","4211","象"]],"","32040119e6e"],["3315",[["何妨","1310","轉"],["吟嘯","1315","象"],["徐行","3305","象"]],"","3301220c34f"],["4325",[["竹杖芒鞋","3313","象"],["輕勝馬","1315"],["誰怕","4320"]],"","4301330d5c2"],["3316",[["一蓑煙雨","3311","象"],["任","3310"],["平生","3306","象"]],"雨還密，步子已鬆了","3304540c945"],["0200",[]],["3205",[["料峭春風","3214","象"],["酒醒","3205","象"],["微冷","3205","象"]],"","0210031733b"],["3312",[["斜照","3302","象"],["卻","3312","轉"],["相迎","2312"]],"","2311220b040"],["3206",[["回首","5206","象"],["蕭瑟處","3204","象"],["歸去","3200","轉"]],"","5215431962b"],["3304",[["無風雨","3301","象"],["無晴","3302","象"]],"花瓣沾過雨，也沾過光","0210540a312"]],"shengshengman":[["9017",[["尋尋覓覓","5117","象"],["冷冷清清","6114"]],"","61150402087"],["6025",[["淒淒慘慘戚戚","6025"]],"","60091400ac2"],["6015",[["乍暖還寒","6116","象"],["最難將息","6015"]],"","61104202082"],["6111",[["三杯兩盞","4211","象"],["淡酒","6111","象"]],"","02141312f6e"],["6024",[["怎敵","6025","轉"],["晚來風急","6024","象"]],"","60103000ede"],["5017",[["雁過","5014","象"],["傷心","6015"]],"雁影掠過，花瓣朝舊處低垂","601623111b0"],["6016",[["卻","6116","轉"],["舊時","5116","象"],["相識","5116"]],"雁影一過，花瓣便涼了","a2252301da3"],["0200",[]],["6113",[["黃花堆積","6113","象"],["憔悴損","6115"]],"","61190212e75"],["9017",[["如今","9116","轉"],["堪摘","9013","象"]],"","61162301f91"],["6016",[["守著窗兒","6116","象"],["獨自","6017"],["怎生得黑","6016"]],"窗邊的光遲遲不退","600934012b5"],["0200",[]],["6111",[["梧桐","6113","象"],["細雨","6111","象"]],"","02100212f70"],["6011",[["黃昏","6116","象"],["點點滴滴","6011","象"]],"","02101401ba3"],["6027",[["愁","6010"],["了得","6020"]],"我的花瓣一滴比一滴沉","600933009e0"]],"huxinting":[["5206",[["崇禎五年十二月","5106","象"],["西湖","5201","象"]],"","02130106a2b"],["3114",[["大雪三日","3106","象"],["湖中","3201","象"],["人鳥聲俱絕","3114","象"]],"","31001304e4d"],["4211",[["更定","3106","象"],["拏","4215","轉"],["一小舟","3211","象"]],"","02132118757"],["3214",[["毳衣","3215","象"],["爐火","3312","象"],["獨往","3215","象"],["湖心亭","4211","象"],["看雪","3214","象"]],"一點火向寂靜深處去","02143207463"],["0200",[]],["3104",[["霧凇沆碭","3204","象"],["上下一白","3102","象"]],"","021a0205c2b"],["3101",[["惟","3100","轉"],["長堤一痕","3101","象"],["湖心亭一點","3101","象"]],"","02162215330"],["3105",[["余舟一芥","3101","象"],["舟中人兩三粒","3105","象"]],"白得連自己也輕了","02165404a24"],["0200",[]],["a315",[["到亭上","3204","象"],["有兩人","a315","轉"],["鋪氈對坐","3305","象"]],"","0213231aa6b"],["3302",[["童子","3305","象"],["酒爐正沸","3312","象"]],"","0214120bd3d"],["1425",[["大喜","1425"],["更有此人","a425"]],"","140a300f5e6"],["9217",[["拉余同飲","1415","象"],["強飲三大白","1315","象"],["而別","9117","轉"]],"","0211430637d"],["5206",[["問其姓氏","5205","象"],["金陵人","5206","象"],["客此","5106","象"]],"雪裡借來一盞暖","02195406933"],["3201",[["下船","9201","象"],["喃喃","3205","象"]],"","02190218c29"],["1315",[["痴","2215"],["更有","a315","轉"],["痴似相公","1315"]],"雪深處也有同路人","a222240bb54"]],"daffodils":[["6104",[["wandered","6205","象"],["lonely","6100"],["a cloud","3204","象"]],"","61030205738"],["3204",[["floats on high","3204","象"],["vales and hills","3203","象"]],"","02061218b21"],["a313",[["all at once","a310","轉"],["a crowd","1313","象"]],"","a211201b0ab"],["1413",[["A host","1313","象"],["golden","1412","象"],["daffodils","1413","象"]],"","021a330e091"],["3301",[["the lake","3301","象"],["the trees","3303","象"]],"","0201421b433"],["1314",[["Fluttering","1314","象"],["dancing","1313","象"],["the breeze","3304","象"]],"The air feels less empty now.","1303540d26b"],["0200",[]],["a312",[["Continuous","a314","象"],["stars that shine","a312","象"]],"","0213021c680"],["a312",[["twinkle","1312","象"],["milky way","a314","象"]],"","0211141d08c"],["a313",[["stretched","a313","象"],["never-ending line","a313","象"]],"","0211141d1a3"],["3311",[["margin","3311","象"],["bay","3311","象"]],"","021a421bb59"],["a423",[["Ten thousand","a423","象"],["at a glance","a325","象"]],"The shore is wider than my eyes","a311301e2d6"],["1423",[["Tossing their heads","1423","象"],["sprightly dance","1423"]],"I feel joy rise through my stems.","140a300ebc7"],["0200",[]],["1311",[["waves","1311","象"],["danced","1311"],["but","1313","轉"]],"","1300011c9a3"],["1423",[["Out-did","1423","轉"],["sparkling waves","1311","象"],["glee","1423"]],"","140a300eec9"],["1415",[["poet","1315","象"],["could not but","1415","轉"],["gay","1415"]],"","1400110e79e"],["1413",[["jocund","1413"],["company","2313","象"]],"","1402420e88c"],["5316",[["gazed—and gazed","3316","象"],["but little thought","5316","轉"]],"Some gladness takes time to bloom.","3311241c757"],["5416",[["wealth","5416","象"],["the show","1413","象"]],"The petals warm me long afterward","1411240e75c"],["0200",[]],["3205",[["oft","5206","象"],["couch","3205","象"]],"","02100218f17"],["3204",[["vacant","0204"],["pensive","3200"]],"","3200121781f"],["5312",[["flash","5312","轉"],["inward eye","5316","象"]],"","021a200cba3"],["1414",[["bliss","1410"],["solitude","3304","象"]],"","1403120e45c"],["1415",[["heart","1415","象"],["pleasure","1410"],["fills","1411","象"]],"The room warms without a sound.","1405341f08f"],["1413",[["dances","1415","象"],["daffodils","5413","象"]],"I feel an old spring stir.","1405320f0a1"]],"sonnet18":[["2312",[["compare","2305","象"],["a summer's day","2312","象"]],"","0210021c440"],["2415",[["more lovely","2415"],["more temperate","3304"]],"","2403310e861"],["8114",[["Rough winds","8114","轉"],["shake","8114","象"],["darling buds","2313"]],"","81122004f9e"],["9116",[["summer's lease","9116","象"],["all too short","9116"]],"Warmth brushes petals already trembling.","91025403773"],["0200",[]],["8112",[["too hot","8112"],["eye of heaven","8212","象"]],"","02100105e70"],["9112",[["gold complexion","2312","象"],["dimmed","9112","轉"]],"","02121204b6e"],["9116",[["every fair","2315","象"],["declines","9116","轉"]],"","91022302da3"],["9116",[["chance","8110","象"],["changing course","9116","象"],["untrimmed","9117","象"]],"I feel the light slip from my petals.","9106540366e"],["0200",[]],["2412",[["But","4416","轉"],["eternal summer","2412","象"],["not fade","4416"]],"","4414210f0b8"],["2415",[["lose possession","9117","象"],["fair","2415"]],"","4414110e996"],["2327",[["death brag","7127","象"],["his shade","9017","象"]],"","4317100dee8"],["4426",[["eternal lines","4426","象"],["to time","4416","象"],["grow'st","2423","象"]],"","4402320f4e3"],["4415",[["breathe","4415","象"],["eyes can see","4415","象"]],"I feel the ink keeping someone warm.","0212541e39e"],["2416",[["So long","4316","象"],["lives this","4416","象"],["gives life","2415","象"]],"I feel a pulse beneath the ink.","2404310f5b3"]],"hope":[["4304",[["Hope","4300"],["with feathers","4304","象"]],"","4303011c236"],["4305",[["perches","3305","象"],["soul","4305","象"]],"","3313121cf2b"],["4314",[["sings the tune","4314","象"],["without the words","3304","象"]],"","3313141d540"],["4416",[["never stops","4416","轉"],["at all","4416"]],"My petals catch the note still rising","4403340e86b"],["0200",[]],["4414",[["sweetest","2415"],["in the Gale","4314","轉"]],"","1302230e0ab"],["4324",[["sore","8125"],["the storm","8124","象"]],"","8128131b0c7"],["2325",[["abash","8115"],["the little Bird","2315","象"]],"","8124320becf"],["2412",[["so many","2315","象"],["warm","2412"]],"Something small warms the wind.","2404540ed69"],["0200",[]],["4314",[["heard","4314","象"],["chillest land","6114","象"]],"","5215010c678"],["4311",[["strangest Sea","8111","象"]],"","8118140c896"],["2427",[["Yet - never","2420","轉"],["in Extremity","8027","象"]],"","8114231e0c4"],["2415",[["asked a crumb","2415","象"]],"The song leaves my hands free.","0214520f45c"]],"ozymandias":[["5206",[["traveller","5205","象"],["antique land","5206","象"]],"","02100116f2b"],["a115",[["vast","a215","象"],["trunkless","9117","轉"],["legs of stone","9115","象"]],"","02192314f87"],["6114",[["Stand","9116","象"],["desert","6114","象"],["sand","9116","象"]],"","0219131474f"],["9117",[["Half sunk","9116","象"],["shattered visage","9115","象"],["frown","7115"]],"","71171213394"],["9117",[["wrinkled lip","7115","象"],["sneer","7115"],["cold command","7025"]],"The sneer outlasts the voice.","71273412ab5"],["0200",[]],["a215",[["sculptor","a215","象"],["passions","7115"]],"","02171118a61"],["9116",[["yet survive","a216","轉"],["stamped","8116","象"],["lifeless things","9117","象"]],"","a21a2414d82"],["9115",[["hand","9115","象"],["mocked","a216","象"],["heart","9115","象"],["fed","7115","象"]],"","022a1203d78"],["a216",[["pedestal","9116","象"],["words appear","a216","象"]],"","02190316e69"],["9116",[["My name","9116","象"],["Ozymandias","9116","象"],["King of Kings","1320"]],"The stone remembers how to sneer.","133a3412fba"],["9026",[["Look","9116","象"],["Works","9017","象"],["Mighty","9116","象"],["despair","6027"]],"The stone still speaks into the wind.","13363001dc2"],["0200",[]],["9027",[["Nothing beside remains","9027","轉"],["decay","9116","象"]],"","900a2311cbf"],["9117",[["colossal Wreck","9117","象"],["boundless and bare","6114","象"]],"","91161212494"],["9116",[["lone","6114"],["level sands","9116","象"],["stretch far away","3104","象"]],"The silence outlasts the boast.","61135403442"]],"invictus":[["8114",[["Out of","4214","轉"],["night","8114","象"],["covers me","8115","象"]],"","8114021497d"],["8114",[["Black","8114","象"],["the pit","8014","象"],["pole to pole","8114","象"]],"","810014121b0"],["4310",[["thank","4310","轉"],["gods may be","4310","象"]],"","1311211b58c"],["4425",[["unconquerable","4425"],["soul","4315","象"]],"The dark presses; my stem holds.","4401310e0d6"],["0200",[]],["8125",[["fell clutch","8025"],["circumstance","8110","象"]],"","810401122c2"],["4325",[["not winced","4315"],["nor cried aloud","4225"]],"","4316110a1c4"],["6025",[["bludgeonings","6025","象"],["chance","8110","象"]],"","60081011be3"],["4325",[["My head","4315","象"],["bloody","6025"],["but","4325","轉"],["unbowed","4325","象"]],"","4306330bdf2"],["0200",[],"I feel the stem resist the weight"],["6111",[["Beyond","8114","象"],["wrath","7110"],["tears","6111"]],"","61070112e8f"],["9027",[["Looms","8024","象"],["Horror","8027"],["the shade","9017","象"]],"","801813012c7"],["4326",[["And yet","4310","轉"],["menace","8026"],["the years","8116","象"]],"","8128241aac2"],["4326",[["Finds","3315","象"],["shall find","4326","象"],["unafraid","4325"]],"The stem holds in the dark.","4303310d4d4"],["0200",[]],["4315",[["matters not","4310","轉"],["strait the gate","8115","象"]],"","4300011aba3"],["4326",[["charged with punishments","8125"],["the scroll","8116","象"]],"","8128111a1c2"],["4326",[["master","4325","轉"],["fate","4326","象"]],"","4300210dee8"],["4421",[["captain","4421","象"],["soul","4425","象"]],"My stems straighten in the dark.","4403340ecf0"]],"mashtea":[["0200",[]],["0200",[]],["7125",[["啊啊啊啊啊啊啊啊","7125"]],"","021030024f2"],["6110",[["煩死了煩死了","7120"],["都不想寫","6110"]],"喊聲落下，花莖還在顫","7117430269c"],["6110",[["算了","6110"]],"","91170304463"],["3301",[["喝一口茶","3301","象"],["慢慢說","2315","象"]],"","3302120a43d"],["6115",[["其實","6115","轉"],["很累","6115"],["被罵了","6115","象"],["很委屈","6115"]],"","610033028a3"],["2314",[["可是","2314","轉"],["回家的路上","3310","象"],["風","2304","象"],["很溫柔","2304"]],"花瓣沾著一點委屈","2306241be42"],["3302",[["月亮","3302","象"],["很亮","3302","象"]],"","3306020ad2b"],["2305",[["睡一覺","2305","象"],["好一點","4315"]],"","4316120a138"],["4313",[["明天","4316","象"],["還是想","4310","轉"],["開花","4313","象"]],"花苞還倦，已微微朝東。","4302240c861"]],"breath":[["0200",[]],["a220",[["WHAT IS THIS","a220"]],"","a20830061f0"],["6115",[["ugh","6115","轉"]],"My petals settle with the sigh.","71174405947"],["6215",[["ok","6215","象"]],"","0210030614a"],["7125",[["tired","6115"],["angry","7122"],["not know why","8114","轉"]],"","71063002fc2"],["6114",[["type","6115","象"],["means anything","9117","象"],["tonight","6106","象"]],"The keys fall quiet before the hands.","91194402d45"],["3301",[["but","3210","轉"],["window is open","3204","象"],["rain is soft","3301","象"]],"","3306220a13b"],["3305",[["breathe","3305","象"],["tea is warm","2305","象"],["hands","3305","象"]],"","3302420b624"],["4306",[["maybe tomorrow","4316","轉"],["write something","4310","象"],["kind and true","2300"]],"A little warmth reaches my stems.","4302540c13d"]]};
   /* LLM_PRESETS_END */
+  // A row: [code, [[word, code, role?]…], echo?, extra?]. code is the feeling type (base 36), warmth + 2,
+  // tension and imagery. extra (from v2.1) is what was said aloud and where the sentence stands:
+  // surface type (base 36), surface warmth + 2, gap, second feeling (base 36), arc, tempo (x for none),
+  // open (0/1), then the finer warmth and tension as two hex digits each.
+  function llmPresetPart(row) {
+    const unpack = code => { const f = parseInt(code[0], 36), v = +code[1] - 2, a = +code[2], c = +code[3]; return f || v || a ? {f, v, a, c} : null; };
+    const reading = unpack(row[0]), extra = typeof row[3] === 'string' && row[3].length >= 11 ? row[3] : '';
+    const words = (row[1] || []).map(([t, code, role]) => ({t, reading: unpack(code), role: LLM_ROLE.includes(role) ? role : '情'})).filter(w => w.reading);
+    const part = {reading, words, surface: reading, said: false, blend: 0, gap: 0, arc: '', tempo: '', open: false};
+    if (!extra) return part;
+    const index = (ch, list) => ch === 'x' ? '' : list[+ch] || '';
+    if (reading) { reading.fv = milli(parseInt(extra.slice(7, 9), 16) / 63.75 - 2); reading.fa = milli(parseInt(extra.slice(9, 11), 16) / 127.5); }
+    const sf = parseInt(extra[0], 36), sv = +extra[1] - 2;
+    part.said = true;
+    part.surface = sf || sv ? {f: sf, v: sv, a: reading ? reading.a : 0, c: reading ? reading.c : 0} : null;
+    part.gap = reading ? +extra[2] : 0;
+    part.blend = reading && parseInt(extra[3], 36) !== reading.f ? parseInt(extra[3], 36) : 0;
+    part.arc = index(extra[4], LLM_ARC);
+    part.tempo = index(extra[5], LLM_TEMPO);
+    part.open = extra[6] === '1';
+    return part;
+  }
   // Readings the model made ahead of time for a demonstration piece, one per written line.
   function llmPreset(piece) {
     const rows = LLM_PRESETS[piece.id];
     if (!rows) return null;
-    const unpack = code => { const f = parseInt(code[0], 36), v = +code[1] - 2, a = +code[2], c = +code[3]; return f || v || a ? {f, v, a, c} : null; };
-    return {parts: rows.map(row => row && {reading: unpack(row[0]), words: (row[1] || []).map(([t, code]) => ({t, reading: unpack(code)})).filter(w => w.reading)}),
-      echoes: rows.map(row => row && row[2] || '')};
+    return {parts: rows.map(row => row && llmPresetPart(row)), echoes: rows.map(row => row && row[2] || '')};
   }
   // ---------- 生命感：心語、情緒羅盤、心跳 ----------
   // The bouquet as something that listens. It keeps a mood of its own that follows what is
@@ -5768,10 +5860,13 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   // line of its own. Solo only. Nothing here reaches a room, and the only thing stored is the
   // name of the last biome and the time, so that it can say how long it has been.
   const freshAcc = () => ({v: 0, a: 0, n: 0, feel: Array(11).fill(0), at: 0});
+  // How a sentence the model read sets the pace for a few seconds (see undertoneCue), and its turn of the garden.
+  const freshCue = () => ({sway: 1, bpm: 0, glow: 1, bud: 1, weather: 1, until: 0, arc: '', tempo: ''});
   const life = {voice: true, compass: true, flow: [], acc: freshAcc(), heart: {v: 0, a: 0, phase: 0, pulse: 0}, breath: 0, hold: 0,
     said: {text: '', at: -1e9, until: 0, hue: null}, heard: new Map(), biome: '', thorned: false, grand: false, mused: false,
     awake: false, greeted: false, drawnAt: -1e9, memory: null, turn: 0, count: 0, paraFrom: 0, paraDue: false, origin: null, endAt: 0, strong: null,
-    later: null, piece: '', startle: 0, asleep: false, sleep: 0, letterOpen: false, letterAsk: 0};
+    later: null, piece: '', startle: 0, asleep: false, sleep: 0, letterOpen: false, letterAsk: 0,
+    cue: freshCue(), choke: 0, hushUntil: 0};
   try {
     life.voice = localStorage.getItem('keyfall.voice') !== '0';
     life.compass = localStorage.getItem('keyfall.compass') !== '0';
@@ -5825,6 +5920,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     text = String(text || '').trim();
     if (!life.voice || mode !== 'solo' || !text) return false;
     if (priority < 2 && simTime - life.said.at < (priority ? 2600 : 6500)) return false;
+    if (priority < 2 && simTime < life.hushUntil) return false;
     const cs = Array.from(text);
     life.said = {text: cs.length > 34 ? cs.slice(0, 34).join('') : text, at: simTime, until: simTime + clamp(2400 + 230 * cs.length, 3800, 7600), hue, shown: -1};
     el('whisperText').textContent = '';
@@ -5840,7 +5936,9 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     life.thorned = life.grand = life.mused = life.paraDue = false;
     life.hold = life.count = life.paraFrom = life.endAt = 0;
     life.origin = life.strong = life.later = null;
-    life.startle = life.sleep = 0;
+    life.startle = life.sleep = life.choke = life.hushUntil = 0;
+    life.cue = freshCue();
+    turnKick = {value: 0, at: -1e9};
     life.piece = '';
     life.asleep = false;
     closeLetter();
@@ -5849,21 +5947,23 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     life.said.at = life.drawnAt = -1e9;
     showWhisper();
   }
-  function flowPush(reading, by) {
-    if (!reading || mode !== 'solo') return;
+  function flowPush(reading, by, said = null) {
+    if (!reading || mode !== 'solo') return null;
     const prev = life.flow.at(-1);
-    const point = {v: reading.v, a: reading.a, f: reading.f || 0, by, k: life.count};
+    const point = {v: llmV(reading), a: llmA(reading), f: reading.f || 0, by, k: life.count, fine: reading.fv !== undefined};
+    if (said) { point.sv = said.sv; point.gap = said.gap; }
     life.flow.push(point);
     if (life.flow.length > 40) life.flow.shift();
     life.count++;
     if (!life.origin && point.f) life.origin = point;
     life.drawnAt = -1e9;
-    if (prev && Math.abs(reading.v - prev.v) >= 3) {
+    if (prev && Math.abs(point.v - prev.v) >= 3) {
       // A sudden turn: the heart jumps.
       life.heart.phase = .06;
       life.startle = 1;
       if (by !== 'model') whisper('變得好快。');
     }
+    return point;
   }
   // What the lexicon read since the last full stop, as one point on the path.
   function flowSentence() {
@@ -5895,7 +5995,11 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if ((n === 3 || n === 6) && Array.from(word).length <= 8) whisper(n === 3 ? '你又寫了「' + word + '」。' : '「' + word + '」，第六次了。', reading.f ? FEELINGS[reading.f].hue : null, 1);
   }
   function sentenceRead(frag, reading, by) {
-    flowPush(reading, by);
+    const part = frag.part;
+    frag.point = flowPush(reading, by, part && part.said ? {sv: part.surface ? llmV(part.surface) : 0, gap: part.gap} : null);
+    if (frag.point && part && part.arc) frag.point.arc = part.arc;
+    // A piece written out by the page has had its pace set as the sentence began.
+    if (part && frag.script === null) { part.turnedWord = !!frag.turned; undertoneCue(part); }
     if (frag.echo) whisper(frag.echo, reading && reading.f ? FEELINGS[reading.f].hue : null, 1);
     // A sentence felt strongly shakes a few petals loose in its own colour.
     if (reading && MOTION === 1 && (Math.abs(reading.v) === 2 || reading.a === 2) && petals.length < 90 && !articleShot()) {
@@ -5956,7 +6060,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   // record and never leaves the page; with the model reading, the model writes it from that record.
   const LETTER_SYSTEM = `你是「鍵落成花」裡的那束花。有人在你面前寫了一段字，你一句一句讀過，花束跟著開花、變色、換季。現在寫一封很短的回信給寫字的人。
 
-輸入是你自己的紀錄：〔來源〕說明這些字是對方當場寫的、貼上的文章，還是一篇示範的文學作品（示範作品不是對方寫的，回信時說「這一篇」，不說「你寫的」）；〔一路〕是每一句的情感類型與冷暖，照順序；〔記得〕是對方反覆寫的詞與最重的一個詞；〔此刻〕是花束現在的樣子；〔最近〕是最後幾句原文。
+輸入是你自己的紀錄：〔來源〕說明這些字是對方當場寫的、貼上的文章，還是一篇示範的文學作品（示範作品不是對方寫的，回信時說「這一篇」，不說「你寫的」）；〔一路〕是每一句底層的情感類型與冷暖，照順序，括號裡的「字面」表示那一句說出口的溫度和心裡不一樣（例如嘴上說沒事）；〔走勢〕是情感轉向與最高的那幾句（可能沒有）；〔記得〕是對方反覆寫的詞與最重的一個詞；〔此刻〕是花束現在的樣子；〔最近〕是最後幾句原文。
 
 回信三到四句、九十個字以內的繁體中文（原文全是英文時用英文，六十個詞以內）。用第一人稱，說你一路感覺到什麼、哪裡轉了彎、哪個詞留在你身上、你現在是什麼樣子。像一束花在說話：具體、安靜、有畫面，用花、葉、根、水、光、風、刺來說。不說教、不勸告、不分析對方、不發問、不稱讚文筆、不提數字與讀數、不用表情符號。`;
   const LETTER_SCHEMA = {type: 'object', additionalProperties: false, required: ['letter'], properties: {letter: {type: 'string'}}};
@@ -5985,7 +6089,11 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   function letterInput() {
     const warmth = v => v >= 1.5 ? '很暖' : v >= .5 ? '暖' : v > -.5 ? '平' : v > -1.5 ? '冷' : '很冷';
     const again = [...life.heard].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([word, n]) => word + '×' + n).join('、');
-    return '〔來源〕' + (life.piece === 'demo' ? '一篇示範的文學作品，不是對方寫的' : life.piece === 'article' ? '對方貼上的一篇文章' : '對方當場打的字') + '\n\n〔一路〕' + life.flow.map(point => (point.f ? FEELINGS[point.f].name : '無') + '·' + warmth(point.v)).join(' → ') +
+    const said = point => point.gap >= 2 && point.sv !== undefined ? '（字面' + warmth(point.sv) + '）' : '';
+    const turns = life.flow.map((point, i) => point.arc === '轉折' ? i : -1).filter(i => i >= 0), peaks = life.flow.map((point, i) => point.arc === '高點' ? i : -1).filter(i => i >= 0);
+    const ordinal = i => '第 ' + (life.count - life.flow.length + i + 1) + ' 句';
+    return '〔來源〕' + (life.piece === 'demo' ? '一篇示範的文學作品，不是對方寫的' : life.piece === 'article' ? '對方貼上的一篇文章' : '對方當場打的字') + '\n\n〔一路〕' + life.flow.map(point => (point.f ? FEELINGS[point.f].name : '無') + '·' + warmth(point.v) + said(point)).join(' → ') +
+      (turns.length || peaks.length ? '\n\n〔走勢〕' + [turns.length ? '轉折在' + turns.map(ordinal).join('、') : '', peaks.length ? '高點在' + peaks.map(ordinal).join('、') : ''].filter(Boolean).join('；') : '') +
       '\n\n〔記得〕' + (again || life.strong ? (again ? '反覆寫的詞：' + again : '') + (again && life.strong ? '；' : '') + (life.strong ? '最重的詞：' + life.strong.word : '') : '（沒有特別留下的詞，回信不必提）') +
       '\n\n〔此刻〕' + bouquetStateLine() + '\n\n〔最近〕' + (llm.context.join('').slice(-220) || '（無）');
   }
@@ -6024,10 +6132,14 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     h.a += ((eco.label ? eco.a : 0) - h.a) * k;
     life.sleep += ((life.asleep ? 1 : 0) - life.sleep) * Math.min(1, dt * .8);
     life.startle *= Math.exp(-dt * 2.2);
-    h.phase = (h.phase + dt * (.85 + .55 * h.a) * (1 - .3 * life.sleep)) % 1;
+    if (life.cue.until && simTime >= life.cue.until) life.cue = freshCue();
+    h.phase = (h.phase + dt * Math.max(.5, .85 + .55 * h.a + life.cue.bpm / 60) * (1 - .3 * life.sleep)) % 1;
     h.pulse = MOTION < 1 ? 0 : Math.exp(-(((h.phase - .1) / .055) ** 2)) + .55 * Math.exp(-(((h.phase - .3) / .07) ** 2));
     life.breath += dt * TAU * (.15 + .06 * h.a) * (1 - .45 * life.sleep);
     life.hold += ((llm.queue.some(frag => frag.state === 'pending') ? 1 : 0) - life.hold) * Math.min(1, dt * 5);
+    // A sentence that catches in the throat holds the bouquet still for a moment.
+    life.choke *= Math.exp(-dt * 1.7);
+    if (life.choke > .02) life.hold = Math.max(life.hold, life.choke);
     if (life.acc.n && simTime - life.acc.at >= 2600) flowSentence();
     if (life.said.until) { if (simTime >= life.said.until) life.said.until = 0; showWhisper(); }
     if (!life.awake || articleShot()) return;
@@ -6104,7 +6216,8 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, size, tall);
     const pad = 15, span = size - 2 * pad, x = v => pad + span * (clamp(v, -2, 2) + 2) / 4, y = a => size - pad - span * clamp(a, 0, 2) / 2;
-    const px = point => x(point.v) + 3.2 * Math.cos(point.k * 2.4), py = point => y(point.a) + 3.2 * Math.sin(point.k * 2.4);
+    // The lexicon's and the older model's readings are whole numbers and would stack; they are spread a little.
+    const px = point => x(point.v) + (point.fine ? 0 : 3.2 * Math.cos(point.k * 2.4)), py = point => y(point.a) + (point.fine ? 0 : 3.2 * Math.sin(point.k * 2.4));
     g.fillStyle = 'rgba(12,9,18,.6)';
     g.beginPath();
     if (g.roundRect) g.roundRect(0, 0, size, tall, 8); else g.rect(0, 0, size, tall);
@@ -6123,7 +6236,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     g.textAlign = 'center'; g.fillText('激', x(0), 7); g.fillText('靜', x(0), size - 6);
     // What it is doing: asleep, listening for the model, or simply its pulse.
     g.textAlign = 'left';
-    g.fillText(life.asleep ? '睡了' : life.hold > .5 ? '聽著' : size >= 120 ? '心跳 ' + Math.round(60 * (.85 + .55 * life.heart.a)) : '', 4, 7);
+    g.fillText(life.asleep ? '睡了' : life.hold > .5 ? (life.choke > .5 ? '屏息' : '聽著') : size >= 120 ? '心跳 ' + Math.round(60 * Math.max(.5, .85 + .55 * life.heart.a + life.cue.bpm / 60)) : '', 4, 7);
     const points = life.flow.slice(-24), n = points.length;
     const ink = (point, alpha) => point.f ? 'hsla(' + FEELINGS[point.f].hue + ',78%,72%,' + alpha + ')' :
       point.v > .2 ? 'rgba(233,170,91,' + alpha + ')' : point.v < -.2 ? 'rgba(127,155,208,' + alpha + ')' : 'rgba(185,176,201,' + alpha + ')';
@@ -6133,6 +6246,33 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       g.strokeStyle = ink(points[i], alpha.toFixed(2));
       g.lineWidth = 1.3;
       g.beginPath(); g.moveTo(px(points[i - 1]), py(points[i - 1])); g.lineTo(px(points[i]), py(points[i])); g.stroke();
+    }
+    for (let i = 0; i < n; i++) {
+      const p = points[i], alpha = .25 + .75 * (i + 1) / n;
+      // What the sentence said aloud, a small hollow dot; a dashed thread to what it meant when the two lie far apart.
+      if (p.sv !== undefined && p.gap >= 1) {
+        const sx = x(p.sv), sy = py(p);
+        g.strokeStyle = ink(p, (alpha * .8).toFixed(2));
+        g.lineWidth = .9;
+        if (p.gap >= 2 && g.setLineDash) {
+          g.setLineDash([2, 2]);
+          g.beginPath(); g.moveTo(sx, sy); g.lineTo(px(p), py(p)); g.stroke();
+          g.setLineDash([]);
+        }
+        g.beginPath(); g.arc(sx, sy, 2.1, 0, TAU); g.stroke();
+      }
+      // A sentence read again: where it stood before, fading.
+      if (p.ghost) {
+        const age = (simTime - p.ghost.at) / 1500;
+        if (age >= 1) p.ghost = null;
+        else {
+          g.strokeStyle = 'rgba(255,255,255,' + (.6 * (1 - age)).toFixed(2) + ')';
+          g.lineWidth = .9;
+          g.beginPath(); g.arc(x(p.ghost.v), y(p.ghost.a), 2.4, 0, TAU); g.stroke();
+          g.beginPath(); g.moveTo(x(p.ghost.v), y(p.ghost.a)); g.lineTo(px(p), py(p)); g.stroke();
+          life.drawnAt = -1e9;
+        }
+      }
     }
     for (let i = 0; i < n; i++) {
       const last = i === n - 1, alpha = .25 + .75 * (i + 1) / n;
@@ -6165,7 +6305,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   // The light of the bouquet beats with its heart and swells with its breath. Only the drawing changes.
   function lifeGlow() {
     if (mode !== 'solo' || !life.awake || MOTION < 1) return 1;
-    return (1 + .16 * life.heart.pulse * (1 - .8 * life.hold) + .06 * Math.sin(life.breath) + .3 * life.startle) * (1 - .22 * life.sleep);
+    return (1 + .16 * life.heart.pulse * (1 - .8 * life.hold) + .06 * Math.sin(life.breath) + .3 * life.startle) * (1 - .22 * life.sleep) * life.cue.glow;
   }
   function lifeUI() {
     el('voiceToggle').textContent = life.voice ? '心語：開' : '心語：關';
@@ -6183,27 +6323,54 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   }
   const llmLive = () => llm.on && mode === 'solo';
   const llmCan = () => !!(llm.oracle || llm.key);
-  const llmUserText = req => '〔前文〕\n' + (req.context || '（無）') + '\n\n〔花束〕\n' + (req.state || '（剛醒來，還沒有記憶）') +
-    '\n\n〔片段〕\n' + req.parts.map((text, i) => (i + 1) + '. ' + text).join('\n');
-  // One reading as the page keeps it: the same four numbers a word of the lexicon carries.
-  function llmOne(x) {
+  const llmUserText = req => '〔前文〕\n' + (req.context || '（無）') +
+    '\n\n〔本段先前〕\n' + (req.earlier && req.earlier.length ? req.earlier.map((text, i) => 'p' + (i + 1) + '. ' + text).join('\n') : '（無）') +
+    '\n\n〔花束〕\n' + (req.state || '（剛醒來，還沒有記憶）') +
+    '\n\n〔片段〕\n' + (req.hindsight ? '（整段一次讀完：請用讀完全段之後的眼光判讀每一句的底層）\n' : '') + req.parts.map((text, i) => (i + 1) + '. ' + text).join('\n');
+  // Whether an answer speaks on the scale of a hundred (from v2.1 on) or in the lexicon's own units.
+  const llmFineIn = (...xs) => xs.some(x => x && (Math.abs(+x.v || 0) > 2 || (+x.a || 0) > 2));
+  function llmFine(raw) {
+    if (!raw || typeof raw !== 'object') return false;
+    if (raw.surface || raw.arc || raw.tempo) return true;
+    return llmFineIn(raw, ...(Array.isArray(raw.words) ? raw.words : []));
+  }
+  const evenRound = n => Math.sign(n) * Math.round(Math.abs(n));
+  // One reading as the page keeps it: the same four numbers a word of the lexicon carries, and
+  // beside them the finer warmth and tension (fv, fa) when the model gave them.
+  function llmOne(x, fine) {
     if (!x) return null;
     const pick = (value, names, max) => typeof value === 'number' ? clamp(Math.round(value), 0, max) : Math.max(0, names.indexOf(value));
-    const v = clamp(Math.round(+x.v || 0), -2, 2), a = clamp(Math.round(+x.a || 0), 0, 2), c = pick(x.c, LLM_IMG, 7);
+    fine ??= llmFineIn(x);
+    const fv = fine ? clamp((+x.v || 0) / 50, -2, 2) : clamp(Math.round(+x.v || 0), -2, 2);
+    const fa = fine ? clamp((+x.a || 0) / 50, 0, 2) : clamp(Math.round(+x.a || 0), 0, 2);
+    const v = clamp(evenRound(fv), -2, 2), a = clamp(Math.round(fa), 0, 2), c = pick(x.c, LLM_IMG, 7);
     let f = pick(x.f, LLM_FEEL, 10);
-    if (!f && !v && !a) return null;
+    if (!f && !v && !a && Math.abs(fv) < .2) return null;
     // A type on the wrong side of its warmth gives way to the one the numbers imply.
-    if (f && FEELINGS[f].sign * v < 0) f = 0;
+    if (f && FEELINGS[f].sign * fv <= -.25) f = 0;
     if (!f) f = ruleFeeling({v, a, c});
-    return {v, a, c, f};
+    const reading = {v, a, c, f};
+    if (fine) { reading.fv = milli(fv); reading.fa = milli(fa); }
+    return reading;
   }
-  function llmPart(raw) {
+  const llmV = reading => reading ? reading.fv ?? reading.v : 0, llmA = reading => reading ? reading.fa ?? reading.a : 0;
+  function llmPart(raw, fine) {
+    fine ??= llmFine(raw);
     const words = [];
     for (const w of Array.isArray(raw?.words) ? raw.words.slice(0, 8) : []) {
-      const t = String(w?.t ?? '').trim(), reading = llmOne(w);
-      if (t && t.length <= 40 && reading) words.push({t, reading});
+      const t = String(w?.t ?? '').trim(), reading = llmOne(w, fine);
+      if (t && t.length <= 40 && reading) words.push({t, reading, role: LLM_ROLE.includes(w.role) ? w.role : '情'});
     }
-    return {reading: llmOne(raw), words};
+    const reading = llmOne(raw, fine);
+    // What the sentence says aloud. An older answer has no surface: it says what it means.
+    const said = !!raw?.surface && typeof raw.surface === 'object';
+    const surface = said ? llmOne({...raw.surface, a: raw.a, c: raw.c}, fine) : reading;
+    let blend = Math.max(0, LLM_FEEL.indexOf(raw?.blend));
+    if (!reading || blend === reading.f) blend = 0;
+    let gap = said ? clamp(Math.round(+raw.gap || 0), 0, 3) : 0;
+    if (!reading || (surface && surface.f === reading.f && Math.sign(llmV(surface)) === Math.sign(llmV(reading)))) gap = 0;
+    return {reading, words, surface, said, blend, gap, arc: LLM_ARC.includes(raw?.arc) ? raw.arc : '',
+      tempo: LLM_TEMPO.includes(raw?.tempo) ? raw.tempo : '', open: raw?.open === true};
   }
   function llmFresh(script = null, index = -1) {
     return {chars: [], offsets: [], sources: [], text: '', lower: '', shadow: [], beats: 0, letters: 0, inWord: false, noise: 0, known: 0,
@@ -6236,13 +6403,19 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if (reading && flower.born === source.flowerBorn) flower.lexSem = averageReading(flower.lexSem || emptySem(), reading);
     llmHold({kind: 'word', word, base, sources, reading, weight});
   }
+  // A word that carries the feeling of its sentence weighs more on its flower than one that only says it.
+  const LLM_WEIGHT = {'情': .6, '象': 1, '轉': .8};
   function llmPlay(entries, by = 'lexicon') {
     const held = provisional, was = llmReplaying;
     provisional = null;
     llmReplaying = by;
     try {
       for (const e of entries) {
-        if (e.kind === 'word') { pendingWeight = e.weight; emitWord(e.word, e.base, e.sources, e.reading); }
+        if (e.kind === 'word') {
+          pendingWeight = e.weight;
+          llmWordAt = e.frag ? {role: e.role || '情', frag: e.frag} : null;
+          emitWord(e.word, e.base, e.sources, e.reading);
+        }
         else if (e.kind === 'mood') emitWord.mood(e.reading, e.base);
         else if (e.kind === 'pivot') emitWord.pivot();
         else if (e.kind === 'prosody') emitWord.prosody(e.mark);
@@ -6250,6 +6423,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     } finally {
       provisional = held;
       llmReplaying = was;
+      llmWordAt = null;
       pendingWeight = 1;
     }
   }
@@ -6289,24 +6463,175 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       const sources = frag.sources.slice(i0, i1).filter(Boolean);
       frag.cursor = end;
       frag.wi++;
-      if (sources.length) llmPlay([{kind: 'word', word: frag.text.slice(at, end), base: t, sources, reading: w.reading, weight: .6}], 'model');
+      if (sources.length) llmPlay([{kind: 'word', word: frag.text.slice(at, end), base: t, sources, reading: w.reading, weight: LLM_WEIGHT[w.role] ?? .6, role: w.role, frag}], 'model');
     }
   }
-  // The fragment as a whole moves the ecology: as much as two or three words of the same mind.
+  // The fragment as a whole moves the ecology. An older answer weighs as much as two or three words
+  // of the same mind; a finer one weighs by how strongly it is felt, a sentence left open by less.
   function llmSentence(frag) {
-    const reading = frag.part.reading, prev = proseState;
+    const part = frag.part, reading = part.reading, prev = proseState, fine = reading && reading.fv !== undefined;
+    // The two colours a flower has been breathing between fade a little with every sentence it is not in.
+    const touched = new Set((frag.tags || []).filter(e => e.flower.born === e.born).map(e => e.flower));
+    for (const f of flowers) if (f.face && !touched.has(f)) { f.face.dis *= .85; if (f.face.dis < .05) f.face = null; }
     if (!reading) proseState = {...prev, v: prev.v * .85, a: prev.a * .9, prosody: prev.prosody * .78};
     else {
-      const k = Math.abs(reading.v) === 2 || reading.a === 2 ? 3 : 2;
+      const fv = llmV(reading), fa = llmA(reading);
+      let k = fine ? 1.4 + 1.6 * Math.max(Math.abs(fv) / 2, fa / 2) : Math.abs(reading.v) === 2 || reading.a === 2 ? 3 : 2;
+      if (part.open) k *= .4;
       const d = .88 ** k, g = (1 - d) / .12, dc = .91 ** k, cats = prev.cats.map(score => score * dc);
       if (reading.c) cats[reading.c] += (1 - dc) / .09;
-      proseState = {...prev, scored: prev.scored + 1, v: prev.v * d + reading.v * g, a: prev.a * d + reading.a * g,
-        weight: prev.weight * d + g, prosody: prev.prosody * .78, cats};
+      let v = prev.v * d + fv * g, a = prev.a * d + fa * g;
+      const weight = prev.weight * d + g, para = frag.paraReading;
+      // The paragraph as a whole holds the weather steady under the single sentence.
+      if (para) { v = v * .8 + llmV(para) * weight * .2; a = a * .8 + llmA(para) * weight * .2; }
+      proseState = {...prev, scored: prev.scored + 1, v, a, weight, prosody: prev.prosody * .78, cats};
       recentReadings = [...recentReadings.slice(-11), reading];
       feelSound(reading);
+      // A second feeling under the first: the flowers that read this sentence lean a little towards it too.
+      if (part.blend) for (const f of touched) {
+        f.sem = {...f.sem, feel: f.sem.feel.map((x, i) => i === part.blend ? x + .4 : x)};
+        updateFamily(f);
+      }
+      if (!recital && (part.arc === '轉折' || frag.isTurn)) llmTurn(reading);
     }
     shapeDirty = true;
     sentenceRead(frag, reading, 'model');
+  }
+  // ---- 字底下的心意 ----
+  // The model's turn: for a moment the garden turns with it, whether the warmth swung or only the feeling changed.
+  function llmTurn(reading) {
+    const prev = life.flow.at(-1), dv = llmV(reading) - (prev ? prev.v : 0);
+    let value = Math.abs(dv) >= .5 ? dv / 4 : 0;
+    if (!value && prev && prev.f !== reading.f && FEELINGS[reading.f]?.sign) value = .3 * FEELINGS[reading.f].sign;
+    if (!value) return;
+    turnKick = {value: clamp(Math.sign(value) * Math.max(.3, Math.abs(value)), -1, 1), at: simTime};
+  }
+  function turnKickNow() {
+    if (mode !== 'solo' || recital) return 0;
+    const t = (simTime - turnKick.at) / 1000;
+    const k = t < 0 ? 0 : t < 2.6 ? 1 : t < 4.2 ? (4.2 - t) / 1.6 : 0;
+    return Math.round(turnKick.value * k * 50) / 50 || 0;
+  }
+  // What a flower shows on its petals: the colour of what was said, breathing over the colour of
+  // what was meant, as far apart as the two are.
+  function llmFace(flower, frag) {
+    const part = frag && frag.part;
+    if (!part || !part.reading) return;
+    const s = part.surface, dis = part.gap / 3;
+    const hue = s && s.f ? FEELINGS[s.f].hue : s && Math.abs(llmV(s)) >= .2 ? feelingHue(llmV(s)) : flower.targetHue;
+    const old = flower.face && flower.face.born === flower.born ? flower.face : null;
+    if (!dis && !old) return;
+    flower.face = {hue, dis: Math.max(dis, old ? old.dis : 0), born: flower.born};
+  }
+  const tagInk = t => { t.color = `hsl(${Math.round(t.hue)},${Math.round(67 * (t.inkSat ?? 1))}%,84%)`; t.dirty = true; };
+  // A tag takes on a colour slowly, from where it is now or from a pale start.
+  function tagBleed(t, to, delay = 0, fromSat = t.inkSat ?? 1, fromHue = t.hue) {
+    if (MOTION < 1) { t.hue = to; t.inkSat = 1; t.bleed = null; return tagInk(t); }
+    t.bleed = {from: fromHue, to, at: simTime + delay, sat: fromSat};
+    if (!delay) { t.hue = fromHue; t.inkSat = fromSat; tagInk(t); }
+  }
+  function stepBleed(t) {
+    const b = t.bleed, e = clamp01((simTime - b.at) / 1600);
+    if (e <= 0) return;
+    const k = smooth(e), hue = lerpHue(b.from, b.to, k), sat = b.sat + (1 - b.sat) * k;
+    if (e >= 1 || Math.abs(((hue - t.hue + 540) % 360) - 180) >= 3 || Math.abs(sat - (t.inkSat ?? 1)) >= .06) { t.hue = hue; t.inkSat = sat; tagInk(t); }
+    if (e >= 1) t.bleed = null;
+  }
+  // A word the model gave to a flower is noted on its sentence, so the sentence can be re-read later.
+  function llmTagged(tag, flower, word, reading, {role, frag}) {
+    (frag.tags ??= []).push({tag, word: tag.word, flower, born: flower.born, reading});
+    if (tag.age !== -1) return;
+    tag.role = role;
+    // A plain thing that carries the feeling of its sentence shows it slowly, as if it seeped out.
+    if (role === '象') tagBleed(tag, FEELINGS[reading.f]?.hue ?? tag.hue, 0, .14, flower.hue);
+    if (frag.part?.open) tag.dim = .7;
+    if (role === '轉' && !frag.turned) {
+      frag.turned = true;
+      tag.pulse = simTime;
+      if (mode === 'solo' && !articleShot()) {
+        life.startle = 1;
+        life.heart.phase = .06;
+        if (reading.f) seasonWind('hsl(' + FEELINGS[reading.f].hue + ',70%,74%)');
+      }
+    }
+  }
+  // Half of one more reading, without counting as another word.
+  function nudgeSem(sem, reading, w) {
+    const next = averageReading(sem, reading);
+    return {n: sem.n, v: sem.v + (next.v - sem.v) * w, a: sem.a + (next.a - sem.a) * w,
+      cats: sem.cats.map((x, i) => x + (next.cats[i] - x) * w), feel: sem.feel.map((x, i) => x + (next.feel[i] - x) * w)};
+  }
+  const REVISE_LINES = ['原來剛才那句，不是那個意思。', '我又讀了一次前面。', '前面那句，現在聽起來不一樣了。'];
+  // After a fragment: sentences before it the model now reads differently, and a sentence left open
+  // that this one has turned.
+  function llmAfter(frag) {
+    const items = (frag.revise || []).slice(), prev = frag.prev;
+    if (prev && prev.part?.open) {
+      for (const e of prev.tags || []) e.tag.dim = 1;
+      if (prev.state === 'model' && frag.part?.reading && frag.part.arc === '轉折' && !items.some(r => r.frag === prev))
+        items.push({frag: prev, reading: frag.part.reading, quiet: true});
+    }
+    if (items.length) llmRevise(frag, items.slice(-3));
+  }
+  // The re-reading is seen: its words change colour from the last back to the first, its flowers
+  // take half a reading more, its point on the compass moves, and the heart jumps.
+  function llmRevise(frag, items) {
+    let order = 0, hue = null;
+    for (const {frag: old, reading} of items) {
+      hue = reading.f ? FEELINGS[reading.f].hue : feelingHue(llmV(reading) || -1);
+      const seen = new Set();
+      for (const e of (old.tags || []).slice().reverse()) {
+        const t = e.tag;
+        if (t.word === e.word && t.flower === e.flower && t.fade < 0) tagBleed(t, hue, 90 * order++);
+        if (e.flower.born === e.born && !seen.has(e.flower)) {
+          seen.add(e.flower);
+          e.flower.sem = nudgeSem(e.flower.sem, reading, .5);
+          updateFamily(e.flower);
+        }
+      }
+      const point = old.point;
+      if (point) {
+        point.ghost = {v: point.v, a: point.a, at: simTime};
+        point.v = llmV(reading); point.a = llmA(reading); point.f = reading.f || 0;
+        life.drawnAt = -1e9;
+      }
+      if (old.part) old.part = {...old.part, reading, open: false};
+      old.revised = (old.revised || 0) + 1;
+    }
+    life.startle = Math.max(life.startle, .7);
+    shapeDirty = true;
+    if (!frag.echo && !items.every(r => r.quiet)) whisper(lifePick(REVISE_LINES), hue, 1);
+  }
+  // Where a sentence stands in its paragraph, and how fast its feeling moves, set the pace of the
+  // flowers for a few seconds: buds held back, a pulse quickened, a breath caught, a weather that lingers.
+  function undertoneCue(part) {
+    if (!part || mode !== 'solo' || articleShot()) return;
+    const reading = part.reading, cue = {...freshCue(), until: simTime + 4500, arc: part.arc, tempo: part.tempo};
+    const hue = reading && reading.f ? FEELINGS[reading.f].hue : null, color = hue === null ? null : 'hsl(' + hue + ',70%,74%)';
+    const heads = flowers.filter(f => f.planted && !f.replacement && f.sem.n);
+    const fall = n => {
+      if (MOTION < 1 || !heads.length || petals.length > 90) return;
+      for (let i = 0; i < Math.min(n, heads.length * 2); i++) {
+        shed(heads[(i + typed) % heads.length], false, (typed + i * 11) % 32);
+        if (color) petals[petals.length - 1].color = color;
+      }
+    };
+    if (part.arc === '鋪陳') { cue.bud = .7; cue.glow = .9; }
+    else if (part.arc === '推進') cue.bpm += 6;
+    else if (part.arc === '轉折') {
+      life.startle = Math.max(life.startle, .8);
+      if (color && !part.turnedWord) seasonWind(color);
+    } else if (part.arc === '高點') {
+      cue.glow = 1.15;
+      if (llmV(reading) > .15) { if (grandTime < 0) charge = Math.min(.95, charge + .35); shimmer(hue ?? 46); }
+      else fall(8);
+    } else if (part.arc === '回落') { cue.sway = .75; fall(2); }
+    else if (part.arc === '餘韻') { cue.weather = 1.6; cue.bpm -= 8; cue.until = simTime + 6000; life.hushUntil = simTime + 2000; }
+    if (part.tempo === '急') cue.bpm += 12;
+    else if (part.tempo === '緩') cue.sway *= .85;
+    else if (part.tempo === '頓') life.choke = 1;
+    else if (part.tempo === '延') { cue.until += 1500; cue.bpm -= 4; }
+    life.cue = cue;
   }
   const llmClip = text => { const cs = Array.from(text.trim()); return cs.length > 30 ? cs.slice(0, 29).join('') + '…' : cs.join(''); };
   function llmLine(frag) {
@@ -6318,8 +6643,10 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     else if (frag.state === 'lexicon') line.mark = '辭典代讀' + (frag.error ? ' · ' + frag.error : '');
     else {
       const lex = analyzeProse(frag.text), sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
-      line.mark = (reading ? (FEELINGS[reading.f]?.name || '平') + ' · 冷暖 ' + sign(reading.v) + ' · 張力 ' + reading.a : '沒有明顯的情感') +
-        ' ｜ 辭典 ' + (lex.scored ? sign(Math.round(lex.v * 10) / 10) : '沒有讀數');
+      const part = frag.part, one = n => Math.round(n * 10) / 10;
+      const said = part && part.said && part.gap ? ' · 字面' + (part.surface && part.surface.f ? FEELINGS[part.surface.f].name : '平') + ' · 落差 ' + part.gap : '';
+      line.mark = (reading ? (FEELINGS[reading.f]?.name || '平') + (part && part.blend ? '帶' + FEELINGS[part.blend].name : '') + ' · 冷暖 ' + sign(one(llmV(reading))) + ' · 張力 ' + one(llmA(reading)) + said : '沒有明顯的情感') +
+        (part && part.open ? ' …（等下一句）' : '') + ' ｜ 辭典 ' + (lex.scored ? sign(Math.round(lex.v * 10) / 10) : '沒有讀數');
       if (reading) line.hue = reading.f ? FEELINGS[reading.f].hue : reading.v ? feelingHue(reading.v) : null;
     }
     line.until = simTime + (frag.state === 'pending' ? 30000 : 7000);
@@ -6370,14 +6697,17 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
   function llmRequest(frags) {
     const epoch = llm.epoch;
     llm.busy++;
-    llmAsk({context: frags[0].ctx, state: bouquetStateLine(), parts: frags.map(frag => frag.text.trim())}, LLM_WAIT, (result, error) => {
+    const earlier = frags[0].earlier || [];
+    llmAsk({context: frags[0].ctx, earlier: earlier.map(frag => frag.text.trim()), state: bouquetStateLine(), parts: frags.map(frag => frag.text.trim())}, LLM_WAIT, (result, error) => {
       llm.busy--;
       if (epoch !== llm.epoch) return;
       const parts = Array.isArray(result?.parts) ? result.parts : [];
+      const fine = parts.some(llmFine);
       frags.forEach((frag, i) => {
         if (frag.state !== 'pending') return;
         if (parts[i]) {
-          frag.part = llmPart(parts[i]);
+          frag.part = llmPart(parts[i], fine);
+          if (llmEnds(frag.text)) frag.part.open = false;
           frag.echo = i + 1 === frags.length ? String(result.echo || '') : '';
           frag.state = 'model';
           llm.cache.set(frag.key, {part: frag.part, echo: frag.echo});
@@ -6388,6 +6718,15 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
         }
       });
       if (error || parts.length < frags.length) { llm.failed++; llm.error = error || '回應不完整'; } else llm.error = '';
+      // The paragraph as a whole, and what it changes in the sentences before, belong to the request;
+      // they are applied with its last fragment, after everything written before it.
+      const last = frags.at(-1), turn = Math.round(+result?.para?.turn || 0);
+      if (last.state === 'model') {
+        last.paraReading = result?.para ? llmOne(result.para, fine) : null;
+        if (turn >= 1 && turn <= frags.length && frags[turn - 1].state === 'model') frags[turn - 1].isTurn = true;
+        last.revise = (Array.isArray(result?.revise) ? result.revise : []).map(r => ({frag: earlier[Math.round(+r?.n || 0) - 1], reading: llmOne(r, fine)}))
+          .filter(r => r.frag && r.reading && r.frag.state === 'model' && llmChanged(r.frag.part?.reading, r.reading)).sort((x, y) => earlier.indexOf(x.frag) - earlier.indexOf(y.frag)).slice(-3);
+      }
       llmPump();
     });
   }
@@ -6414,10 +6753,16 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       return;
     }
     frag.state = 'pending';
-    frag.ctx = llm.context.join('').slice(-160);
-    frag.key = frag.ctx.slice(-60) + '␞' + frag.text.trim();
+    // Earlier paragraphs go along as background; the sentences of this one are read with it.
+    frag.ctx = llm.prior.slice(-160);
+    frag.earlier = llmEarlier();
+    frag.prev = llm.para.at(-1) || null;
+    const before = frag.earlier.map(f => f.text.trim()).join('');
+    frag.key = frag.ctx.slice(-60) + '␞' + before.slice(-120) + '␞' + frag.text.trim();
     llm.context.push(frag.text);
     if (llm.context.length > 3) llm.context.shift();
+    llm.para.push(frag);
+    if (llm.para.length > 12) llm.para.shift();
     llm.closed = frag;
     llm.queue.push(frag);
     frag.sent = performance.now();
@@ -6429,6 +6774,28 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       llmPump();
       if (frag.state === 'pending') llmLine(frag);
     }
+  }
+  // A sentence that ends on a full stop is not waiting for anything, whatever the model says.
+  const llmEnds = text => /[。！？!?.…」』”"）)]\s*$/.test(String(text || '').trim());
+  // A re-reading that comes to the same feeling at much the same warmth changes nothing.
+  const llmChanged = (was, now) => !was || was.f !== now.f || Math.abs(llmV(was) - llmV(now)) >= .5;
+  // The sentences of the paragraph being written that the model has already been sent: at most
+  // eight and 400 characters, the oldest dropped first.
+  function llmEarlier() {
+    const out = [];
+    let n = 0;
+    for (let i = llm.para.length - 1; i >= 0 && out.length < 8; i--) {
+      n += Array.from(llm.para[i].text.trim()).length;
+      if (n > 400 && out.length) break;
+      out.unshift(llm.para[i]);
+    }
+    return out;
+  }
+  // A new line ends the paragraph: what it said becomes background for the next one.
+  function llmParagraph() {
+    if (!llm.para.length) return;
+    llm.prior = (llm.prior + llm.para.map(frag => frag.text.trim()).join('')).slice(-400);
+    llm.para = [];
   }
   // Called for every character that falls in solo play, after the lexicon has seen it.
   function llmChar(c, source, held = false) {
@@ -6442,7 +6809,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       return;
     }
     if (!llmCan()) return;
-    if (/[\r\n]/.test(c)) return llmClose();
+    if (/[\r\n]/.test(c)) { llmClose(); return llmParagraph(); }
     if (!source) return;
     const frag = llm.frag ??= llmFresh(), before = frag.chars.at(-1);
     llmPush(frag, c, source);
@@ -6460,6 +6827,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if (llm.frag) llmClose();
     llm.frag = llmFresh(script.parts[index] || false, index);
     llm.frag.echo = script.echoes?.[index] || '';
+    if (llm.frag.part) undertoneCue(llm.frag.part);
   }
   function llmDrain() {
     const now = performance.now();
@@ -6474,7 +6842,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       llm.queue.shift();
       const shadow = frag.shadow;
       frag.shadow = [];
-      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); }
+      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); llmAfter(frag); }
       else { llmPlay(shadow); flowSentence(); }
       if (frag.letters && !(frag.noise && !frag.known && frag.state === 'lexicon')) llmLine(frag);
     }
@@ -6487,12 +6855,14 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     llm.frag = null;
     for (const frag of llm.queue.splice(0)) {
       if (!play) continue;
-      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); }
+      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); llmAfter(frag); }
       else llmPlay(frag.shadow);
     }
     if (play && open && open.script === null) llmPlay(open.shadow);
     llm.closed = null;
     llm.context = [];
+    llm.para = [];
+    llm.prior = '';
     llm.line.until = 0;
     llmShowLine();
   }
@@ -7046,7 +7416,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     const stateLabel = hold > 0 ? ' · 荊棘扣持' : !f.sem.n ? '' : f.sem.v >= .55 ? (eco.flourish >= .3 ? ' · 繁茂盛放' : ' · 暖意舒展') :
       f.sem.v <= -.55 ? (eco.wilt >= .3 ? ' · 黯然微凋' : ' · 清冷低垂') : ' · 靜氣含芳';
     el('cardTitle').textContent = '這朵花讀到的字' + stateLabel;
-    const words = f.words.slice().reverse().map(({ word, reading, by }) => textSpan(by === 'model' && reading.f ? word + '·' + FEELINGS[reading.f].name : word, reading ? '' : 'dim'));
+    const words = f.words.slice().reverse().map(({ word, reading, by, role }) => textSpan(by === 'model' && reading.f ? word + '·' + FEELINGS[reading.f].name + (role === '象' ? '〔象〕' : role === '轉' ? '〔轉〕' : '') : word, reading ? '' : 'dim'));
     el('cardWords').replaceChildren(...(words.length ? words :
       [textSpan(f.sem.n ? (inRoom() ? '這次還沒看見這朵花讀到字' : '字不會被保存，只留下讀數') : '還沒有讀到帶意思的字', 'dim')]));
     // With the model reading, what the lexicon made of the same words is kept beside it.
@@ -7513,12 +7883,14 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     const intensity = f.sem.n ? f.sem.a / 2 : 0;
     if (MOTION < 1) return;
     f.swayPhase += dt * 1.4 * (.8 + .7 * intensity) * rhythmPace();
-    const amplitude = f.sem.n ? .04 * (.75 + .6 * intensity) * (1 - .7 * life.hold) : 0;
+    const amplitude = f.sem.n ? .04 * (.75 + .6 * intensity) * (1 - .7 * life.hold) * (mode === 'solo' ? life.cue.sway : 1) : 0;
+    // A flower whose words say one thing and mean another sways out of step with the rest.
+    const apart = f.face && f.face.born === f.born && f.face.dis >= .6 && mode === 'solo' ? f.slot * .9 : 0;
     const quiver = Math.sin(simTime / 1000 * TAU * (7 + f.slot % 3) + f.slot);
     const beat = (inRoom() ? roomClock : simTime) / 1000 * (1 + 1.2 * weedHeat);
     const jostle = wild * (.030 + .038 * weedHeat) *
       (Math.sin(beat * (2.3 + (f.slot % 4) * .6) + f.slot * 1.9) + .6 * Math.sin(beat * (5.1 + f.slot % 3) + f.slot));
-    const angle = amplitude * Math.sin(f.swayPhase) + Math.PI / 120 * intensity * quiver + jostle;
+    const angle = amplitude * Math.sin(f.swayPhase + apart) + Math.PI / 120 * intensity * quiver + jostle;
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const basis = f.posedBasis, out = f.swayBasis;
     for (let i = 0; i < 3; i++) {
@@ -7550,11 +7922,19 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       if (v < 0) targetLight -= (.05 + .04 * eco.wilt) * Math.min(1.5, strength);
       else targetLight += .04 * eco.flourish;
     }
+    // What was said shows over what was meant: the petals breathe towards the colour of the words
+    // on every heartbeat, as far as the two lie apart.
+    const face = f.face, breathing = !!face && face.born === f.born && face.dis > .1 && f.sem.n && mode === 'solo';
+    if (breathing) {
+      const beat = MOTION < 1 ? .5 : .5 + .5 * Math.cos(TAU * (life.heart.phase - .12));
+      targetHue = lerpHue(targetHue, face.hue, face.dis * (.35 + .35 * beat));
+      ease = 1 - (1 - ease) ** 2.5;
+    }
     const hue = lerpHue(f.hue, targetHue, ease);
     const sat = f.displaySat + (targetSat - f.displaySat) * ease;
     const light = f.light + (targetLight - f.light) * ease;
-    const moved = Math.abs(hue - f.hue) > .001;
-    if ((moved && Math.round(hue) !== Math.round(f.hue)) || Math.round(sat) !== Math.round(f.displaySat) ||
+    const moved = Math.abs(hue - f.hue) > .001, step = breathing ? 2 : 1;
+    if ((moved && Math.round(hue / step) !== Math.round(f.hue / step)) || Math.round(sat) !== Math.round(f.displaySat) ||
         Math.round(light * 255) !== Math.round(f.light * 255)) dye(f.mat, hue, sat / 100, light);
     if (moved) f.hue = hue;
     f.displaySat = sat;
@@ -7643,8 +8023,9 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       if (f.motions.length) {
         let pending = 0,
           remaining = 0;
+        const pace = mode === 'solo' ? life.cue.bud : 1;
         for (const step of f.motions) {
-          step.time += dt;
+          step.time += dt * pace;
           if (step.time >= STEP_TIME) continue;
           remaining += step.amount * (1 - smooth(step.time / STEP_TIME));
           f.motions[pending++] = step;
@@ -7732,9 +8113,9 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     c.height = TAG_HEIGHT * 2;
     const a = c.getContext('2d');
     a.setTransform(2, 0, 0, 2, 0, 0);
-    const hue = Math.round(t.hue);
+    const hue = Math.round(t.hue), sat = t.inkSat ?? 1;
     // Small overlapping puffs give the glow an irregular edge. Keep the ink crisp above it.
-    a.fillStyle = `hsla(${hue},65%,82%,0.055)`;
+    a.fillStyle = `hsla(${hue},${Math.round(65 * sat)}%,82%,0.055)`;
     a.shadowColor = t.color;
     a.shadowBlur = 10;
     for (let i = 0; i < t.word.length; i++) {
@@ -7747,7 +8128,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     a.font = `400 13.5px ${FONT}`;
     a.textBaseline = 'middle';
     a.textAlign = 'center';
-    a.fillStyle = t.voice ? '#f0e8de' : `hsl(${hue},72%,91%)`;
+    a.fillStyle = t.voice ? '#f0e8de' : `hsl(${hue},${Math.round(72 * sat)}%,91%)`;
     a.shadowBlur = 5;
     for (let i = 0; i < t.word.length; i++)
       a.fillText(t.word[i], TAG_PAD + (i + 0.5) * t.advance, TAG_HEIGHT / 2);
@@ -8248,6 +8629,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     const loosen = grandTime >= 0 && MOTION === 1 ? Math.sin(Math.PI * grandTime / 6) ** 2 : 0;
     for (const t of tags) {
       if (!t.word || t.away) continue;
+      if (t.bleed) stepBleed(t);
       t.inkWeight = loadAt(t.load, now, MOTION === 1);
       if (t.breakPose) {
         updateBrokenTag(t, now);
@@ -8359,14 +8741,15 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       }
       const weight = t.inkWeight || 0;
       ctx.lineWidth = (.72 + .44 * weight) * t.scale;
-      ctx.globalAlpha = t.alpha * (.46 + .32 * weight) * (t.released ? clamp01(1 - t.fade * 3) : 1);
+      const dim = t.dim ?? 1;
+      ctx.globalAlpha = t.alpha * dim * (.46 + .32 * weight) * (t.released ? clamp01(1 - t.fade * 3) : 1);
       ctx.beginPath();
       ctx.moveTo(t.ax, t.ay);
       const bend = t.voice ? (t.ax < W/2 ? -1 : 1) * t.sag * .55 : t.bend;
       const slack = t.voice ? t.sag + .08*Math.abs(knot-t.ax) : 2*t.sag + 1.5;
       ctx.quadraticCurveTo((t.ax + knot) / 2 + bend, (t.ay + y) / 2 + slack, knot, y + 3);
       ctx.stroke();
-      ctx.globalAlpha = t.alpha;
+      ctx.globalAlpha = t.alpha * dim;
       drawTagInk(t,x,y);
       if (t.seats) {
         ctx.globalAlpha = t.alpha;
@@ -10715,7 +11098,7 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
     if (MOTION < 1 || visualDry >= .92) return;
     const eco = ecologySummary(), spec = BIOMES[eco.biome];
     if (!spec || spec.weather === 'none') return;
-    const level = Math.max(eco.depth * .72, eco.flourish, eco.wilt) * (1 - .75 * visualDry);
+    const level = Math.min(1.25, Math.max(eco.depth * .72, eco.flourish, eco.wilt) * (1 - .75 * visualDry) * (mode === 'solo' ? life.cue.weather : 1));
     if (level < .10) return;
     const w = spec.weather, time = inRoom() ? roomClock / 1000 : simTime / 1000 + rhythmDrift;
     const spanX = Math.min(W * .78, H * .80), spanY = Math.min(H * .68, W * .72);
@@ -11530,7 +11913,9 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       local: () => letterLocal(),
       state: () => ({voice: life.voice, compass: life.compass, awake: life.awake, said: simTime < life.said.until ? life.said.text : '',
         shown: el('whisper').classList.contains('on') ? el('whisperText').textContent : '', asleep: life.asleep, count: life.count,
-        letter: life.letterOpen ? el('letterText').textContent : '', letterBy: life.letterOpen ? el('letterBy').textContent : '', flow: life.flow.map(({v, a, f, by}) => ({v, a, f, by})),
+        letter: life.letterOpen ? el('letterText').textContent : '', letterBy: life.letterOpen ? el('letterBy').textContent : '',
+        flow: life.flow.map(({v, a, f, by, sv, gap, arc, ghost}) => ({v, a, f, by, ...(sv === undefined ? {} : {sv, gap}), ...(arc ? {arc} : {}), ...(ghost ? {ghost: true} : {})})),
+        cue: {...life.cue}, choke: +life.choke.toFixed(3), letterInput: letterInput(),
         heart: {v: +life.heart.v.toFixed(3), a: +life.heart.a.toFixed(3), pulse: +life.heart.pulse.toFixed(3)}, hold: +life.hold.toFixed(3),
         heard: [...life.heard], biome: life.biome, strong: life.strong && life.strong.word, compassShown: el('compassWrap').hidden === false, glow: +lifeGlow().toFixed(3)})
     },
@@ -11542,10 +11927,13 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       article: (text, quick) => startArticleJudged(String(text), !!quick),
       request: req => ({instructions: LLM_SYSTEM, input: llmUserText(req), schema: LLM_SCHEMA, model: LLM_MODEL}),
       part: llmPart, one: llmOne,
-      read: () => article ? article.sentences.map(x => ({text: x.text, feel: x.feel, tension: x.tension, by: x.by, type: x.type, closes: x.closes, biome: x.eco.biome, label: x.eco.label})) : null,
+      read: () => article ? article.sentences.map(x => ({text: x.text, feel: x.feel, tension: x.tension, by: x.by, type: x.type, closes: x.closes, biome: x.eco.biome, label: x.eco.label,
+        surface: x.surface, gap: x.gap, blend: x.blend, arc: x.arc, tempo: x.tempo, turning: x.turning, pace: x.pace, after: x.after, kind: x.kind})) : null,
+      kick: () => turnKickNow(), note: () => articleNote(), presetPart: llmPresetPart, preset: id => { const p = RECITALS.find(x => x.id === id); return p ? llmPreset(p) : null; },
       state: () => ({on: llm.on, live: llmLive(), can: llmCan(), pending: llm.queue.filter(f => f.state === 'pending').length, queued: llm.queue.length,
         words: flowers.flatMap(f => f.words.filter(w => w.reading).map(w => w.word + (w.by === 'model' ? '*' : ''))),
         open: llm.frag ? llm.frag.text : '', calls: llm.calls, failed: llm.failed, error: llm.error, scripted: !!llm.script,
+        paragraph: llm.para.map(frag => frag.text), prior: llm.prior,
         line: {...llm.line, shown: el('readLine').classList.contains('on')}, cache: llm.cache.size})
     },
     // Dress every head in one species, to look at its shape. The next word a flower reads undoes it.
@@ -11615,13 +12003,15 @@ echo 是你身為花束的一句心語：十四個字以內的繁體中文（原
       }),
       glow: glowAlpha,
       tags: tags.filter(t => t.word && !t.away && !t.breakPose && (t.fade < 0 || t.released)).map(t => ({
-        word: t.word, flower: t.flower.mat - 10, alpha: t.alpha, ...(t.seats ? {seats:t.seats.slice()} : {})
+        word: t.word, flower: t.flower.mat - 10, alpha: t.alpha, ...(t.seats ? {seats:t.seats.slice()} : {}),
+        hue: Math.round(t.hue), ink: +(t.inkSat ?? 1).toFixed(3), dim: t.dim ?? 1, role: t.role || '', bleeding: !!t.bleed
       })),
       overlay: panel.open,
       flowers: flowers.map((f) => ({
         id: f.mat - 10, shared:f.shared || 0, cupPitch:f.cupPitch ?? 0, held:brambleHooks[f.slot],
         sem: { n: f.sem.n, v: f.sem.v, a: f.sem.a, cat: f.cat },
         kind: f.kind, look: f.look, shown: f.shown, feeling: f.feeling, feel: f.sem.feel.slice(),
+        face: f.face && f.face.born === f.born ? {hue: Math.round(f.face.hue), dis: +f.face.dis.toFixed(3)} : null, hue: +f.hue.toFixed(2),
         special: f.special,
         open: f.open,
         goal: f.goal,

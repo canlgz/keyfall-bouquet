@@ -356,7 +356,7 @@ function agree(clients) {
   assert.equal(new Set(clients.map(c => state(c).plea)).size, 1, 'bouquet voice');
   assert.equal(new Set(clients.map((c) => state(c).mp.cursor)).size, 1, 'cursors');
   assert.equal(
-    new Set(clients.map((c) => JSON.stringify(state(c).flowers.map(({ open, held, ...logic }) => logic)))).size,
+    new Set(clients.map((c) => JSON.stringify(state(c).flowers.map(({ open, held, hue, ...logic }) => logic)))).size,
     1,
     'visible flowers'
   );
@@ -1268,7 +1268,8 @@ async function testJudge() {
   assert.deepEqual([...waiting[0].req.parts], ['i hate this']);
   k.feed(' but i love you.');
   assert.equal(waiting.length, 2);
-  assert.match(waiting[1].req.context, /i hate this/, 'what was written before goes along as background');
+  assert.deepEqual([...waiting[1].req.earlier], ['i hate this'], 'the paragraph so far goes along with the next sentence');
+  assert.equal(waiting[1].req.context, '', 'earlier paragraphs are the background; there are none yet');
   waiting[1].resolve(judgeReply(judgePart('愛', 2, 1, '身體', judgeWord('love you', '愛', 2, 1, '身體'))));
   await sleep(5);
   k.advance(.3);
@@ -1343,6 +1344,246 @@ async function testJudge() {
   assert.equal(disk.get('keyfall.judge'), 'lexicon');
   disk.delete('keyfall.judge');
   console.log('Passed model reading: held-back words, the answer in order, the lexicon standing in, pauses, memory, resets, articles by paragraph, and nothing kept.');
+}
+// v2.1: the feeling under the words. Replies in the finer format, with the model stood in for.
+const uWord = (t, f, v, a, role = '情', c = '無') => ({t, role, f, v, a, c});
+const uPart = (f, v, a, more = {}) => ({words: [], surface: {f, v}, f, v, a, c: '無', blend: '無', gap: 0, arc: '推進', tempo: '穩', open: false, ...more});
+const uReply = (parts, more = {}) => ({parts, para: {f: parts.at(-1).f, v: parts.at(-1).v, a: parts.at(-1).a, c: '無', turn: 0}, revise: [], echo: '', ...more});
+async function testUndertone() {
+  const {k, element} = client(false, true, {benchmark: true});
+  const J = () => k.judge.state(), L = () => k.life.state(), S = () => state({k});
+  const asked = [];
+  let answer = req => uReply(req.parts.map(() => uPart('無', 0, 0)));
+  k.judge.mode('llm');
+  k.judge.oracle(req => { asked.push(req); return answer(req); });
+  k.reset(5);
+  // 1. the finer scale: whole numbers for the lexicon's paths, the finer ones beside them
+  let one = k.judge.one({f: '哀', v: -58, a: 42, c: '失去'}, true);
+  assert.deepEqual([one.v, one.a, one.fv, one.fa, one.f], [-1, 1, -1.16, .84, 6], 'a hundredth scale: ' + JSON.stringify(one));
+  one = k.judge.one({f: '失', v: -85, a: 66, c: '失去'}, true);
+  assert.equal(one.v, -2, 'very cold is the lexicon\'s coldest, and grows thorns');
+  one = k.judge.one({f: '哀', v: -1, a: 1, c: '無'});
+  assert.equal(one.fv, undefined, 'an older answer keeps its own units');
+  let part = k.judge.part(uPart('失', -58, 42, {surface: {f: '靜', v: 2}, gap: 2, blend: '念', arc: '轉折', tempo: '頓', words: [uWord('收進來', '失', -56, 40, '象')]}));
+  assert.deepEqual([part.said, part.gap, part.blend, part.arc, part.tempo, part.words[0].role, part.surface.f], [true, 2, 5, '轉折', '頓', '象', 3]);
+  part = k.judge.part({words: [], f: '喜', v: 2, a: 1, c: '無'});
+  assert.deepEqual([part.said, part.gap, part.blend, part.arc, part.surface === part.reading], [false, 0, 0, '', true], 'an older part says what it means');
+  part = k.judge.part(uPart('喜', 60, 30, {surface: {f: '喜', v: 70}, gap: 2}));
+  assert.equal(part.gap, 0, 'the same feeling on both layers is no gap, whatever the model says');
+  // 2. the paragraph so far goes with each sentence; a new line makes it background
+  k.feed('媽媽的拖鞋還在門口。');
+  k.feed('我每天出門都會跨過它。');
+  assert.equal(asked.length, 2);
+  assert.deepEqual([...asked[0].earlier], []);
+  assert.deepEqual([...asked[1].earlier], ['媽媽的拖鞋還在門口。'], 'the sentence before goes with the next');
+  assert.match(k.judge.request(asked[1]).input, /〔本段先前〕\np1\. 媽媽的拖鞋還在門口。/);
+  k.feed('\n');
+  assert.deepEqual(J().paragraph, [], 'a new line closes the paragraph');
+  assert.match(J().prior, /拖鞋.*跨過/);
+  k.feed('今天下雨。');
+  assert.deepEqual([...asked[2].earlier], []);
+  assert.match(asked[2].context, /跨過它/, 'the paragraph before is background now');
+  k.reset(5);
+  for (let i = 0; i < 10; i++) k.feed('第' + i + '句很平常。');
+  assert.equal(asked.at(-1).earlier.length, 8, 'at most eight sentences before');
+  assert.equal(asked.at(-1).earlier[0], '第1句很平常。', 'the oldest go first');
+  // the same sentence after a different paragraph is read again, not taken from memory
+  k.reset(5);
+  let calls = asked.length;
+  k.feed('他走了。今天下雨。');
+  k.reset(5);
+  k.feed('我們去野餐。今天下雨。');
+  assert.equal(asked.length, calls + 4, 'what came before is part of what is remembered');
+  // 3. a plain thing that carries the feeling counts for more, and seeps into its colour
+  k.reset(5);
+  answer = req => uReply([uPart('失', -62, 49, {surface: {f: '無', v: 0}, gap: 2, words: [uWord('兩杯咖啡', '失', -62, 49, '象')]})]);
+  k.feed('點了兩杯咖啡。');
+  k.advance(.12);
+  let s = S(), tag = s.tags.find(t => t.word === '兩杯咖啡');
+  assert(tag && tag.role === '象' && tag.ink < .4 && tag.bleeding, 'a carrier starts pale: ' + JSON.stringify(tag));
+  let flower = s.flowers.find(f => f.sem.n);
+  assert(Math.abs(flower.feel[9] - 1 / .6) < .01, 'and weighs more on its flower: ' + flower.feel[9]);
+  k.advance(1.8);
+  tag = S().tags.find(t => t.word === '兩杯咖啡');
+  assert(tag.ink === 1 && !tag.bleeding && tag.hue === 357, 'then it shows the colour of loss: ' + JSON.stringify(tag));
+  k.reset(5);
+  answer = req => uReply([uPart('喜', 80, 40, {words: [uWord('開心', '喜', 80, 40)]})]);
+  k.feed('好開心。');
+  k.advance(.3);
+  s = S(); tag = s.tags.find(t => t.word === '開心');
+  assert(tag.ink === 1 && tag.hue === 46, 'a word that says its feeling wears its colour at once, the sunflower\'s gold: ' + JSON.stringify(tag));
+  assert(Math.abs(s.flowers.find(f => f.sem.n).feel[1] - 1) < .01);
+  k.card(s.flowers.findIndex(f => f.sem.n));
+  // 4. what was said breathes over what was meant
+  k.reset(5);
+  answer = req => uReply([uPart('哀', -50, 40, {surface: {f: '喜', v: 60}, gap: 2, words: [uWord('笑著', '哀', -40, 30), uWord('謝謝', '哀', -40, 30)]})]);
+  k.feed('我笑著說謝謝。');
+  k.advance(2);
+  flower = S().flowers.find(f => f.sem.n);
+  assert(flower.face && Math.abs(flower.face.dis - .667) < .01 && flower.face.hue === 46, 'the flower carries the colour of the words: ' + JSON.stringify(flower.face));
+  const hues = [];
+  for (let i = 0; i < 40; i++) { k.advance(.05); hues.push(S().flowers.find(f => f.id === flower.id).hue); }
+  const spread = Math.max(...hues) - Math.min(...hues);
+  assert(spread > 4, 'and its petals breathe between the two: ' + spread.toFixed(2));
+  assert.match(element('readMark').textContent, /^哀 · 冷暖 −1 · 張力 0\.8 · 字面喜 · 落差 2 ｜/);
+  k.reset(5);
+  answer = req => uReply([uPart('哀', -50, 40, {words: [uWord('難過', '哀', -50, 40)]})]);
+  k.feed('我很難過。');
+  k.advance(2);
+  assert.equal(S().flowers.find(f => f.sem.n).face, null, 'no gap, one colour');
+  // 5. the model's turn turns the garden at that sentence
+  k.reset(5);
+  answer = req => uReply(req.parts.map(t => /開心/.test(t) ? uPart('喜', 70, 40, {words: [uWord('開心', '喜', 70, 40)]}) : uPart('喜', 72, 40, {arc: '轉折', words: [uWord('可是', '喜', 70, 40, '轉')]})));
+  k.feed('我很開心。'); k.feed('今天很開心。'); k.feed('我真的很開心。');
+  k.advance(1);
+  assert.equal(k.judge.kick(), 0);
+  answer = req => uReply([uPart('失', -70, 60, {arc: '轉折', words: [uWord('走了', '失', -70, 60, '轉')]})]);
+  k.feed('可是他走了。');
+  k.advance(.2);
+  assert(k.judge.kick() <= -.3, 'the turn kicks: ' + k.judge.kick());
+  assert.equal(S().ecology.biome, 'dusk', 'and the garden turns towards dusk at once: ' + S().ecology.biome);
+  assert.equal(L().cue.arc, '轉折');
+  k.advance(5);
+  assert.equal(k.judge.kick(), 0, 'for a few seconds');
+  // 6. a later sentence re-reads an earlier one: its words change colour from the last back, its flowers move, the heart jumps
+  k.reset(5);
+  answer = req => uReply([uPart('喜', 60, 30, {words: [uWord('笑得好大聲', '喜', 60, 40)]})]);
+  k.feed('我們笑得好大聲。');
+  k.advance(1);
+  const before = S().flowers.find(f => f.sem.n), firstPoint = L().flow[0];
+  assert(firstPoint.v > 1);
+  k.advance(8);
+  answer = req => uReply([uPart('哀', -84, 72, {arc: '轉折', words: [uWord('哭了很久', '哀', -84, 72)]})], {revise: [{n: 1, f: '哀', v: -24, a: 30}]});
+  k.feed('散場後，我在車上哭了很久。');
+  k.advance(.2);
+  assert.equal(asked.at(-1).earlier.length, 1);
+  s = S();
+  assert(s.tags.find(t => t.word === '笑得好大聲').bleeding, 'the earlier word takes its new colour');
+  const after = s.flowers.find(f => f.id === before.id);
+  assert(after.sem.v < before.sem.v, 'its flower takes half a reading more: ' + before.sem.v + ' → ' + after.sem.v);
+  assert(L().flow[0].v < 0 && L().flow[0].ghost, 'its point on the compass moves: ' + JSON.stringify(L().flow[0]));
+  assert(['原來剛才那句，不是那個意思。', '我又讀了一次前面。', '前面那句，現在聽起來不一樣了。'].includes(L().said), 'and the bouquet says so: ' + L().said);
+  k.advance(2);
+  assert.equal(S().tags.find(t => t.word === '笑得好大聲')?.hue ?? 216, 216);
+  // at most three a time
+  k.reset(5);
+  answer = req => uReply(req.parts.map(() => uPart('喜', 40, 20, {words: [uWord('好', '喜', 40, 20)]})));
+  for (const text of ['一切都好。', '天氣也好。', '工作也好。', '朋友也好。']) { k.feed(text); k.advance(1); }
+  answer = req => uReply([uPart('哀', -60, 40)], {revise: [1, 2, 3, 4].map(n => ({n, f: '哀', v: -40, a: 30}))});
+  k.feed('只是我很想你。');
+  k.advance(.3);
+  assert.deepEqual(L().flow.map(p => p.v < 0), [false, true, true, true, true], 'three sentences re-read, the oldest left: ' + L().flow.map(p => p.v));
+  // 7. a sentence left open weighs less until the next one turns it
+  k.reset(5);
+  answer = req => uReply([uPart('哀', -58, 31, {open: true, arc: '鋪陳', tempo: '頓', words: [uWord('很累', '哀', -58, 31)]})]);
+  k.feed('雖然很累，');
+  k.advance(1.6);
+  k.advance(.2);
+  s = S();
+  assert.equal(s.tags.find(t => t.word === '很累').dim, .7, 'an open sentence hangs its words lightly');
+  assert.match(element('readMark').textContent, /…（等下一句）/);
+  const openV = s.ecology.v;
+  assert.equal(L().cue.arc, '鋪陳');
+  assert.equal(L().cue.bud, .7, 'a setting-out holds the buds back');
+  answer = req => uReply([uPart('喜', 79, 49, {arc: '轉折', words: [uWord('很開心', '喜', 82, 49)]})]);
+  k.feed('但是很開心。');
+  k.advance(.3);
+  s = S();
+  assert.equal(s.tags.find(t => t.word === '很累')?.dim ?? 1, 1, 'the next sentence lifts it');
+  assert(L().flow[0].v > 0, 'and turns it: ' + JSON.stringify(L().flow));
+  const closed = client(false, true, {benchmark: true});
+  closed.k.judge.mode('llm');
+  closed.k.judge.oracle(() => uReply([uPart('哀', -58, 31, {words: [uWord('很累', '哀', -58, 31)]})]));
+  closed.k.reset(5);
+  closed.k.feed('雖然很累。');
+  closed.k.advance(.3);
+  assert(state(closed).ecology.v < openV, 'a closed sentence of the same mind weighs more: ' + state(closed).ecology.v + ' ' + openV);
+  // 8. a catch in the throat, a climax, a lingering close
+  k.reset(5);
+  answer = req => uReply([uPart('失', -60, 50, {arc: '高點', tempo: '頓', words: [uWord('空著', '失', -60, 50, '象')]})]);
+  k.feed('那張椅子一直空著。');
+  k.advance(.15);
+  assert(L().hold > .5 && L().choke > .5, 'the bouquet holds its breath: ' + L().hold);
+  k.advance(2);
+  assert(L().choke < .1);
+  answer = req => uReply([uPart('念', -20, 20, {arc: '餘韻', tempo: '延'})]);
+  k.feed('風還在吹。');
+  k.advance(.2);
+  assert.deepEqual([L().cue.weather, L().cue.bpm], [1.6, -12], 'the weather lingers and the heart slows');
+  k.advance(9);
+  assert.equal(L().cue.arc, '', 'and the pace comes back by itself');
+  // 9. two fragments in one request: the paragraph and its turn are applied with the last
+  k.reset(5);
+  const waiting = [];
+  answer = req => new Promise(resolve => waiting.push({req, resolve}));
+  for (const text of ['一。', '二。', '三。', '天氣很好。', '可是我一個人。']) k.feed(text);
+  assert.equal(waiting.length, 3, 'three requests at a time');
+  waiting[0].resolve(uReply([uPart('無', 0, 0)]));
+  await sleep(5);
+  assert.equal(waiting.length, 4);
+  assert.deepEqual([...waiting[3].req.parts], ['天氣很好。', '可是我一個人。'], 'the two that waited go together');
+  waiting[1].resolve(uReply([uPart('無', 0, 0)])); waiting[2].resolve(uReply([uPart('無', 0, 0)]));
+  waiting[3].resolve(uReply([uPart('喜', 70, 30, {words: [uWord('很好', '喜', 70, 30)]}), uPart('哀', -50, 40, {surface: {f: '無', v: 0}, gap: 2, words: [uWord('一個人', '哀', -50, 40, '象')]})],
+    {para: {f: '哀', v: -30, a: 40, c: '無', turn: 2}}));
+  await sleep(5);
+  k.advance(.2);
+  assert(k.judge.kick() < 0, 'the paragraph names its turn, and the garden turns there: ' + k.judge.kick());
+  // 10. an article: read in hindsight, paced by the model and the page together
+  k.reset(5);
+  asked.length = 0;
+  const ART = '天氣很好，陽光很暖。\n我一個人去了我們常去的那家店。\n點了兩杯咖啡。';
+  answer = req => uReply([uPart('喜', 76, 18, {arc: '鋪陳', tempo: '緩'}),
+    uPart('念', -48, 43, {surface: {f: '無', v: -5}, gap: 2, arc: '轉折', tempo: '穩', words: [uWord('那家店', '念', -31, 30, '象')]}),
+    uPart('失', -59, 49, {surface: {f: '無', v: 0}, gap: 2, arc: '高點', tempo: '急', words: [uWord('兩杯咖啡', '失', -62, 49, '象')]})], {para: {f: '失', v: -31, a: 41, c: '失去', turn: 2}, echo: '日光照著兩杯'});
+  assert.equal(await k.judge.article(ART, true), true);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].hindsight, true, 'a paragraph is read knowing its end');
+  assert.match(k.judge.request(asked[0]).input, /整段一次讀完/);
+  const read = k.judge.read();
+  assert.deepEqual(read.map(x => x.arc), ['鋪陳', '轉折', '高點']);
+  assert.deepEqual(read.map(x => x.gap), [0, 2, 2]);
+  assert(read[1].surface > read[1].feel, 'what the sentence said lies warmer than what it meant: ' + read[1].surface + ' ' + read[1].feel);
+  assert.equal(read[1].turning, true);
+  assert(read[2].pace < 1 && read[2].after < 1, 'a hurried sentence is written faster: ' + read[2].pace);
+  assert(read[2].feel < 0 && read[0].feel > 0, 'warm, then cold: ' + read.map(x => x.feel));
+  assert.notEqual(read[1].biome, read[0].biome);
+  for (let i = 0; i < 200 && !S().article.done; i++) k.advance(.5);
+  k.advance(4);
+  k.arcView(1);
+  assert.match(k.judge.note(), /底層念 · 字面平 · 落差 2/, 'looking back at a sentence names both layers: ' + k.judge.note());
+  k.arcView(null);
+  // 11. readings made ahead of time: the older rows and the longer ones
+  const old = k.judge.presetPart(['9107', [['走了', '9107']]]);
+  assert.deepEqual([old.reading.f, old.reading.v, old.said, old.words[0].role], [9, -1, false, '情']);
+  const fresh = k.judge.presetPart(['9116', [['兩杯咖啡', '9117', '象']], '', '0222001' + 'a0' + '6b']);
+  assert.deepEqual([fresh.said, fresh.surface, fresh.gap, fresh.blend, fresh.arc, fresh.tempo, fresh.open, fresh.words[0].role],
+    [true, null, 2, 2, '鋪陳', '急', true, '象'], 'a plain surface is no feeling at all');
+  assert(Math.abs(fresh.reading.fv - (0xa0 / 63.75 - 2)) < .002 && Math.abs(fresh.reading.fa - .839) < .002);
+  // 12. the letter is told which sentences said one thing and meant another
+  k.reset(5);
+  answer = req => uReply([/笑/.test(req.parts[0]) ? uPart('哀', -50, 40, {surface: {f: '喜', v: 60}, gap: 3, arc: '轉折'}) : uPart('喜', 60, 30)]);
+  k.feed('今天很好。');
+  k.feed('我笑著說沒事。');
+  k.advance(.5);
+  assert.match(L().letterInput, /哀·冷（字面暖）/);
+  assert.match(L().letterInput, /〔走勢〕轉折在第 2 句/);
+  // 13. the same seed with the voice and the compass on or off grows the same bouquet
+  const grown = [];
+  for (const on of [true, false]) {
+    const c = client(false, true, {benchmark: true});
+    c.k.judge.mode('llm');
+    c.k.judge.oracle(req => uReply(req.parts.map(t => /笑/.test(t) ? uPart('哀', -50, 40, {surface: {f: '喜', v: 60}, gap: 2, arc: '高點', tempo: '頓', words: [uWord('笑著', '哀', -40, 30)]}) :
+      uPart('失', -60, 50, {arc: '轉折', words: [uWord('空著', '失', -60, 50, '象')]})), {revise: req.earlier.length ? [{n: 1, f: '失', v: -40, a: 30}] : []}));
+    c.k.life.set('voice', on); c.k.life.set('compass', on);
+    c.k.reset(5);
+    c.k.feed('我笑著說謝謝。'); c.k.advance(1); c.k.feed('椅子一直空著。'); c.k.advance(3);
+    grown.push(state(c).flowers.map(f => [f.kind, f.sem, f.feel, f.face]));
+  }
+  assert.deepEqual(grown[0], grown[1], 'the voice and the compass only show; they change nothing');
+  k.judge.oracle(null);
+  k.judge.mode('lexicon');
+  disk.delete('keyfall.judge'); disk.delete('keyfall.voice'); disk.delete('keyfall.compass');
+  console.log('Passed the feeling under the words: the finer scale, the paragraph so far, carriers that seep, petals that breathe, the turn, re-reading, open sentences, the pace of a sentence, articles in hindsight, longer presets, the letter, and nothing changed by showing it.');
 }
 // The bouquet's own life: its voice, the path of the sentences, its heart, what it remembers, its letter.
 async function testLife() {
@@ -2999,6 +3240,7 @@ async function main() {
   testRhythm();
   testArticle();
   await testJudge();
+  await testUndertone();
   await testLife();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
@@ -3025,7 +3267,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge, life: testLife};
+  const only = {judge: testJudge, undertone: testUndertone, life: testLife};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {
