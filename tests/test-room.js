@@ -2455,16 +2455,27 @@ async function testExtreme() {
   k.advance(0.5);
   k.feed('死'.repeat(40));
   let prevBuildLevel = -1, prevBuildSat = 2, sawAsh = 0, sawSurprise = '', sawSprouts = 0, sawKind = '', sproutSnap = null;
-  const despairPhases = runUntilDone(c, 55, 1.0, st => {
+  let dBuildAt = -1, dPeakAt = -1, dPauseSteps = 0, dSurpriseAt = -1, dDimAfter35 = 1;
+  const despairPhases = runUntilDone(c, 55, 0.5, (st, t) => {
     if (st.kind) sawKind = st.kind;
     if (st.ash > sawAsh) sawAsh = st.ash;
     if (st.phase === 'build') {
+      if (dBuildAt < 0) dBuildAt = t;
       assert(st.level >= prevBuildLevel - 1e-6, 'build level is monotonically non-decreasing: ' + prevBuildLevel + ' -> ' + st.level);
       assert(st.mult.sat <= prevBuildSat + 1e-6, 'build mult.sat is monotonically non-increasing: ' + prevBuildSat + ' -> ' + st.mult.sat);
       prevBuildLevel = st.level;
       prevBuildSat = st.mult.sat;
     }
+    if (st.phase === 'peak' && dPeakAt < 0) dPeakAt = t;
+    if (st.phase === 'pause') {
+      dPauseSteps++;
+      assert(st.dim >= 0.75, 'despair pause keeps dim >= 0.75: ' + st.dim);
+    }
     if (st.phase === 'surprise') {
+      if (dSurpriseAt < 0) dSurpriseAt = t;
+      const elapsed = t - dSurpriseAt;
+      if (elapsed <= 3.0) assert(st.dim >= 0.75, 'despair surprise keeps dim >= 0.75 in first 3.5s: ' + st.dim);
+      if (elapsed >= 4.0) dDimAfter35 = Math.min(dDimAfter35, st.dim);
       sawSurprise = st.surprise;
       sawSprouts = st.sprouts;
       if (st.sprouts > 0) sproutSnap = k.extreme.sprouts()[0];
@@ -2473,13 +2484,21 @@ async function testExtreme() {
   assert.equal(sawKind, 'despair', 'kind === despair');
   assert.deepEqual(despairPhases.filter(Boolean), ['build', 'peak', 'pause', 'surprise', 'recover'], 'despair phases: ' + despairPhases);
   assert.equal(despairPhases.at(-1), '', 'despair returns to empty phase');
+  assert(dBuildAt >= 0 && dPeakAt > dBuildAt && (dPeakAt - dBuildAt) <= 9.0, 'despair build -> peak <= 9s: ' + (dPeakAt - dBuildAt));
+  assert(dPauseSteps >= 12, 'despair pause lasted 7-10s: steps=' + dPauseSteps);
+  assert(dDimAfter35 < 0.75, 'despair dim drops after 3.5s into surprise: ' + dDimAfter35);
+  assert.equal(X().dim, 0, 'despair dim === 0 after recover');
+  assert.equal(X().flashes, 0, 'despair flashes === 0');
+  assert.equal(k.extreme.sounds().thud, 1, 'despair thud sound intent recorded once');
+  assert.equal(k.extreme.sounds().chime, 1, 'despair ashSprout chime sound intent recorded once');
   assert(prevBuildLevel > 0.5 && prevBuildSat < 0.5, 'build drove level up and mult.sat down');
   assert.equal(sawSurprise, 'ashSprout', 'despair surprise === ashSprout');
   assert.equal(sawSprouts, 1, 'despair sprouts === 1');
   assert(sproutSnap, 'captured grown ashSprout geometry');
   assert(sproutSnap.height >= 0.34 && sproutSnap.height <= 0.44, 'ashSprout height in 0.34..0.44: ' + sproutSnap.height);
-  assert(sproutSnap.r >= 0.55 && sproutSnap.r <= 0.75, 'ashSprout radius in 0.55..0.75: ' + sproutSnap.r);
-  assert(sproutSnap.dot > 0, 'ashSprout spawns in front half-circle toward camera: dot=' + sproutSnap.dot);
+  assert(sproutSnap.r >= 0.40 && sproutSnap.r <= 0.52, 'ashSprout radius near 0.45: ' + sproutSnap.r);
+  assert(sproutSnap.dot >= 0.85, 'ashSprout spawns in front of camera (dot >= 0.85): dot=' + sproutSnap.dot);
+  assert(sproutSnap.headY > 800 * 0.5 && sproutSnap.headY < 800, 'ashSprout head projects in lower half of screen: headY=' + sproutSnap.headY);
   assert.equal(sproutSnap.inView, true, 'ashSprout head projects inside viewport');
   assert.equal(sproutSnap.occluded, false, 'ashSprout head is unoccluded when grown');
   assert(sawAsh > 0, 'despair produced ash > 0: ' + sawAsh);
@@ -2522,31 +2541,46 @@ async function testExtreme() {
   k.feed('今天天氣很好。');
   k.advance(0.5);
   k.feed('喜'.repeat(40));
-  let ecKind = '', ecSurprise = '', ecRecall = '', ecBurst = 0, ecRecallItems = null, ecFullTop = Infinity;
-  const ecPhases = runUntilDone(c, 55, 1.0, st => {
+  let ecKind = '', ecSurprise = '', ecRecall = '', ecBurst = 0, ecRecallItems = null;
+  let ecPauseSteps = 0, ecSurpriseAt = -1, ecDimAfter35 = 1;
+  const ecPhases = runUntilDone(c, 55, 0.5, (st, t) => {
     if (st.kind) ecKind = st.kind;
     if (st.burst > ecBurst) ecBurst = st.burst;
+    if (st.phase === 'pause') {
+      ecPauseSteps++;
+      assert(st.dim >= 0.75, 'ecstasy pause keeps dim >= 0.75: ' + st.dim);
+    }
     if (st.phase === 'surprise') {
+      if (ecSurpriseAt < 0) ecSurpriseAt = t;
+      const elapsed = t - ecSurpriseAt;
+      if (elapsed <= 3.0) assert(st.dim >= 0.75, 'ecstasy surprise keeps dim >= 0.75 in first 3.5s: ' + st.dim);
+      if (elapsed >= 4.0) ecDimAfter35 = Math.min(ecDimAfter35, st.dim);
       ecSurprise = st.surprise;
       if (st.recall) ecRecall = st.recall;
       const items = k.extreme.recallItems();
       if (items.length && items.every(it => it.alpha >= 0.9)) ecRecallItems = items;
     }
-    if ((st.phase === 'surprise' || st.phase === 'recover') && st.mult.scale >= 0.95) {
-      ecFullTop = Math.min(ecFullTop, k.imagery.box().t);
-    }
   });
   assert.equal(ecKind, 'ecstasy', 'kind === ecstasy');
   assert.deepEqual(ecPhases.filter(Boolean), ['build', 'peak', 'pause', 'surprise', 'recover'], 'ecstasy phases: ' + ecPhases);
   assert.equal(ecPhases.at(-1), '', 'ecstasy returns to empty phase');
+  assert(ecPauseSteps >= 12, 'ecstasy pause lasted 7-10s: steps=' + ecPauseSteps);
+  assert(ecDimAfter35 < 0.75, 'ecstasy dim drops after 3.5s into surprise: ' + ecDimAfter35);
+  assert.equal(X().dim, 0, 'ecstasy dim === 0 after recover');
+  assert.equal(X().flashes, 1, 'ecstasy flashes === 1');
+  assert.equal(k.extreme.sounds().chime, 1, 'ecstasy petalRecall chime sound intent recorded once');
+  assert.equal(k.extreme.sounds().thud, 0, 'ecstasy has zero despair thud');
   assert.equal(ecSurprise, 'petalRecall', 'ecstasy surprise === petalRecall');
   assert.equal(ecRecall, '今天天氣很好。', 'recall matches sentence before ecstasy: ' + ecRecall);
   assert(ecBurst > 0 && ecBurst <= 64, 'normal motion ecstasy burst petals in 1..64: ' + ecBurst);
   assert(ecRecallItems && ecRecallItems.at(-1).c === '。' && ecRecallItems.at(-1).alpha >= 0.9, 'punctuation 。 is rendered at full recall alpha');
+  assert(ecRecallItems.every(it => it.fontSize >= 40), '1280x800 recall fontSize >= 40: ' + ecRecallItems[0].fontSize);
   assert(ecRecallItems.every(it => it.ty >= 62), 'recall line stays below topSafe 62');
-  assert(Math.max(...ecRecallItems.map(it => it.ty)) <= ecFullTop, 'recall line stays above full-scale bouquet top: ty=' + Math.max(...ecRecallItems.map(it => it.ty)) + ', fullTop=' + ecFullTop);
+  const ecYs = ecRecallItems.map(it => it.ty);
+  const ecCy = (Math.min(...ecYs) + Math.max(...ecYs)) * 0.5;
+  assert(ecCy >= 800 * 0.30 && ecCy <= 800 * 0.42, '1280x800 recall vertical center in 30%..42% of H: ' + ecCy);
 
-  // Mobile 375x812 2-line petalRecall stays below topBar and above full-scale bouquet top
+  // Mobile 375x812 2-line petalRecall stays below topBar, 26..30px, centered around 36% of H
   {
     const mob = client(false, false, { width: 375, height: 812 });
     mob.element('topBar').getBoundingClientRect = () => ({ width: 375, height: 60, top: 0, left: 0, bottom: 60, right: 375 });
@@ -2554,21 +2588,20 @@ async function testExtreme() {
     mob.k.feed('今天的天氣真的非常晴朗而且微風吹過窗邊很柔和。');
     mob.k.advance(0.5);
     mob.k.feed('喜'.repeat(40));
-    let mobItems = null, mobFullTop = Infinity;
+    let mobItems = null;
     runUntilDone(mob, 55, 1.0, st => {
       if (st.phase === 'surprise' && !mobItems) {
         const items = mob.k.extreme.recallItems();
         if (items.length) mobItems = items;
       }
-      if ((st.phase === 'surprise' || st.phase === 'recover') && st.mult.scale >= 0.95) {
-        mobFullTop = Math.min(mobFullTop, mob.k.imagery.box().t);
-      }
     });
     assert(mobItems && mobItems.length > 10, 'mobile 2-line recall items created');
+    assert(mobItems.every(it => it.fontSize >= 26 && it.fontSize <= 30), 'mobile 375x812 recall fontSize in 26..30: ' + mobItems[0].fontSize);
     const mobYs = [...new Set(mobItems.map(it => it.ty))];
     assert.equal(mobYs.length, 2, 'long recall wraps to 2 lines on 375x812');
-    assert(mobYs[0] - 8 >= 60, 'mobile 2-line recall line 0 does not hit topBar: ' + mobYs[0]);
-    assert(mobYs[1] + 8 < mobFullTop, 'mobile 2-line recall bottom line clears full-scale bouquet: ' + mobYs[1] + ' vs ' + mobFullTop);
+    assert(mobYs[0] - 14 >= 60, 'mobile 2-line recall line 0 does not hit topBar: ' + mobYs[0]);
+    const mobCy = (Math.min(...mobYs) + Math.max(...mobYs)) * 0.5;
+    assert(mobCy >= 812 * 0.30 && mobCy <= 812 * 0.42, 'mobile 375x812 recall vertical center in 30%..42% of H: ' + mobCy);
   }
 
   // Without any prior sentence -> recall === '靜'
@@ -2769,7 +2802,7 @@ async function testExtreme() {
     assert(whisperBot > careBot + 36, 'mobile whisper stands above careLine: ' + whisperBot + ' > ' + (careBot + 36));
   }
 
-  // 9. 減少動態: client(..., {reduced: true}) runs all phases, petalRecall, burst === 0
+  // 9. 減少動態: client(..., {reduced: true}) runs all phases, petalRecall, burst === 0, flashes === 0, chime === 1
   const still = client(false, false, { width: 1280, height: 800, reduced: true });
   still.k.reset(7);
   still.k.feed('今天天氣很好。');
@@ -2778,6 +2811,7 @@ async function testExtreme() {
   let stillSurprise = '', stillRecall = '', stillMaxBurst = 0;
   const stillPhases = runUntilDone(still, 55, 1.0, st => {
     if (st.burst > stillMaxBurst) stillMaxBurst = st.burst;
+    if (st.phase === 'pause') assert(st.dim >= 0.75, 'reduced motion pause keeps dim >= 0.75: ' + st.dim);
     if (st.phase === 'surprise') {
       stillSurprise = st.surprise;
       if (st.recall) stillRecall = st.recall;
@@ -2787,6 +2821,21 @@ async function testExtreme() {
   assert.equal(stillSurprise, 'petalRecall', 'reduced motion surprise === petalRecall');
   assert.equal(stillRecall, '今天天氣很好。', 'reduced motion recall text matches');
   assert.equal(stillMaxBurst, 0, 'reduced motion burst petal count === 0');
+  assert.equal(still.k.extreme.state().flashes, 0, 'reduced motion ecstasy flashes === 0');
+  assert.equal(still.k.extreme.state().dim, 0, 'reduced motion dim === 0 after recover');
+  assert.equal(still.k.extreme.sounds().chime, 1, 'reduced motion ecstasy rings chime once');
+
+  // Reduced motion despair also completes with flashes === 0, thud === 1, chime === 1
+  still.k.reset(7);
+  still.k.feed('今天天氣很好。');
+  still.k.advance(0.5);
+  still.k.feed('死'.repeat(40));
+  const stillDespairPhases = runUntilDone(still, 55, 1.0);
+  assert.deepEqual(stillDespairPhases.filter(Boolean), ['build', 'peak', 'pause', 'surprise', 'recover'], 'reduced motion despair completes all phases');
+  assert.equal(still.k.extreme.state().flashes, 0, 'reduced motion despair flashes === 0');
+  assert.equal(still.k.extreme.state().dim, 0, 'reduced motion despair dim === 0 after recover');
+  assert.equal(still.k.extreme.sounds().thud, 1, 'reduced motion despair thud intent === 1');
+  assert.equal(still.k.extreme.sounds().chime, 1, 'reduced motion despair chime intent === 1');
 
   // 10. 同桌與示範不觸發: room mode & recital do not trigger
   disk.delete(roomKey);

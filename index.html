@@ -303,7 +303,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.7 · 2026-12-12</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.8 · 2026-12-12</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -340,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.7 · 2026-12-12</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.8 · 2026-12-12</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -368,7 +368,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.7', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.8', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -8875,21 +8875,27 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     return out;
   }
-  // ---- 極端、停頓、意外與照顧優先 (v2.6) ----
+  // ---- 極端、停頓、意外與照顧優先 (v2.6 / v2.8) ----
   // Solo live typing only; never modifies flower data, bouquet RNG, or localStorage.
   const EX_WINDOW = 12;
   const EX_MIN_MATCH = 10;
   const EX_WORD_V = 1.5;
   const EX_HEART_V = 1.6;
   const EX_WORD_STEP = 0.1;
-  const EX_IDLE_RATE = 0.05;
+  const EX_IDLE_RATE = 0.12;
   const EX_MAX_BUILD_RATE = 1 / 6;
   const EX_RETREAT_SEC = 2.5;
   const EX_COOLDOWN = 60;
   const EX_PEAK_DESPAIR = 3.0;
-  const EX_PEAK_ECSTASY = 1.2;
   const EX_ECSTASY_CUT = 0.6;
   const EX_ECSTASY_BUD = 0.8;
+  const EX_DIM_MAX = 0.78;
+  const EX_FLASH_RISE = 0.12;
+  const EX_FLASH_FALL = 0.60;
+  const EX_FLASH_MAX = 0.32;
+  const EX_ECSTASY_DIM_DUR = 0.8;
+  const EX_SPOT_HOLD = 3.5;
+  const EX_DIM_RELEASE = 3.0;
   const EX_PAUSE_MIN = 7.0;
   const EX_PAUSE_SPAN = 3.0;
   const EX_SURPRISE_SEC = 6.0;
@@ -8897,17 +8903,20 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const EX_ECSTASY_REGROW = 8.0;
   const EX_ASH_MAX = 60;
   const EX_ASH_FADE = 5.0;
-  const EX_SPROUT_GROW = 5.0;
+  const EX_SPROUT_GROW = 3.5;
+  const EX_SPROUT_STEM_SEC = 0.85;
+  const EX_SPROUT_PETAL_STEP = 0.18;
+  const EX_SPROUT_PETALS = 12;
+  const EX_SPROUT_CORE_AT = 3.15;
   const EX_SPROUT_LIFE = 600.0;
   const EX_SPROUT_MAX = 3;
   const EX_RECALL_MAX_SENT = 6;
   const EX_RECALL_MAX_CHARS = 24;
   const EX_BURST_MAX = 64;
-  const EX_RECALL_BRAKE = 0.4;
-  const EX_RECALL_FREEZE = 2.0;
-  const EX_RECALL_FLY = 3.0;
+  const EX_RECALL_BRAKE = 0.3;
+  const EX_RECALL_FREEZE = 0.6;
+  const EX_RECALL_FLY = 1.05;
   const EX_RECALL_HOLD = 4.0;
-  const EX_RECALL_PLUCK = 0.18;
   const EX_CARE_SEC = 180.0;
   const EX_SURPRISES = { despair: ['ashSprout'], ecstasy: ['petalRecall'] };
   const EX_STROKES = {
@@ -8967,7 +8976,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     burstCount: 0,
     recallItems: [],
     recallClock: -1,
-    recallFontSize: 18,
+    recallFontSize: 44,
+    recallAllArrivedAt: 0,
+    recallChimeDone: false,
     fullTop: Infinity,
     retreating: false,
     retreatTime: 0,
@@ -8975,6 +8986,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     retreatFrom: null,
     recFrom: null,
     peakCutDone: false,
+    dim: 0,
+    dimVignette: -1,
+    spotAlpha: 0,
+    spotSprout: 0,
+    flashes: 0,
+    flashAge: -1,
+    flashAlpha: 0,
+    soundCounts: { thud: 0, chime: 0, petalPluck: 0, recallPluck: 0 },
     care: { on: false, until: 0, shown: false, dismissed: false },
     careWhispering: false,
     mult: { sat: 1, scale: 1, spin: 1, glow: 1, weather: 1 },
@@ -9077,35 +9096,96 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       tone(idx, pan, 0.022, 0.012, 0.48, (i % 6) * 0.025);
     }
   }
-  function extremeSproutSound() {
+  function extremeThudSound() {
+    ex.soundCounts.thud++;
     if (!scAudioReady()) return;
-    const base = audio.currentTime + 0.02;
-    const notes = [10, 12, 14];
-    for (let i = 0; i < notes.length; i++) {
-      const at = base + i * 0.5;
-      const osc = audio.createOscillator(), env = audio.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(scScaleFreq(notes[i], false), at);
-      env.gain.setValueAtTime(0.0001, at);
-      env.gain.exponentialRampToValueAtTime(0.018, at + 0.04);
-      env.gain.exponentialRampToValueAtTime(0.0001, at + 1.44);
-      osc.connect(env);
-      env.connect(bus);
-      let wetSend = null;
+    const now = audio.currentTime + 0.01;
+    const osc = audio.createOscillator(), filt = audio.createBiquadFilter(), env = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(52, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.38);
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(140, now);
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.exponentialRampToValueAtTime(0.045, now + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.40);
+    osc.connect(filt);
+    filt.connect(env);
+    env.connect(dryBus);
+    osc.start(now);
+    osc.stop(now + 0.44);
+    osc.onended = () => {
+      try { osc.disconnect(); filt.disconnect(); env.disconnect(); } catch {}
+    };
+  }
+  function extremeChimeSound(kind, pan = 0) {
+    ex.soundCounts.chime++;
+    if (!scAudioReady()) return;
+    const at = audio.currentTime + 0.01;
+    const freq = kind === 'ecstasy' ? 1318.51 : 1046.5;
+    const out = audio.createGain();
+    out.gain.value = 1;
+    const stereo = audio.createStereoPanner?.();
+    let wetSend = null;
+    if (stereo) {
+      stereo.pan.setValueAtTime(clamp(pan, -0.85, 0.85), at);
+      out.connect(stereo);
+      stereo.connect(bus);
       if (sc.reverbIn) {
         wetSend = audio.createGain();
-        wetSend.gain.value = 0.35;
-        env.connect(wetSend);
+        wetSend.gain.value = 0.28;
+        stereo.connect(wetSend);
         wetSend.connect(sc.reverbIn);
       }
-      osc.start(at);
-      osc.stop(at + 1.48);
-      osc.onended = () => {
-        try { osc.disconnect(); env.disconnect(); wetSend?.disconnect(); } catch {}
-      };
+    } else {
+      out.connect(bus);
+      if (sc.reverbIn) {
+        wetSend = audio.createGain();
+        wetSend.gain.value = 0.28;
+        out.connect(wetSend);
+        wetSend.connect(sc.reverbIn);
+      }
     }
+    const osc1 = audio.createOscillator(), env1 = audio.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, at);
+    env1.gain.setValueAtTime(0.0001, at);
+    env1.gain.exponentialRampToValueAtTime(0.024, at + 0.008);
+    env1.gain.exponentialRampToValueAtTime(0.0001, at + 1.40);
+    osc1.connect(env1);
+    env1.connect(out);
+    const osc2 = audio.createOscillator(), env2 = audio.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2.76, at);
+    env2.gain.setValueAtTime(0.0001, at);
+    env2.gain.exponentialRampToValueAtTime(0.009, at + 0.006);
+    env2.gain.exponentialRampToValueAtTime(0.0001, at + 1.18);
+    osc2.connect(env2);
+    env2.connect(out);
+    osc1.start(at);
+    osc2.start(at);
+    osc1.stop(at + 1.44);
+    osc2.stop(at + 1.22);
+    osc1.onended = () => {
+      try {
+        osc1.disconnect(); env1.disconnect();
+        osc2.disconnect(); env2.disconnect();
+        out.disconnect(); stereo?.disconnect(); wetSend?.disconnect();
+      } catch {}
+    };
+  }
+  function extremeSproutSound(sp, petalIdx = 0) {
+    ex.soundCounts.petalPluck++;
+    if (!scAudioReady()) return;
+    const head = sp ? exProjectDepth(sp.wx + sp.leanX, TABLE_Y + sp.height, sp.wz + sp.leanZ) : { x: W * 0.5 };
+    const pan = clamp(((Number.isFinite(head.x) ? head.x : W * 0.5) / Math.max(1, W)) * 2 - 1, -0.85, 0.85);
+    const idx = 8 + (petalIdx % 7);
+    ex.rawTone = true;
+    try { tone(idx, pan, 0.0065, 0.01, 0.36, 0, 18000); } finally { ex.rawTone = false; }
   }
   function extremeRecallPluck(item) {
+    ex.soundCounts.recallPluck++;
+    if (!scAudioReady()) return;
     const info = classify(item.c);
     const idx = Math.min(15, Math.floor(((((info.hue % 360) + 360) % 360) / 360) * 16));
     const pan = clamp((item.tx / Math.max(1, W)) * 2 - 1, -0.85, 0.85);
@@ -9156,16 +9236,23 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       bed: ex.bedGainMult,
       cut: ex.pluckCutoff,
       shift: ex.pluckShift,
-      gain: ex.pluckGainMult
+      gain: ex.pluckGainMult,
+      dim: ex.dim,
+      spot: ex.spotAlpha
     };
     ex.hardCut = false;
     ex.wobble = 0;
     ex.chroma = 0;
+    ex.dimVignette = -1;
+    ex.flashAge = -1;
+    ex.flashAlpha = 0;
     if (clearVisuals) {
       ex.burstPetals.length = 0;
       ex.recallItems.length = 0;
       ex.recallClock = -1;
       ex.recallText = '';
+      ex.recallChimeDone = false;
+      ex.spotSprout = 0;
     }
   }
   function triggerExtremeCare() {
@@ -9301,8 +9388,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (Math.abs(avgRx) > 0.04) side = avgRx >= 0 ? 1 : -1;
     }
     if (!side) side = faceHash(ser, 7, 4) < 0.5 ? 1 : -1;
-    const r = 0.57 + 0.16 * faceHash(ser, 7, 5);
-    const ang = side * (0.54 + 0.34 * faceHash(ser, 7, 6));
+    const r = 0.43 + 0.05 * faceHash(ser, 7, 5);
+    const ang = side * (0.31 + 0.08 * faceHash(ser, 7, 6));
     const rx = r * Math.sin(ang);
     const rz = r * Math.cos(ang);
     const wx = cYaw * rx - sYaw * rz;
@@ -9316,21 +9403,30 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       oldest.fadeAt = simTime;
       oldest.fadeDur = 2.5;
     }
-    ex.sprouts.push({
+    const sp = {
       wx, wz, ch, strokes,
       born: simTime,
       fadeAt: simTime + EX_SPROUT_LIFE * 1000,
       fadeDur: 4.0,
       retiring: false,
       serial: ser,
-      leanX: (faceHash(ser, 7, 1) - 0.5) * 0.08,
-      leanZ: (faceHash(ser, 7, 2) - 0.5) * 0.08,
-      height: 0.34 + 0.10 * faceHash(ser, 7, 3)
-    });
+      leanX: (faceHash(ser, 7, 1) - 0.5) * 0.06,
+      leanZ: (faceHash(ser, 7, 2) - 0.5) * 0.06,
+      height: 0.34 + 0.08 * faceHash(ser, 7, 3),
+      pluckedCount: MOTION < 1 ? EX_SPROUT_PETALS : 0,
+      chimeDone: false
+    };
+    ex.sprouts.push(sp);
+    ex.spotSprout = ser;
     for (let i = 0; i < ex.ash.length; i++) {
       if (!ex.ash[i].fadeAt) ex.ash[i].fadeAt = simTime;
     }
-    extremeSproutSound();
+    if (MOTION < 1) {
+      sp.chimeDone = true;
+      const head = exProjectDepth(sp.wx + sp.leanX, TABLE_Y + sp.height, sp.wz + sp.leanZ);
+      const pan = clamp(((Number.isFinite(head.x) ? head.x : W * 0.5) / Math.max(1, W)) * 2 - 1, -0.85, 0.85);
+      extremeChimeSound('despair', pan);
+    }
   }
   function chooseRecallSentence() {
     let chosen = '';
@@ -9388,51 +9484,49 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     ex.burstCount = ex.burstPetals.length;
   }
-  function layoutRecallLines(chars, fontSize) {
-    const maxW = Math.max(140, W - 36);
-    const advOf = ch => ch.codePointAt(0) > 255 ? fontSize * 1.08 : fontSize * 0.64;
-    const widths = chars.map(advOf);
-    const totalW = widths.reduce((a, b) => a + b, 0);
-    let lines;
-    if (totalW <= maxW || chars.length <= 4) {
-      lines = [chars.map((c, i) => ({ c, i, w: widths[i] }))];
-    } else {
+  function layoutRecallLines(chars, baseFontSize) {
+    const mobile = W <= 620;
+    let fontSize = baseFontSize;
+    const minFont = mobile ? 26 : 40;
+    const maxW = mobile ? Math.max(140, W - 20) : Math.min(Math.max(140, W - 48), 980);
+    const cjkAdv = mobile ? 1.04 : 1.08;
+    const buildLines = (fs, advScale = 1) => {
+      const advOf = ch => (ch.codePointAt(0) > 255 ? fs * cjkAdv : fs * 0.62) * advScale;
+      const widths = chars.map(advOf);
+      const totalW = widths.reduce((a, b) => a + b, 0);
+      if (totalW <= maxW || chars.length <= 4) {
+        return [chars.map((c, i) => ({ c, i, w: widths[i] }))];
+      }
       let split = Math.ceil(chars.length / 2);
       const lo = Math.max(2, Math.floor(chars.length * 0.35)), hi = Math.min(chars.length - 2, Math.ceil(chars.length * 0.65));
       for (let k = split; k >= lo; k--) {
         if (/[，,、；;：:\s]/.test(chars[k - 1])) { split = k; break; }
       }
       if (split > hi) split = Math.ceil(chars.length / 2);
-      lines = [
+      return [
         chars.slice(0, split).map((c, i) => ({ c, i, w: widths[i] })),
         chars.slice(split).map((c, i) => ({ c, i: i + split, w: widths[i + split] }))
       ];
-    }
-    const box = imageryBouquetBox();
-    // Use the full-scale (scale = 1) top of the bouquet so regrowing flowers never collide with the recalled sentence.
-    let fullTop = box.t;
-    for (let i = 0; i < flowers.length; i++) {
-      const f = flowers[i];
-      if (!f.planted || f.replacement || f.s <= 0.05) continue;
-      const r = Number.isFinite(f.headRadius) ? f.headRadius : 0;
-      if (Number.isFinite(f.headY)) fullTop = Math.min(fullTop, f.headY - r * 1.45);
-      const hr = Math.hypot(Number.isFinite(f.headWorldX) ? f.headWorldX : f.wx, Number.isFinite(f.headWorldZ) ? f.headWorldZ : f.wz);
-      const hy = Number.isFinite(f.headWorldY) ? f.headWorldY : (f.tipY ?? f.wy);
-      if (Number.isFinite(hr) && Number.isFinite(hy) && unit > 0) {
-        const backZoom = CAMERA / (CAMERA + CP * hr - SP * hy);
-        const backY = ((centreY / ar - unit * backZoom * (CP * hy + SP * hr)) / SS) * cw;
-        fullTop = Math.min(fullTop, backY - r * 1.45);
+    };
+    let lines = buildLines(fontSize, 1);
+    const hardW = Math.max(140, W - 16);
+    let widest = Math.max(...lines.map(l => l.reduce((a, x) => a + x.w, 0)));
+    if (widest > hardW) {
+      const scaled = Math.max(minFont, Math.floor(fontSize * (hardW / widest)));
+      fontSize = scaled;
+      lines = buildLines(fontSize, 1);
+      widest = Math.max(...lines.map(l => l.reduce((a, x) => a + x.w, 0)));
+      if (widest > hardW) {
+        lines = buildLines(fontSize, hardW / widest);
       }
     }
-    if (Number.isFinite(ex.fullTop) && ex.fullTop > 0) fullTop = Math.min(fullTop, ex.fullTop);
-    const lineH = fontSize * 1.38;
+    const lineH = fontSize * 1.32;
     const topBarRect = el('topBar')?.getBoundingClientRect();
     const topBarBottom = topBarRect && Number.isFinite(topBarRect.bottom) && topBarRect.height > 0 ? Math.min(topBarRect.bottom, H * 0.22) : 54;
-    const topSafe = Math.max(62, Math.ceil(topBarBottom + fontSize * 0.5));
-    const blockBelowFirst = (lines.length - 1) * lineH + fontSize * 0.65 + 16;
-    const aboveBox = fullTop - blockBelowFirst;
-    const maxStartY = Math.max(topSafe, Math.min(H * 0.25, H - 140) - (lines.length - 1) * lineH);
-    const startY = clamp(aboveBox, topSafe, maxStartY);
+    const topSafe = Math.max(62, Math.ceil(topBarBottom + fontSize * 0.65));
+    const targetCy = H * 0.36;
+    const spanY = (lines.length - 1) * lineH;
+    const startY = Math.max(topSafe, targetCy - spanY * 0.5);
     const positions = new Array(chars.length);
     for (let li = 0; li < lines.length; li++) {
       const line = lines[li];
@@ -9445,15 +9539,19 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         cursorX += item.w;
       }
     }
-    return positions;
+    return { positions, fontSize };
   }
   function startPetalRecall() {
     ex.recallText = ex.pendingRecall || chooseRecallSentence();
     const chars = Array.from(ex.recallText);
-    const fontSize = Math.max(16, Math.min(28, cw * 2.4));
-    ex.recallFontSize = fontSize;
+    const baseFontSize = W <= 620
+      ? clamp(Math.round(W * 0.075), 26, 30)
+      : clamp(Math.round(W * 0.0345), 40, 48);
+    const laid = layoutRecallLines(chars, baseFontSize);
+    const pos = laid.positions;
+    ex.recallFontSize = laid.fontSize;
     ex.recallClock = 0;
-    const pos = layoutRecallLines(chars, fontSize);
+    ex.recallChimeDone = false;
     const petalColors = ex.burstPetals.length
       ? ex.burstPetals.map(p => p.color)
       : flowers.filter(f => f.planted).map(f => f.sparkColor || `hsl(${Math.round(f.hue)},88%,78%)`);
@@ -9463,11 +9561,18 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const p = ex.burstPetals[i];
       p.role = i < chars.length ? 'recall' : 'extra';
     }
+    const n = chars.length;
+    const flyStart = EX_RECALL_BRAKE + EX_RECALL_FREEZE;
+    const staggerSpan = n > 1 ? Math.min(0.85, (n - 1) * 0.14) : 0;
+    const allArrivedAt = MOTION < 1 ? 1.2 : flyStart + staggerSpan + EX_RECALL_FLY;
+    ex.recallAllArrivedAt = allArrivedAt;
     ex.recallItems = chars.map((c, i) => {
       const linked = MOTION === 1 && i < ex.burstPetals.length ? ex.burstPetals[i] : null;
       const color = linked ? linked.color : fallbackColor[i % fallbackColor.length];
       const ang = faceHash(ex.serial, i + 1, 51) * TAU;
       const rad = 0.42 + 0.62 * faceHash(ex.serial, i + 1, 52);
+      const startAt = flyStart + (n > 1 ? (i / (n - 1)) * staggerSpan : 0);
+      const arriveAt = startAt + EX_RECALL_FLY;
       return {
         c,
         tx: pos[i].tx,
@@ -9478,9 +9583,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         fy: linked ? linked.y : pos[i].ty,
         color,
         petal: linked,
+        startAt,
+        arriveAt,
+        lit: MOTION < 1 ? 1 : 0,
         plucked: false,
         pulse: 0,
-        releaseAt: (MOTION < 1 ? 5.2 : EX_RECALL_BRAKE + EX_RECALL_FREEZE + EX_RECALL_FLY + EX_RECALL_HOLD) + i * 0.09,
+        releaseAt: (MOTION < 1 ? 1.2 + EX_RECALL_HOLD : allArrivedAt + EX_RECALL_HOLD) + i * 0.09,
         fallAge: -1,
         fallSpan: 3.4 + 0.8 * faceHash(ex.serial, i + 1, 53),
         landX: rad * Math.cos(ang),
@@ -9513,23 +9621,30 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (ex.recallClock < 0) return;
     ex.recallClock += dt;
     const t = ex.recallClock;
+    const recallCenterPan = () => {
+      if (!ex.recallItems.length) return 0;
+      let sx = 0;
+      for (let i = 0; i < ex.recallItems.length; i++) sx += ex.recallItems[i].tx;
+      const cx = sx / ex.recallItems.length;
+      return clamp((cx / Math.max(1, W)) * 2 - 1, -0.85, 0.85);
+    };
     if (MOTION < 1) {
-      // Reduced motion: direct fade-in (1.2s), hold (4.0s with gentle plucks), fade-out (1.8s).
-      const fadeInEnd = 1.2, holdEnd = 5.2, fadeOutEnd = 7.0;
+      // Reduced motion: direct fade-in (1.2s), hold (4.0s), fade-out (1.8s), chime once on arrival.
+      const fadeInEnd = 1.2, holdEnd = fadeInEnd + EX_RECALL_HOLD, fadeOutEnd = holdEnd + 1.8;
       let anyAlive = false;
       for (let i = 0; i < ex.recallItems.length; i++) {
         const item = ex.recallItems[i];
         item.x = item.tx; item.y = item.ty;
-        if (t < fadeInEnd) item.alpha = smooth(clamp01(t / fadeInEnd)) * 0.95;
-        else if (t < holdEnd) item.alpha = 0.95;
-        else item.alpha = (1 - smooth(clamp01((t - holdEnd) / (fadeOutEnd - holdEnd)))) * 0.95;
-        if (!item.plucked && t >= fadeInEnd + i * EX_RECALL_PLUCK) {
-          item.plucked = true;
-          item.pulse = 1;
-          extremeRecallPluck(item);
-        }
+        item.lit = 1;
+        if (t < fadeInEnd) item.alpha = smooth(clamp01(t / fadeInEnd)) * 0.98;
+        else if (t < holdEnd) item.alpha = 0.98;
+        else item.alpha = (1 - smooth(clamp01((t - holdEnd) / (fadeOutEnd - holdEnd)))) * 0.98;
         item.pulse *= Math.exp(-dt * 4);
         if (t < fadeOutEnd) anyAlive = true;
+      }
+      if (!ex.recallChimeDone && t >= fadeInEnd) {
+        ex.recallChimeDone = true;
+        extremeChimeSound('ecstasy', recallCenterPan());
       }
       if (!anyAlive) {
         ex.recallItems.length = 0;
@@ -9539,7 +9654,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     const freezeStart = EX_RECALL_BRAKE;
     const flyStart = freezeStart + EX_RECALL_FREEZE;
-    const holdStart = flyStart + EX_RECALL_FLY;
+    const extraFadeSpan = Math.max(1.2, ex.recallAllArrivedAt - flyStart);
     // Extra unlinked petals brake, freeze, then fade out gently during fly phase.
     let keepBurst = 0;
     for (let i = 0; i < ex.burstPetals.length; i++) {
@@ -9552,7 +9667,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
       if (p.role === 'extra') {
         if (t >= flyStart) {
-          const u = clamp01((t - flyStart) / EX_RECALL_FLY);
+          const u = clamp01((t - flyStart) / extraFadeSpan);
           p.alpha = 0.92 * (1 - smooth(u));
           p.y += 14 * dt;
           if (u >= 1) continue;
@@ -9574,8 +9689,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         } else {
           item.alpha = 0;
         }
+        item.lit = 0;
         anyAlive = true;
-      } else if (t < flyStart) {
+      } else if (t < item.startAt) {
         if (item.petal) {
           item.fx = item.x = item.petal.fx;
           item.fy = item.y = item.petal.fy;
@@ -9583,9 +9699,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         } else {
           item.alpha = 0;
         }
+        item.lit = 0;
         anyAlive = true;
-      } else if (t < holdStart) {
-        const u = smooth(clamp01((t - flyStart) / EX_RECALL_FLY));
+      } else if (t < item.arriveAt) {
+        const u = smooth(clamp01((t - item.startAt) / EX_RECALL_FLY));
         if (item.petal) {
           const arc = Math.sin(Math.PI * u) * (i % 2 ? 18 : -18);
           item.x = item.fx + (item.tx - item.fx) * u;
@@ -9595,12 +9712,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           item.x = item.tx; item.y = item.ty;
           item.alpha = 0.96 * smooth(clamp01((u - 0.35) / 0.65));
         }
+        item.lit = 0;
         anyAlive = true;
       } else if (t < item.releaseAt) {
         item.x = item.tx;
         item.y = item.ty;
         item.alpha = 0.98;
-        if (!item.plucked && t >= holdStart + i * EX_RECALL_PLUCK) {
+        item.lit = smooth(clamp01((t - item.arriveAt) / 0.25));
+        if (!item.plucked) {
           item.plucked = true;
           item.pulse = 1;
           extremeRecallPluck(item);
@@ -9610,6 +9729,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         if (item.fallAge < 0) item.fallAge = 0;
         else item.fallAge += dt;
         const u = clamp01(item.fallAge / item.fallSpan);
+        item.lit = Math.max(0, 1 - clamp01(item.fallAge / 0.8));
         if (u < 1) {
           project(item.landX, TABLE_Y + 0.015, item.landZ, exProj);
           const lx = exProj.x * cw, ly = exProj.y * cw;
@@ -9633,11 +9753,26 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         }
       }
     }
+    if (!ex.recallChimeDone && t >= ex.recallAllArrivedAt) {
+      ex.recallChimeDone = true;
+      extremeChimeSound('ecstasy', recallCenterPan());
+    }
     if (!anyAlive) {
       ex.recallItems.length = 0;
       ex.burstPetals.length = 0;
       ex.recallClock = -1;
     }
+  }
+  function exUpdateSurpriseDim() {
+    if (ex.surpriseTime <= EX_SPOT_HOLD) {
+      ex.dim = EX_DIM_MAX;
+      ex.spotAlpha = MOTION < 1 ? 1 : smooth(clamp01(ex.surpriseTime / 0.35));
+    } else {
+      const u = smooth(clamp01((ex.surpriseTime - EX_SPOT_HOLD) / EX_DIM_RELEASE));
+      ex.dim = EX_DIM_MAX * (1 - u);
+      ex.spotAlpha = 1 - u;
+    }
+    ex.dimVignette = -1;
   }
   function extremeTick(dt) {
     if (ex.care.on && simTime >= ex.care.until) {
@@ -9651,6 +9786,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       ex.mult.sat = ex.mult.scale = ex.mult.spin = ex.mult.glow = ex.mult.weather = 1;
       ex.wobble = 0; ex.chroma = 0; ex.bedGainMult = 1; ex.hardCut = false;
       ex.pluckCutoff = 18000; ex.pluckShift = 0; ex.pluckGainMult = 1;
+      ex.dim = 0; ex.dimVignette = -1; ex.spotAlpha = 0; ex.flashAge = -1; ex.flashAlpha = 0;
       updateCareUI();
       return;
     }
@@ -9661,7 +9797,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (!recital && ex.buf.trim() && simTime - ex.bufAt >= 1400 && extremeMatchesCare(ex.buf)) {
       extremeCloseSentence();
     }
-    // Prune faded ash & expired sprouts.
+    // Prune faded ash & expired sprouts, and fire sprout petal plucks + chime deterministically.
     if (ex.ash.length) {
       let k = 0;
       for (let i = 0; i < ex.ash.length; i++) {
@@ -9676,9 +9812,34 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       for (let i = 0; i < ex.sprouts.length; i++) {
         const sp = ex.sprouts[i];
         if (simTime >= sp.fadeAt + sp.fadeDur * 1000) continue;
+        const age = Math.max(0, (simTime - sp.born) / 1000);
+        if (MOTION === 1) {
+          while (sp.pluckedCount < EX_SPROUT_PETALS && age >= EX_SPROUT_STEM_SEC + sp.pluckedCount * EX_SPROUT_PETAL_STEP) {
+            extremeSproutSound(sp, sp.pluckedCount);
+            sp.pluckedCount++;
+          }
+          if (!sp.chimeDone && age >= EX_SPROUT_CORE_AT) {
+            sp.chimeDone = true;
+            const head = exProjectDepth(sp.wx + sp.leanX, TABLE_Y + sp.height, sp.wz + sp.leanZ);
+            const pan = clamp(((Number.isFinite(head.x) ? head.x : W * 0.5) / Math.max(1, W)) * 2 - 1, -0.85, 0.85);
+            extremeChimeSound('despair', pan);
+          }
+        }
         ex.sprouts[k++] = sp;
       }
       ex.sprouts.length = k;
+    }
+    // Advance ecstasy white flash envelope if active.
+    if (ex.flashAge >= 0) {
+      ex.flashAge += dt;
+      if (ex.flashAge < EX_FLASH_RISE) {
+        ex.flashAlpha = EX_FLASH_MAX * clamp01(ex.flashAge / EX_FLASH_RISE);
+      } else if (ex.flashAge < EX_FLASH_RISE + EX_FLASH_FALL) {
+        ex.flashAlpha = EX_FLASH_MAX * (1 - smooth(clamp01((ex.flashAge - EX_FLASH_RISE) / EX_FLASH_FALL)));
+      } else {
+        ex.flashAlpha = 0;
+        ex.flashAge = -1;
+      }
     }
     updateExtremeRecall(dt);
     if (ex.cooldown > 0) ex.cooldown = Math.max(0, ex.cooldown - dt);
@@ -9696,6 +9857,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       ex.pluckCutoff = f.cut + (18000 - f.cut) * u;
       ex.pluckShift = f.shift * (1 - u);
       ex.pluckGainMult = f.gain + (1 - f.gain) * u;
+      ex.dim = (f.dim || 0) * (1 - u);
+      ex.spotAlpha = (f.spot || 0) * (1 - u);
       if (u >= 1) {
         ex.retreating = false;
         ex.retreatFrom = null;
@@ -9709,6 +9872,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         ex.mult.sat = ex.mult.scale = ex.mult.spin = ex.mult.glow = ex.mult.weather = 1;
         ex.bedGainMult = 1; ex.pluckCutoff = 18000; ex.pluckShift = 0; ex.pluckGainMult = 1;
         ex.wobble = 0; ex.chroma = 0; ex.hardCut = false;
+        ex.dim = 0; ex.dimVignette = -1; ex.spotAlpha = 0; ex.spotSprout = 0;
+        ex.flashAge = -1; ex.flashAlpha = 0;
       }
       return;
     }
@@ -9716,20 +9881,34 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       ex.mult.sat = ex.mult.scale = ex.mult.spin = ex.mult.glow = ex.mult.weather = 1;
       ex.wobble = 0; ex.chroma = 0; ex.bedGainMult = 1; ex.hardCut = false;
       ex.pluckCutoff = 18000; ex.pluckShift = 0; ex.pluckGainMult = 1;
+      ex.dim = 0; ex.dimVignette = -1; ex.spotAlpha = 0;
       if (ex.enabled && !recital && !ex.care.on && ex.cooldown <= 0 && visualDry < 0.5) {
         const cond = extremeCondition();
         if (cond) {
+          let matched = 0;
+          for (let i = 0; i < ex.words.length; i++) {
+            const v = ex.words[i].v;
+            if ((cond === 'despair' && v <= -EX_WORD_V) || (cond === 'ecstasy' && v >= EX_WORD_V)) matched++;
+          }
           ex.serial++;
           ex.kind = cond;
           ex.phase = 'build';
           ex.phaseTime = 0;
           ex.level = 0;
-          ex.levelGoal = 0;
+          ex.levelGoal = Math.min(1, EX_WORD_STEP * matched);
           ex.surprise = '';
           ex.recallText = '';
           ex.burstCount = 0;
           ex.hardCut = false;
           ex.peakCutDone = false;
+          ex.dim = 0;
+          ex.dimVignette = -1;
+          ex.spotAlpha = 0;
+          ex.spotSprout = 0;
+          ex.flashes = 0;
+          ex.flashAge = -1;
+          ex.flashAlpha = 0;
+          ex.soundCounts = { thud: 0, chime: 0, petalPluck: 0, recallPluck: 0 };
           ex.fullTop = Infinity;
           if (cond === 'despair') {
             ex.ashAngle = (faceHash(ex.serial, 3, 1) < 0.5 ? 1 : -1) * (0.44 + 0.24 * faceHash(ex.serial, 3, 2));
@@ -9788,12 +9967,16 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         ex.level = 1;
         ex.phase = 'peak';
         ex.phaseTime = 0;
+        ex.dim = 0;
+        ex.dimVignette = -1;
         life.said.until = 0;
         showWhisper();
         mien.phase = ''; mien.shown = false; mien.motes = []; mien.queued = null;
         if (ex.kind === 'despair') {
           ex.bedGainMult = 0;
+          ex.dimVignette = MOTION < 1 ? -1 : 0;
           extremeCutAudio(1.0);
+          extremeThudSound();
           extremeStartDrone();
         } else {
           ex.peakCutDone = false;
@@ -9808,9 +9991,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (ex.kind === 'despair') {
         ex.mult.sat = 0; ex.mult.scale = 1; ex.mult.spin = 0; ex.mult.weather = 0; ex.mult.glow = 0.3;
         ex.bedGainMult = 0; ex.pluckCutoff = 1200; ex.pluckShift = 0; ex.pluckGainMult = 1;
+        const uDim = smooth(clamp01(ex.phaseTime / EX_PEAK_DESPAIR));
+        ex.dim = EX_DIM_MAX * uDim;
+        ex.dimVignette = MOTION < 1 ? -1 : uDim;
         if (ex.phaseTime >= EX_PEAK_DESPAIR - 1e-6) {
           ex.phase = 'pause';
           ex.phaseTime = 0;
+          ex.dim = EX_DIM_MAX;
+          ex.dimVignette = -1;
           ex.pauseDur = EX_PAUSE_MIN + faceHash(ex.serial, 1, 1) * EX_PAUSE_SPAN;
           ex.pluckGainMult = 0.5;
         }
@@ -9826,10 +10014,25 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           ex.bedGainMult = 0;
           ex.hardCut = true;
           extremeCutAudio(0.015);
+          if (MOTION === 1) {
+            ex.flashAge = 0;
+            ex.flashAlpha = 0;
+            ex.flashes++;
+          }
         }
-        if (ex.phaseTime >= EX_PEAK_ECSTASY - 1e-6) {
+        const dimStart = EX_ECSTASY_CUT + (MOTION < 1 ? 0 : EX_FLASH_RISE);
+        const peakDur = dimStart + EX_ECSTASY_DIM_DUR;
+        ex.dim = ex.phaseTime >= dimStart
+          ? EX_DIM_MAX * smooth(clamp01((ex.phaseTime - dimStart) / EX_ECSTASY_DIM_DUR))
+          : 0;
+        ex.dimVignette = -1;
+        if (ex.phaseTime >= peakDur - 1e-6) {
           ex.phase = 'pause';
           ex.phaseTime = 0;
+          ex.dim = EX_DIM_MAX;
+          ex.dimVignette = -1;
+          ex.flashAge = -1;
+          ex.flashAlpha = 0;
           ex.pauseDur = EX_PAUSE_MIN + faceHash(ex.serial, 1, 1) * EX_PAUSE_SPAN;
           ex.mult.scale = 0.25; ex.mult.glow = 0.5; ex.mult.spin = 1.2;
           ex.wobble = 0; ex.chroma = 0;
@@ -9841,6 +10044,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (ex.phase === 'pause') {
       ex.phaseTime += dt;
       ex.pluckGainMult = 0.5;
+      ex.dim = EX_DIM_MAX;
+      ex.dimVignette = -1;
+      ex.spotAlpha = 0;
       if (ex.kind === 'despair' && ex.phaseTime >= 2.0) {
         extremeFadeDrone(2.5);
       }
@@ -9850,6 +10056,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         ex.surpriseTime = 0;
         ex.pluckGainMult = 1;
         ex.surprise = pickExtremeSurprise(ex.kind);
+        exUpdateSurpriseDim();
         if (ex.surprise === 'ashSprout') {
           extremeStopDrone();
           spawnAshSprout();
@@ -9863,6 +10070,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (ex.phase === 'surprise') {
       ex.phaseTime += dt;
       ex.surpriseTime += dt;
+      exUpdateSurpriseDim();
       if (ex.kind === 'ecstasy') {
         ex.mult.scale = 0.25 + 0.75 * smooth(clamp01(ex.surpriseTime / EX_ECSTASY_REGROW));
       }
@@ -9886,6 +10094,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (ex.phase === 'recover') {
       ex.phaseTime += dt;
       ex.surpriseTime += dt;
+      exUpdateSurpriseDim();
       const u = smooth(clamp01(ex.phaseTime / EX_RECOVER_SEC));
       const f = ex.recFrom;
       ex.mult.sat = f.sat + (1 - f.sat) * u;
@@ -9913,6 +10122,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         ex.levelGoal = 0;
         ex.recFrom = null;
         ex.hardCut = false;
+        ex.dim = 0;
+        ex.dimVignette = -1;
+        ex.spotAlpha = 0;
+        ex.spotSprout = 0;
+        ex.flashAge = -1;
+        ex.flashAlpha = 0;
         ex.mult.sat = ex.mult.scale = ex.mult.spin = ex.mult.glow = ex.mult.weather = 1;
         ex.bedGainMult = 1; ex.pluckCutoff = 18000; ex.pluckShift = 0; ex.pluckGainMult = 1;
         ex.wobble = 0; ex.chroma = 0;
@@ -9951,9 +10166,120 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
     }
   }
+  function drawExtremeSprout(sp, spotlighted) {
+    const age = Math.max(0, (simTime - sp.born) / 1000);
+    let fadeOut = 1;
+    if (simTime > sp.fadeAt) fadeOut = 1 - smooth(clamp01((simTime - sp.fadeAt) / (sp.fadeDur * 1000)));
+    if (fadeOut <= 0.01) return;
+    const reduced = MOTION < 1;
+    const alpha = (reduced ? smooth(clamp01(age / 0.45)) : smooth(clamp01(age / 0.35))) * fadeOut;
+    const stemProg = reduced ? 1 : smooth(clamp01(age / EX_SPROUT_STEM_SEC));
+    const curH = sp.height * stemProg;
+    const topX = sp.wx + sp.leanX;
+    const topY = TABLE_Y + sp.height;
+    const topZ = sp.wz + sp.leanZ;
+    const fullHead = exProjectDepth(topX, topY, topZ);
+    const head = exProjectDepth(sp.wx + sp.leanX * stemProg, TABLE_Y + curH, sp.wz + sp.leanZ * stemProg);
+    const zScale = clamp(fullHead.zoom, 0.85, 1.38);
+    const minGlyph = W <= 620 ? 16 : 22;
+    const outerSz = Math.max(minGlyph + 2, cw * 7.6 * zScale);
+    const innerSz = Math.max(minGlyph, outerSz * 0.88);
+    const petalR = Math.max(outerSz * 1.48, cw * 10.1 * zScale);
+    // Spotlight glow behind the surprise (fixed in reduced motion).
+    if (spotlighted && ex.spotAlpha > 0.002) {
+      const spotR = Math.max(petalR * 2.5, outerSz * 4.2);
+      const sg = ctx.createRadialGradient(fullHead.x, fullHead.y, 0, fullHead.x, fullHead.y, spotR);
+      sg.addColorStop(0, `rgba(246,242,232,${(0.22 * ex.spotAlpha * fadeOut).toFixed(4)})`);
+      sg.addColorStop(0.55, `rgba(246,242,232,${(0.09 * ex.spotAlpha * fadeOut).toFixed(4)})`);
+      sg.addColorStop(1, 'rgba(246,242,232,0)');
+      ctx.save();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = sg;
+      ctx.fillRect(fullHead.x - spotR, fullHead.y - spotR, spotR * 2, spotR * 2);
+      ctx.restore();
+    }
+    // Stem segments (bottom to top), each depth-checked against vase.
+    const segs = 5;
+    const stemSz = Math.max(12, cw * 2.0);
+    ctx.font = `600 ${stemSz.toFixed(1)}px ${FONT}`;
+    ctx.fillStyle = '#ddd9d0';
+    ctx.shadowColor = '#06040a';
+    ctx.shadowBlur = 4;
+    for (let s = 1; s <= segs; s++) {
+      const u = s / segs;
+      const sx = sp.wx + sp.leanX * u * u;
+      const sy = TABLE_Y + curH * u;
+      const sz = sp.wz + sp.leanZ * u * u;
+      const pt = exProjectDepth(sx, sy, sz);
+      if (exOccluded(pt, 0.016)) continue;
+      ctx.globalAlpha = alpha * (0.62 + 0.32 * u);
+      ctx.fillText(s === segs ? ':' : '|', pt.x, pt.y);
+      if ((s === 2 || s === 4) && stemProg > 0.45) {
+        const side = s === 2 ? -1 : 1;
+        ctx.globalAlpha = alpha * 0.72 * smooth(clamp01((stemProg - 0.4) / 0.4));
+        ctx.fillText(side < 0 ? ',' : "'", pt.x + side * stemSz * 0.55, pt.y + 1);
+      }
+    }
+    // Blossom head: stroke petals open one by one (every 0.18s), then core ✦ lights up.
+    const anyPetal = reduced || age >= EX_SPROUT_STEM_SEC;
+    if (anyPetal) {
+      const openFrac = reduced ? 1 : smooth(clamp01((age - EX_SPROUT_STEM_SEC) / (EX_SPROUT_GROW - EX_SPROUT_STEM_SEC)));
+      if (!spotlighted || ex.spotAlpha <= 0.002) {
+        const glowR = petalR * (1.7 + 0.45 * openFrac);
+        const g = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, glowR);
+        g.addColorStop(0, `rgba(238,234,226,${(0.18 * alpha * openFrac).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(238,234,226,0)');
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        ctx.fillRect(head.x - glowR, head.y - glowR, glowR * 2, glowR * 2);
+        ctx.restore();
+      }
+      ctx.fillStyle = '#eeeae2';
+      ctx.strokeStyle = 'rgba(6,4,10,0.92)';
+      ctx.lineWidth = Math.max(3, outerSz * 0.12);
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(6,4,10,0.96)';
+      ctx.shadowBlur = 8;
+      const strokes = sp.strokes;
+      const rings = [
+        { n: 6, r: petalR * 1.04, off: 0, sz: outerSz, al: 0.96, baseIdx: 0 },
+        { n: 6, r: petalR * 0.56, off: Math.PI / 6, sz: innerSz, al: 1.0, baseIdx: 6 }
+      ];
+      for (let ri = 0; ri < rings.length; ri++) {
+        const ring = rings[ri];
+        ctx.font = `700 ${ring.sz.toFixed(1)}px ${FONT}`;
+        for (let k = 0; k < ring.n; k++) {
+          const pIdx = ring.baseIdx + k;
+          const pOpen = reduced ? 1 : smooth(clamp01((age - (EX_SPROUT_STEM_SEC + pIdx * EX_SPROUT_PETAL_STEP)) / 0.28));
+          if (pOpen <= 0.01) continue;
+          const ang = ring.off + (k / ring.n) * TAU;
+          const rad = ring.r * (0.28 + 0.72 * pOpen);
+          const px0 = head.x + Math.cos(ang) * rad;
+          const py0 = head.y + Math.sin(ang) * rad * 0.86;
+          const occ = exOccluded({ sx: (px0 / cw) * SS, sy: (py0 / ch) * SS, zoom: head.zoom }, 0.016);
+          ctx.globalAlpha = alpha * pOpen * ring.al * (occ ? 0.15 : 1);
+          const glyph = strokes[(k + ri) % strokes.length];
+          ctx.strokeText(glyph, px0, py0);
+          ctx.fillText(glyph, px0, py0);
+        }
+      }
+      const coreProg = reduced ? 1 : smooth(clamp01((age - EX_SPROUT_CORE_AT) / 0.35));
+      const coreOcc = exOccluded(head, 0.016);
+      ctx.font = `700 ${Math.max(minGlyph, outerSz * (coreProg > 0.02 ? 0.96 : 0.7)).toFixed(1)}px ${FONT}`;
+      ctx.fillStyle = coreProg > 0.02 ? '#fffaf0' : '#eeeae2';
+      ctx.globalAlpha = alpha * (coreProg > 0.02 ? (0.45 + 0.55 * coreProg) : 0.6) * (coreOcc ? 0.15 : 1);
+      const coreCh = coreProg > 0.02 ? '✦' : '·';
+      ctx.strokeText(coreCh, head.x, head.y);
+      ctx.fillText(coreCh, head.x, head.y);
+    }
+  }
   function drawExtreme() {
     if (mode !== 'solo' || inRoom()) return;
-    // 1. Tabletop Ash (despair) — rotates with table, occluded behind vase.
+    // --- Layer A: Pre-dim scene elements (darkened together with the scene) ---
+    // A1. Tabletop Ash (despair) — rotates with table, occluded behind vase.
     if (ex.ash.length) {
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -9980,114 +10306,27 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
       ctx.restore();
     }
-    // 2. White Sprout Flower(s) on the table (ashSprout) — fixed #eeeae2, stroke petals, occluded by vase.
-    if (ex.sprouts.length) {
+    // A2. Older non-spotlight white sprouts during an active dark curtain.
+    if (ex.dim > 0.002 && ex.sprouts.length) {
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (let i = 0; i < ex.sprouts.length; i++) {
         const sp = ex.sprouts[i];
-        const age = Math.max(0, (simTime - sp.born) / 1000);
-        let fadeOut = 1;
-        if (simTime > sp.fadeAt) fadeOut = 1 - smooth(clamp01((simTime - sp.fadeAt) / (sp.fadeDur * 1000)));
-        if (fadeOut <= 0.01) continue;
-        const grow = MOTION < 1 ? 1 : smooth(clamp01(age / EX_SPROUT_GROW));
-        const alpha = (MOTION < 1 ? smooth(clamp01(age / 2.0)) : smooth(clamp01(age / 0.45))) * fadeOut;
-        const stemProg = MOTION < 1 ? 1 : smooth(clamp01(grow / 0.65));
-        const open = MOTION < 1 ? 1 : smooth(clamp01((grow - 0.35) / 0.65));
-        const curH = sp.height * stemProg;
-        // Stem segments (bottom to top), each depth-checked against vase.
-        const segs = 5;
-        const stemSz = Math.max(10, cw * 1.45);
-        ctx.font = `600 ${stemSz.toFixed(1)}px ${FONT}`;
-        ctx.fillStyle = '#ddd9d0';
-        ctx.shadowColor = '#06040a';
-        ctx.shadowBlur = 4;
-        for (let s = 1; s <= segs; s++) {
-          const u = s / segs;
-          const sx = sp.wx + sp.leanX * u * u;
-          const sy = TABLE_Y + curH * u;
-          const sz = sp.wz + sp.leanZ * u * u;
-          const pt = exProjectDepth(sx, sy, sz);
-          if (exOccluded(pt, 0.016)) continue;
-          ctx.globalAlpha = alpha * (0.58 + 0.32 * u);
-          ctx.fillText(s === segs ? ':' : '|', pt.x, pt.y);
-          if ((s === 2 || s === 4) && stemProg > 0.45) {
-            const side = s === 2 ? -1 : 1;
-            ctx.globalAlpha = alpha * 0.68 * smooth(clamp01((stemProg - 0.4) / 0.4));
-            ctx.fillText(side < 0 ? ',' : "'", pt.x + side * stemSz * 0.55, pt.y + 1);
-          }
-        }
-        // Blossom head at top of stem
-        const topX = sp.wx + sp.leanX;
-        const topY = TABLE_Y + curH;
-        const topZ = sp.wz + sp.leanZ;
-        const head = exProjectDepth(topX, topY, topZ);
-        if (open > 0.02) {
-          const zScale = clamp(head.zoom, 0.82, 1.35);
-          const minGlyph = W <= 620 ? 12 : 14;
-          const outerSz = Math.max(minGlyph + 2, cw * 4.2 * zScale);
-          const innerSz = Math.max(minGlyph, outerSz * 0.88);
-          const petalR = Math.max(outerSz * 1.42, cw * 5.6 * zScale);
-          // Faint #eeeae2 glow (drawn even if parts of the head are occluded)
-          const glowR = petalR * (1.75 + 0.6 * open);
-          const g = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, glowR);
-          g.addColorStop(0, `rgba(238,234,226,${(0.22 * alpha * open).toFixed(3)})`);
-          g.addColorStop(1, 'rgba(238,234,226,0)');
-          ctx.save();
-          ctx.shadowBlur = 0;
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = g;
-          ctx.fillRect(head.x - glowR, head.y - glowR, glowR * 2, glowR * 2);
-          ctx.restore();
-          // Outer & inner stroke petals with per-glyph occlusion and crisp dark outline
-          ctx.fillStyle = '#eeeae2';
-          ctx.strokeStyle = 'rgba(6,4,10,0.9)';
-          ctx.lineWidth = 3;
-          ctx.lineJoin = 'round';
-          ctx.shadowColor = 'rgba(6,4,10,0.95)';
-          ctx.shadowBlur = 7;
-          const strokes = sp.strokes;
-          const rings = [
-            { n: 6, r: petalR * 1.04 * open, off: 0, sz: outerSz, al: 0.94 },
-            { n: 6, r: petalR * 0.56 * open, off: Math.PI / 6, sz: innerSz, al: 0.98 }
-          ];
-          for (let ri = 0; ri < rings.length; ri++) {
-            const ring = rings[ri];
-            ctx.font = `700 ${ring.sz.toFixed(1)}px ${FONT}`;
-            for (let k = 0; k < ring.n; k++) {
-              const ang = ring.off + (k / ring.n) * TAU;
-              const px0 = head.x + Math.cos(ang) * ring.r;
-              const py0 = head.y + Math.sin(ang) * ring.r * 0.86;
-              const occ = exOccluded({ sx: (px0 / cw) * SS, sy: (py0 / ch) * SS, zoom: head.zoom }, 0.016);
-              ctx.globalAlpha = alpha * open * ring.al * (occ ? 0.15 : 1);
-              const glyph = strokes[(k + ri) % strokes.length];
-              ctx.strokeText(glyph, px0, py0);
-              ctx.fillText(glyph, px0, py0);
-            }
-          }
-          // Bright bud core
-          const coreOcc = exOccluded(head, 0.016);
-          ctx.font = `700 ${Math.max(minGlyph, outerSz * 0.92).toFixed(1)}px ${FONT}`;
-          ctx.fillStyle = '#f8f5ef';
-          ctx.globalAlpha = alpha * (0.65 + 0.35 * open) * (coreOcc ? 0.15 : 1);
-          const coreCh = open > 0.5 ? '✦' : '·';
-          ctx.strokeText(coreCh, head.x, head.y);
-          ctx.fillText(coreCh, head.x, head.y);
-        }
+        if (sp.serial === ex.spotSprout) continue;
+        drawExtremeSprout(sp, false);
       }
       ctx.restore();
     }
-    // 3. Ecstasy burst petals & petalRecall sentence
-    if (ex.burstPetals.length || ex.recallItems.length) {
+    // A3. Ecstasy free / extra burst petals (drifting in the dark during peak & pause).
+    if (ex.burstPetals.length) {
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.shadowColor = '#06040a';
       ctx.shadowBlur = 6;
-      // Draw free / extra burst petals
       ctx.font = fallFont;
       for (let i = 0; i < ex.burstPetals.length; i++) {
         const p = ex.burstPetals[i];
@@ -10097,43 +10336,120 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         ctx.fillStyle = p.color;
         ctx.fillText(p.c === ' ' ? '␣' : p.c, p.x, p.y);
       }
-      // Draw recalled sentence characters (morphing from petals -> sentence -> falling petals)
-      if (ex.recallItems.length && ex.recallClock >= 0) {
-        const t = ex.recallClock;
-        const flyStart = EX_RECALL_BRAKE + EX_RECALL_FREEZE;
-        const morph = MOTION < 1 ? 1 : smooth(clamp01((t - flyStart) / EX_RECALL_FLY));
-        const baseFontPx = Math.max(12, cw * 1.8);
-        const curSize = baseFontPx + (ex.recallFontSize - baseFontPx) * morph;
+      ctx.restore();
+    }
+    // --- Layer B: Dark Curtain (ex.dim) ---
+    if (ex.dim > 0.002) {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (ex.dimVignette >= 0 && MOTION === 1) {
+        const u = clamp01(ex.dimVignette);
+        const vc = exProjectDepth(0, TABLE_Y + 0.36, 0);
+        const vx = Number.isFinite(vc.x) ? clamp(vc.x, W * 0.2, W * 0.8) : W * 0.5;
+        const vy = Number.isFinite(vc.y) ? clamp(vc.y, H * 0.25, H * 0.75) : H * 0.52;
+        const maxR = Math.hypot(Math.max(vx, W - vx), Math.max(vy, H - vy));
+        const innerR = Math.max(0, maxR * 0.78 * (1 - u));
+        const outerR = Math.max(innerR + 24, maxR * (1.06 - 0.34 * u));
+        const outerA = EX_DIM_MAX * smooth(clamp01(u * 1.45));
+        const innerA = EX_DIM_MAX * smooth(clamp01((u - 0.35) / 0.65));
+        const vg = ctx.createRadialGradient(vx, vy, innerR, vx, vy, outerR);
+        vg.addColorStop(0, `rgba(0,0,0,${innerA.toFixed(4)})`);
+        vg.addColorStop(1, `rgba(0,0,0,${outerA.toFixed(4)})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        ctx.fillStyle = `rgba(0,0,0,${ex.dim.toFixed(4)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+    // --- Layer C: Ecstasy soft white flash (once, normal motion only) ---
+    if (ex.flashAlpha > 0.002 && MOTION === 1) {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(255,252,246,${ex.flashAlpha.toFixed(4)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    // --- Layer D: Spotlighted Surprise (drawn ABOVE dark curtain) ---
+    // D1. White Sprout Flower(s) (active spotlight sprout, or all sprouts when dim === 0).
+    if (ex.sprouts.length) {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < ex.sprouts.length; i++) {
+        const sp = ex.sprouts[i];
+        if (ex.dim > 0.002 && sp.serial !== ex.spotSprout) continue;
+        drawExtremeSprout(sp, sp.serial === ex.spotSprout);
+      }
+      ctx.restore();
+    }
+    // D2. Recalled sentence (petalRecall) with spotlight glow above dark curtain.
+    if (ex.recallItems.length && ex.recallClock >= 0) {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (ex.spotAlpha > 0.002) {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         for (let i = 0; i < ex.recallItems.length; i++) {
-          const item = ex.recallItems[i];
-          if (item.alpha <= 0.01) continue;
-          const falling = item.fallAge >= 0;
-          const sz = falling ? curSize * (1 - 0.32 * clamp01(item.fallAge / item.fallSpan)) : curSize * (1 + 0.14 * item.pulse);
-          const bgAlpha = item.alpha * morph * (falling ? Math.max(0, 1 - clamp01(item.fallAge / item.fallSpan) * 1.4) : 1);
-          if (bgAlpha > 0.02) {
-            const br = sz * 0.82;
-            const bg = ctx.createRadialGradient(item.x, item.y, br * 0.16, item.x, item.y, br);
-            bg.addColorStop(0, `rgba(6,4,10,${(0.62 * bgAlpha).toFixed(3)})`);
-            bg.addColorStop(0.62, `rgba(6,4,10,${(0.30 * bgAlpha).toFixed(3)})`);
-            bg.addColorStop(1, 'rgba(6,4,10,0)');
-            ctx.save();
-            ctx.shadowBlur = 0;
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = bg;
-            ctx.fillRect(item.x - br, item.y - br, br * 2, br * 2);
-            ctx.restore();
-          }
-          ctx.font = `${morph > 0.4 ? 700 : 600} ${sz.toFixed(1)}px ${FONT}`;
-          ctx.globalAlpha = item.alpha;
-          ctx.shadowColor = 'rgba(6,4,10,0.96)';
-          ctx.shadowBlur = 10;
-          ctx.strokeStyle = 'rgba(6,4,10,0.88)';
-          ctx.lineWidth = Math.max(2.2, sz * 0.14);
-          ctx.lineJoin = 'round';
-          const ch = (MOTION === 1 && item.petal && morph < 0.45) ? item.petal.c : item.c;
-          const glyph = ch === ' ' ? '␣' : ch;
-          ctx.strokeText(glyph, item.x, item.y);
-          ctx.fillStyle = item.pulse > 0.2 ? '#fffaf0' : item.color;
+          const it = ex.recallItems[i];
+          if (it.tx < minX) minX = it.tx;
+          if (it.tx > maxX) maxX = it.tx;
+          if (it.ty < minY) minY = it.ty;
+          if (it.ty > maxY) maxY = it.ty;
+        }
+        const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
+        const hw = Math.max(ex.recallFontSize * 1.4, (maxX - minX) * 0.5 + ex.recallFontSize * 0.65);
+        const hh = Math.max(ex.recallFontSize * 1.0, (maxY - minY) * 0.5 + ex.recallFontSize * 0.75);
+        const rx = Math.min(W * 0.56, hw * 2.5);
+        const ry = Math.min(H * 0.42, Math.max(hh * 2.5, rx * 0.48));
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(1, ry / Math.max(1, rx));
+        const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+        sg.addColorStop(0, `rgba(255,248,238,${(0.22 * ex.spotAlpha).toFixed(4)})`);
+        sg.addColorStop(0.52, `rgba(255,248,238,${(0.09 * ex.spotAlpha).toFixed(4)})`);
+        sg.addColorStop(1, 'rgba(255,248,238,0)');
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = sg;
+        ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+        ctx.restore();
+      }
+      const t = ex.recallClock;
+      const baseFontPx = Math.max(12, cw * 1.8);
+      for (let i = 0; i < ex.recallItems.length; i++) {
+        const item = ex.recallItems[i];
+        if (item.alpha <= 0.01) continue;
+        const morph = MOTION < 1 ? 1 : smooth(clamp01((t - item.startAt) / EX_RECALL_FLY));
+        const curSize = baseFontPx + (ex.recallFontSize - baseFontPx) * morph;
+        const falling = item.fallAge >= 0;
+        const sz = falling ? curSize * (1 - 0.32 * clamp01(item.fallAge / item.fallSpan)) : curSize * (1 + 0.1 * item.pulse);
+        ctx.font = `${morph > 0.4 ? 700 : 600} ${sz.toFixed(1)}px ${FONT}`;
+        ctx.shadowColor = 'rgba(6,4,10,0.96)';
+        ctx.shadowBlur = 12;
+        ctx.strokeStyle = 'rgba(6,4,10,0.88)';
+        ctx.lineWidth = Math.max(2.4, sz * 0.11);
+        ctx.lineJoin = 'round';
+        const ch = (MOTION === 1 && item.petal && morph < 0.45) ? item.petal.c : item.c;
+        const glyph = ch === ' ' ? '␣' : ch;
+        ctx.globalAlpha = item.alpha;
+        ctx.strokeText(glyph, item.x, item.y);
+        if (item.lit >= 0.99) {
+          ctx.fillStyle = '#fff8ee';
+          ctx.fillText(glyph, item.x, item.y);
+        } else if (item.lit <= 0.01) {
+          ctx.fillStyle = item.color;
+          ctx.fillText(glyph, item.x, item.y);
+        } else {
+          ctx.fillStyle = item.color;
+          ctx.fillText(glyph, item.x, item.y);
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = item.alpha * item.lit;
+          ctx.fillStyle = '#fff8ee';
           ctx.fillText(glyph, item.x, item.y);
         }
       }
@@ -10171,12 +10487,22 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     ex.burstCount = 0;
     ex.recallItems.length = 0;
     ex.recallClock = -1;
+    ex.recallAllArrivedAt = 0;
+    ex.recallChimeDone = false;
     ex.fullTop = Infinity;
     ex.retreating = false;
     ex.retreatTime = 0;
     ex.retreatFrom = null;
     ex.recFrom = null;
     ex.peakCutDone = false;
+    ex.dim = 0;
+    ex.dimVignette = -1;
+    ex.spotAlpha = 0;
+    ex.spotSprout = 0;
+    ex.flashes = 0;
+    ex.flashAge = -1;
+    ex.flashAlpha = 0;
+    ex.soundCounts = { thud: 0, chime: 0, petalPluck: 0, recallPluck: 0 };
     ex.care = { on: false, until: 0, shown: false, dismissed: false };
     ex.careWhispering = false;
     ex.mult = { sat: 1, scale: 1, spin: 1, glow: 1, weather: 1 };
@@ -10195,6 +10521,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       kind: ex.kind,
       phase: ex.phase,
       level: +ex.level.toFixed(4),
+      dim: +ex.dim.toFixed(4),
+      flashes: ex.flashes,
       surprise: ex.surprise,
       recall: (ex.surprise === 'petalRecall' && (ex.phase === 'surprise' || ex.phase === 'recover')) ? ex.recallText : '',
       ash: ex.ash.length,
@@ -13307,7 +13635,6 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     drawWeather();
     drawApparition();
     drawImagery();
-    drawExtreme();
     const clipped = !focusChip.hidden || ime.classList.contains('on');
     const obstacles = [];
     if (clipped) {
@@ -13327,6 +13654,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     drawTags();
     drawGathers();
     if (clipped) ctx.restore();
+    drawExtreme();
   }
   const preview = el('preview'),
     status = el('exportStatus');
@@ -15862,15 +16190,17 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     extreme: {
       state: extremeState,
       sentences: () => ex.sentences.slice(),
+      sounds: () => ({ ...ex.soundCounts }),
       sprouts: () => ex.sprouts.map(sp => {
         const cYaw = Number.isFinite(ca) ? ca : Math.cos(yaw || 0);
         const sYaw = Number.isFinite(sa) ? sa : Math.sin(yaw || 0);
-        const dot = -sYaw * sp.wx + cYaw * sp.wz;
+        const r = Math.hypot(sp.wx, sp.wz);
+        const dot = r > 1e-6 ? (-sYaw * sp.wx + cYaw * sp.wz) / r : 0;
         const head = exProjectDepth(sp.wx + sp.leanX, TABLE_Y + sp.height, sp.wz + sp.leanZ);
         return {
           wx: +sp.wx.toFixed(4),
           wz: +sp.wz.toFixed(4),
-          r: +Math.hypot(sp.wx, sp.wz).toFixed(4),
+          r: +r.toFixed(4),
           height: +sp.height.toFixed(4),
           dot: +dot.toFixed(4),
           headX: +head.x.toFixed(1),
@@ -15883,7 +16213,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         c: it.c,
         tx: +it.tx.toFixed(1),
         ty: +it.ty.toFixed(1),
-        alpha: +it.alpha.toFixed(3)
+        alpha: +it.alpha.toFixed(3),
+        fontSize: +ex.recallFontSize.toFixed(1)
       })),
       enable: on => (ex.enabled = !!on)
     },
