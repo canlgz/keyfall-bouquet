@@ -2461,6 +2461,29 @@ function rainBeforeTurn(width, height, dpr) {
   return x;
 }
 
+const moteTurns = {
+  autumn: ['雨下著，好難過，好寂寞。','冷雨淚水，好悲傷，好孤單。','可是我好快樂，好幸福。'],
+  blaze: ['我好快樂，好幸福。','我好開心，好喜悅。','可是我好難過，好孤單。']
+};
+function moteBeforeTurn(biome, width, height, dpr) {
+  const x = client(false,false,{width,height,dpr,benchmark:true,inspect:true,deny:true});
+  x.k.reset(7); x.k.extreme.enable(false);
+  const [first,second,last] = moteTurns[biome];
+  function type(text) {
+    for (const ch of text) { x.k.feed(ch); x.k.advance(.1); }
+  }
+  type(first); type(second);
+  assert.equal(x.k.state().ecology.biome,biome);
+  assert.equal(x.k.drama.state().kind,'');
+  // Leave the clock on the exact frame of the final stop.
+  function turn() {
+    type(last.slice(0,-1)); x.k.feed(last.at(-1));
+    assert.equal(x.k.drama.state().from,biome);
+    assert.equal(x.k.drama.state().phase,'brake');
+  }
+  return {x,turn};
+}
+
 async function testDrama() {
   const beforeKeys = new Set(disk.keys());
   const c = client(false, false, {benchmark:true, inspect:true, deny:true}), {k, element} = c;
@@ -2503,10 +2526,11 @@ async function testDrama() {
   // A live third sentence has already changed season before its full stop.
   k.reset(7);
   const typedSentence = text => { for (const char of text) { k.feed(char); k.advance(.1); } };
-  typedSentence('雨下著，好難過，好寂寞。'); typedSentence('冷雨淚水，好悲傷，好孤單。');
+  const [firstCold,secondCold,turnWarm] = moteTurns.autumn;
+  typedSentence(firstCold); typedSentence(secondCold);
   const coldEco = c.inspect.drama().sents.at(-1).eco;
   assert(k.life.state().flow.at(-1).v < 0);
-  typedSentence('可是我好快樂，好幸福。');
+  typedSentence(turnWarm);
   assert.equal(D().from, coldEco.biome); assert.notEqual(D().from, 'blaze');
   assert.deepEqual(c.inspect.drama().old, coldEco, 'retain the entire sentence-end ecology snapshot');
   assert.equal(turns()[0].from, coldEco.biome); assert.equal(turns()[0].to, 'blaze');
@@ -2527,31 +2551,84 @@ async function testDrama() {
   assert.deepEqual(c.inspect.moteSeeds.slice(0,36), Array.from({length:36}, (_,i) => ({
     x:((i+1)*.61803399)%1, y:((i+1)*.75487767)%1, size:.7+(i%4)*.24, rate:.017+.002*(i%5)
   })));
-  for (const [width,height,dpr] of [[1280,760,2],[390,844,3]]) {
-    const x = rainBeforeTurn(width,height,dpr), ctx = x.element('view').getContext();
-    const {drawEcology,drawEcologyWeather,ecologyLayers} = x.inspect;
-    const mobile = width <= 620, cap = mobile ? 40 : 84;
+  function trackWeather(x) {
+    const ctx = x.element('view').getContext();
     let alpha = ctx.globalAlpha;
     Object.defineProperty(ctx,'globalAlpha',{
       get: () => alpha,
       set(value) { assert(value >= 0 && value <= 1, 'invalid globalAlpha: ' + value); alpha = value; }
     });
     // Only count strokes with a line segment, excluding the ellipses around scenes.
-    function particles(draw = drawEcology) {
+    return function particles(draw = x.inspect.drawEcology) {
       const calls = [], {fillRect,stroke,moveTo,lineTo} = ctx;
-      let start, length;
+      let start, end, length;
       ctx.shadowBlur = 0;
-      ctx.fillRect = (x,y,w,h) => calls.push({w,h,alpha,blur:ctx.shadowBlur});
+      ctx.fillRect = (x,y,w,h) => calls.push({x,y,w,h,alpha,blur:ctx.shadowBlur});
       ctx.moveTo = (x,y) => { start = {x,y}; };
-      ctx.lineTo = (x,y) => { length = Math.hypot(x-start.x,y-start.y); };
+      ctx.lineTo = (x,y) => { end = {x,y}; length = Math.hypot(x-start.x,y-start.y); };
       ctx.stroke = () => {
-        if (length) calls.push({length,width:ctx.lineWidth,alpha,blur:ctx.shadowBlur,color:ctx.shadowColor});
+        if (length) calls.push({start,end,length,trail:!!ctx.strokeStyle.addColorStop,width:ctx.lineWidth,alpha,blur:ctx.shadowBlur,color:ctx.shadowColor});
         length = 0;
       };
       try { draw(); } finally { Object.assign(ctx,{fillRect,stroke,moveTo,lineTo}); }
       assert.equal(ctx.shadowBlur,0);
       return calls;
+    };
+  }
+  for (const [width,height,dpr] of [[1280,760,2],[390,844,3]]) {
+    for (const biome of ['autumn','blaze']) {
+      const {x,turn} = moteBeforeTurn(biome,width,height,dpr);
+      const particles = trackWeather(x), before = particles();
+      const leaf = biome === 'autumn', spanY = Math.min(height * .68,width * .72);
+      assert(before.length > 0 && before.every(p => !p.length), 'no idle trails');
+      before.forEach((p,i) => {
+        const size = x.inspect.moteSeeds[i].size;
+        assert.equal(p.w,size * (leaf ? 2.3 : 2));
+        assert.equal(p.h,size * (leaf ? 1.15 : 2.2));
+      });
+      turn();
+      for (let frame = 1; frame <= 253; frame++) {
+        x.k.advance(1/60);
+        const calls = particles(), phase = x.k.drama.state().phase;
+        if (phase === 'hang') assert(calls.every(p => !p.length), 'stationary motes have no trails');
+        if (frame === 42) {
+          assert.equal(phase,'hang');
+          assert(calls.length >= before.length);
+          before.forEach((p,i) => {
+            assert(Math.abs(calls[i].w / p.w - 2.5) < 1e-12);
+            assert(Math.abs(calls[i].h / p.h - 2.5) < 1e-12);
+          });
+        }
+        if (frame === 108) {
+          assert.equal(phase,'rewind');
+          assert(calls.some(p => p.trail), biome + ' must leave trails');
+          // Recover phase from the top of the rectangle, including particles near the wrap.
+          calls.forEach((p,i) => {
+            if (p.length) return;
+            const phase = leaf ? (p.y - height * .26) / spanY : (height * .62 - p.y) / spanY;
+            assert.equal(!!calls[i-1]?.trail, phase + .35 * 1.5 / 1.6 * .15 < 1);
+          });
+        }
+        calls.forEach((p,i) => {
+          if (!p.trail) return; // The incoming storm has its own plain strokes.
+          const rect = calls[i+1], dy = p.end.y - p.start.y;
+          assert(p.length >= 2 && p.length < height * .25, 'short or wrapped trail');
+          assert.equal(p.start.x,rect.x + rect.w / 2);
+          assert.equal(p.start.y,rect.y + rect.h / 2);
+          assert.equal(p.width,.6 * Math.min(rect.w,rect.h));
+          assert.equal(p.alpha,.55 * rect.alpha);
+          if (phase === 'rewind') assert(leaf ? dy > 0 : dy < 0, biome + ' trail direction');
+          if (frame === 108) {
+            // smooth'(0.5) = 1.5 at peak rewind speed.
+            assert(Math.abs(Math.abs(dy) - spanY * .35 * 1.5 / 1.6 * .15) < 1e-8);
+          }
+        });
+      }
+      assert.equal(x.k.drama.state().kind,'');
     }
+    const x = rainBeforeTurn(width,height,dpr), particles = trackWeather(x);
+    const {drawEcologyWeather,ecologyLayers} = x.inspect;
+    const mobile = width <= 620, cap = mobile ? 40 : 84;
     const [idle] = ecologyLayers(), before = particles();
     assert.equal(idle.dens,1); assert.equal(idle.focus,1);
     assert(before.length > 0 && before.every(p => p.width === 1.05 && !p.blur));
@@ -2584,7 +2661,17 @@ async function testDrama() {
     const plain = particles(() => drawEcologyWeather(fire));
     const bright = particles(() => drawEcologyWeather(fire,1,{oldAlpha:1,focus:2.6,dens:3}));
     assert.equal(bright.length,cap); assert(bright.some(p => p.alpha === 1));
-    assert.equal(bright[0].w,plain[0].w * 1.5);
+    assert.equal(bright[0].w,plain[0].w * 2.5);
+    // Mist stays narrow, and stars pulse in place even at peak rewind speed.
+    for (const biome of ['mist','star']) {
+      const eco = {...fire,biome};
+      const idle = particles(() => drawEcologyWeather(eco));
+      const moving = particles(() => drawEcologyWeather(eco,1,{oldAlpha:1,focus:2.6,dens:3,shiftRate:-.328125}));
+      const rect = moving.find(p => p.w);
+      assert.equal(moving.some(p => p.length),biome === 'mist');
+      assert(Math.abs(rect.w / idle[0].w - (biome === 'mist' ? 1.5 : 2.5)) < 1e-12);
+      assert(Math.abs(rect.h / idle[0].h - 2.5) < 1e-12);
+    }
     // Compare identical phases below saturation. Only the extra motes get smooth(.25).
     const dim = particles(() => drawEcologyWeather(fire,.25,{oldAlpha:.25,focus:1.4,dens:1.5}));
     const reference = particles(() => drawEcologyWeather(fire,.25,{oldAlpha:1,focus:1.4,dens:3}));
@@ -4327,9 +4414,19 @@ function sampleFrameTimes(c, beforeFrame) {
 
 function timeTurnWeather(width, height, dpr) {
   const x = rainBeforeTurn(width,height,dpr);
-  // Freeze each phase. A normal 300-frame sample would run past the 0.5 s hang.
-  for (const phase of ['idle','hang']) {
-    if (phase === 'hang') { x.k.feed('可是我好快樂，好幸福。'); x.k.advance(.7); }
+  measure(x,'rain','idle');
+  x.k.feed('可是我好快樂，好幸福。'); x.k.advance(.7);
+  measure(x,'rain','hang');
+  x.k.advance(1.1);
+  measure(x,'rain','rewind');
+  for (const biome of ['autumn','blaze']) {
+    const {x,turn} = moteBeforeTurn(biome,width,height,dpr);
+    measure(x,biome,'idle');
+    turn(); x.k.advance(1.8);
+    measure(x,biome,'rewind');
+  }
+  // Freeze the phase so every sample sees the same number and length of trails.
+  function measure(x,biome,phase) {
     assert.equal(x.k.drama.state().phase || 'idle', phase);
     const times = [];
     for (let n = 0; n < 300; n++) {
@@ -4338,7 +4435,7 @@ function timeTurnWeather(width, height, dpr) {
       if (n >= 60) times.push((performance.now() - start) / 50);
     }
     times.sort((a,b) => a-b);
-    console.log(width+'×'+height,'DPR',dpr,'rain',phase,'JS drawEcology median/p95',
+    console.log(width+'×'+height,'DPR',dpr,biome,phase,'JS drawEcology median/p95',
       times[120].toFixed(4),'/',times[228].toFixed(4),'ms');
   }
 }

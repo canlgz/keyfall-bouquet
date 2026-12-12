@@ -303,7 +303,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.11 · 2026-12-12</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.12 · 2026-12-12</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -340,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.11 · 2026-12-12</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.12 · 2026-12-12</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -368,7 +368,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.11', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.12', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -15803,19 +15803,73 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (mode === 'solo' && !inRoom() && drama.shift) value = (value + drama.shift) % 1;
     return value < 0 ? value + 1 : value;
   };
+  // Phase-driven rectangles share the same path for the particle and the end of its trail.
+  const weatherMotes = {
+    frost:  {speed:.45,  width:1.8, height:1.8,  alpha:.34},
+    leaf:   {speed:.78,  width:2.3, height:1.15, alpha:.32},
+    mist:   {speed:.55,  width:4.2, height:.95,  alpha:.20},
+    ember:  {speed:1.75, width:2,   height:2.2,  alpha:.38},
+    thorn:  {speed:.70,  width:1.7, height:1.7,  alpha:.28},
+    dawn:   {speed:1.1,  width:1.9, height:1.9,  alpha:.32},
+    dusk:   {speed:.75,  width:1.9, height:1.9,  alpha:.32},
+    pollen: {speed:1.1,  width:1.9, height:1.9,  alpha:.34},
+    dust:   {speed:.52,  width:1.9, height:1.9,  alpha:.24}
+  };
+  const weatherHead = {}, weatherTail = {};
+  function weatherPoint(out, w, phase, seed, i, spanX, spanY) {
+    const x = W * .5 + spanX * (seed.x - .5);
+    if (w === 'frost') {
+      out.x = x + 4 * Math.sin(TAU * phase + i);
+      out.y = H * .24 + spanY * phase;
+    } else if (w === 'leaf') {
+      out.x = x + 16 * Math.sin(TAU * phase * 1.4 + seed.y * 9);
+      out.y = H * .26 + spanY * phase;
+    } else if (w === 'mist') {
+      out.x = W * .5 + spanX * (phase - .5);
+      out.y = H * (.40 + .34 * seed.y) + 5 * Math.sin(TAU * phase + i);
+    } else if (w === 'ember') {
+      out.x = W * .5 + spanX * .82 * (seed.x - .5) + 11 * Math.sin(TAU * phase * 1.6 + i);
+      out.y = H * .62 - spanY * phase;
+    } else if (w === 'thorn') {
+      out.x = W * .5 + spanX * .72 * (seed.x - .5) + 8 * Math.cos(TAU * phase + i);
+      out.y = H * .34 + spanY * .78 * phase;
+    } else if (w === 'dawn' || w === 'dusk') {
+      out.x = x + 8 * Math.sin(TAU * phase + i);
+      out.y = w === 'dawn' ? H * .58 - spanY * phase : H * .28 + spanY * phase;
+    } else {
+      const rising = w === 'pollen';
+      out.x = x + (rising ? 9 : 13) * Math.sin(TAU * phase + seed.y * 9);
+      out.y = rising ? H * .56 - spanY * (phase - .12) : H * (.28 + .46 * seed.y) + 8 * Math.cos(TAU * phase + i);
+    }
+  }
+  function drawWeatherTrail(head, tail, width, height, alpha, color) {
+    const dx = tail.x - head.x, dy = tail.y - head.y;
+    if (dx * dx + dy * dy < 4) return;
+    const x = head.x + width / 2, y = head.y + height / 2;
+    const fade = ctx.createLinearGradient(x, y, x + dx, y + dy);
+    fade.addColorStop(0, color);
+    fade.addColorStop(1, 'transparent');
+    ctx.strokeStyle = fade;
+    ctx.lineWidth = .6 * Math.min(width, height);
+    ctx.globalAlpha = clamp01(alpha * .55);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy); ctx.stroke();
+  }
   const normalWeather = {oldAlpha: 0, focus: 1, dens: 1};
   function drawEcology() {
     const eco = ecologySummary();
     if (drama.kind === 'turn' && drama.cancelAt === null && dramaLive() && drama.from !== 'seed') {
       const t = simTime - drama.at;
       const oldAlpha = t < 500 ? smooth(clamp01(t / 500)) : 1 - smooth(clamp01((t - 2600) / 1600));
+      // Derivative of dramaTick's -.35 * smooth(u), in cycles per second.
+      const u = clamp01((t - 1000) / 1600);
       if (oldAlpha > 0) drawEcologyWeather(drama.old, oldAlpha, {
+        shiftRate: -.35 * 6 * u * (1 - u) / 1.6,
         oldAlpha, focus: 1 + (drama.from === 'weeds' ? .4 : 1.6) * oldAlpha, dens: 1 + 2 * oldAlpha
       });
       if (oldAlpha < 1) drawEcologyWeather(eco, 1 - oldAlpha);
     } else drawEcologyWeather(eco);
   }
-  function drawEcologyWeather(eco, opacity = 1, {oldAlpha, focus, dens} = normalWeather) {
+  function drawEcologyWeather(eco, opacity = 1, {oldAlpha, focus, dens, shiftRate} = normalWeather) {
     opacity *= focus;
     imagery.ambient.c = 0;
     imagery.ambient.count = 0;
@@ -15831,10 +15885,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const count = Math.min(mobile ? 40 : 84, Math.round(baseCount * dens));
     const extraOpacity = opacity * smooth(oldAlpha);
     const streak = w === 'rain' || w === 'storm';
-    const sizeScale = 1 + (streak ? .4 : .5) * oldAlpha;
+    const sizeScale = 1 + (streak ? .4 : 1.5) * oldAlpha;
+    const mote = weatherMotes[w];
+    const trails = mote && shiftRate !== undefined && (drama.rate !== 0 || shiftRate !== 0);
     const glow = !mobile && oldAlpha > .05;
     const exSatW = mode === 'solo' ? ex.mult.sat : 1;
-    ctx.fillStyle = ctx.strokeStyle = exTintHex(spec.color || '#d8cbe8', exSatW);
+    const color = exTintHex(spec.color || '#d8cbe8', exSatW);
+    ctx.fillStyle = ctx.strokeStyle = color;
     ctx.lineWidth = (w === 'storm' ? 1.35 : 1.05) * (streak ? 1 + .8 * oldAlpha : 1);
     if (glow) {
       ctx.shadowBlur = 8 * oldAlpha;
@@ -15870,22 +15927,6 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         const x = W * .5 + spanX * (seed.x - .5) + (phase - .5) * 90, y = H * .26 + spanY * .85 * phase;
         ctx.globalAlpha = clamp01(alpha * .30 * level * Math.sin(Math.PI * phase));
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8.5 * sz, y + 3.6 * sz); ctx.stroke();
-      } else if (w === 'frost') {
-        const phase = dramaPhase((time * seed.rate * .45 + seed.y) % 1);
-        const x = W * .5 + spanX * (seed.x - .5) + 4 * Math.sin(TAU * phase + i), y = H * .24 + spanY * phase;
-        ctx.globalAlpha = clamp01(alpha * .34 * level * Math.sin(Math.PI * phase) * (.65 + .35 * Math.sin(time * 3 + i)));
-        ctx.fillRect(x, y, sz * 1.8, sz * 1.8);
-      } else if (w === 'leaf') {
-        const phase = dramaPhase((time * seed.rate * .78 + seed.y) % 1);
-        const x = W * .5 + spanX * (seed.x - .5) + 16 * Math.sin(TAU * phase * 1.4 + seed.y * 9);
-        const y = H * .26 + spanY * phase;
-        ctx.globalAlpha = clamp01(alpha * .32 * level * Math.sin(Math.PI * phase));
-        ctx.fillRect(x, y, sz * 2.3, sz * 1.15);
-      } else if (w === 'mist') {
-        const phase = dramaPhase((time * seed.rate * .55 + seed.x) % 1);
-        const x = W * .5 + spanX * (phase - .5), y = H * (.40 + .34 * seed.y) + 5 * Math.sin(TAU * phase + i);
-        ctx.globalAlpha = clamp01(alpha * .20 * level * Math.sin(Math.PI * phase));
-        ctx.fillRect(x, y, sz * 4.2, sz * .95);
       } else if (w === 'star') {
         const starTime = time + (mode === 'solo' && !inRoom() ? drama.starOffset : 0);
         const pulse = .5 + .5 * Math.sin(starTime * (1.8 + (i % 4) * .45) + i * 2.3);
@@ -15893,34 +15934,30 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         const y = H * (.22 + .54 * seed.y) + 4 * Math.sin(time * .35 + i);
         ctx.globalAlpha = clamp01(alpha * .38 * level * pulse * pulse);
         ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
-      } else if (w === 'ember') {
-        const phase = dramaPhase((time * seed.rate * 1.75 + seed.y) % 1);
-        const x = W * .5 + spanX * .82 * (seed.x - .5) + 11 * Math.sin(TAU * phase * 1.6 + i);
-        const y = H * .62 - spanY * phase;
-        ctx.globalAlpha = clamp01(alpha * .38 * level * Math.sin(Math.PI * phase));
-        ctx.fillRect(x, y, sz * 2.0, sz * 2.2);
-      } else if (w === 'thorn') {
-        const phase = dramaPhase((time * seed.rate * .70 + seed.y) % 1);
-        const x = W * .5 + spanX * .72 * (seed.x - .5) + 8 * Math.cos(TAU * phase + i);
-        const y = H * .34 + spanY * .78 * phase;
-        ctx.globalAlpha = clamp01(alpha * .28 * level * Math.sin(Math.PI * phase));
-        ctx.fillRect(x, y, sz * 1.7, sz * 1.7);
-      } else if (w === 'dawn' || w === 'dusk') {
-        const rising = w === 'dawn', phase = dramaPhase((time * seed.rate * (rising ? 1.1 : .75) + seed.y) % 1);
-        ctx.fillStyle = exTintHex((i & 1) ? '#f0be8a' : '#8fb6d8', exSatW);
-        const x = W * .5 + spanX * (seed.x - .5) + 8 * Math.sin(TAU * phase + i);
-        const y = rising ? H * .58 - spanY * phase : H * .28 + spanY * phase;
-        ctx.globalAlpha = clamp01(alpha * .32 * level * Math.sin(Math.PI * phase));
-        ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
-      } else {
-        // 'pollen' (spring) or 'dust' (study / breeze)
-        const rising = w === 'pollen', phase = dramaPhase((time * seed.rate * (rising ? 1.1 : .52) + seed.y) % 1);
-        const x = W * .5 + spanX * (seed.x - .5) + (rising ? 9 : 13) * Math.sin(TAU * phase + seed.y * 9);
-        const y = rising ? H * .56 - spanY * (phase - .12) : H * (.28 + .46 * seed.y) + 8 * Math.cos(TAU * phase + i);
-        ctx.globalAlpha = clamp01(alpha * (rising ? .34 : .24) * level * Math.sin(Math.PI * phase));
-        ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
+      } else if (mote) {
+        const phase = dramaPhase((time * seed.rate * mote.speed + (w === 'mist' ? seed.x : seed.y)) % 1);
+        weatherPoint(weatherHead, w, phase, seed, i, spanX, spanY);
+        const width = (w === 'mist' ? seed.size * (1 + .5 * oldAlpha) : sz) * mote.width;
+        const height = sz * mote.height;
+        let a = alpha * mote.alpha * level * Math.sin(Math.PI * phase);
+        if (w === 'frost') a *= .65 + .35 * Math.sin(time * 3 + i);
+        a = clamp01(a);
+        let ink = color;
+        if (w === 'dawn' || w === 'dusk') ctx.fillStyle = ink = exTintHex((i & 1) ? '#f0be8a' : '#8fb6d8', exSatW);
+        if (trails) {
+          const v = seed.rate * mote.speed * drama.rate + shiftRate;
+          const past = phase - v * .15;
+          // Never connect opposite ends of a wrapped path.
+          if (past >= 0 && past < 1) {
+            weatherPoint(weatherTail, w, past, seed, i, spanX, spanY);
+            drawWeatherTrail(weatherHead, weatherTail, width, height, a, ink);
+          }
+        }
+        ctx.globalAlpha = a;
+        ctx.fillRect(weatherHead.x, weatherHead.y, width, height);
       }
     }
+    if (trails) { ctx.strokeStyle = color; ctx.lineWidth = 1.05; }
     if (chaff) ctx.restore();
     const p = activePlots();
     if (p?.scenes && level >= .22) {
