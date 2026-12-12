@@ -303,7 +303,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.9 · 2026-12-12</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.10 · 2026-12-12</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -330,7 +330,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <h3>兩種判讀：辭典與模型</h3>
       <p>自己玩的時候，右上角的「判讀」可以換讀法。<b>辭典</b>是預設：用內建詞表與規則一個詞一個詞地讀，字不離開這一頁。<b>模型</b>把寫完的片段（一句話、夠長的逗號、或停筆一秒半）交給 OpenAI 的 gpt-6-luna：它挑出句子裡帶情感的詞，給每個詞在這句話裡的冷暖、張力、意象與情感類型，再給整句真正的心意。詞決定花種與花色，整句的讀數推動生態，所以反諷、否定與轉折會照整句的意思反映在桌上。等待時畫面下方那行字會淡淡呼吸，回應後並列模型與辭典兩組讀數；點花看花牌，刻度上實心格是模型、帶藍線的是辭典。模型沒回應就由辭典代讀。金鑰由你自己填、只存在這個瀏覽器；示範文學用的是事先讀好的讀數，不需要金鑰。</p>
       <h3>花束自己的生命：心語、羅盤與回信</h3>
-      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。<b>花靈</b>不再常駐，而是在換季、嚇一跳、睡著、全開或寫完一句時，由那個生態的天氣粒子在花束旁偶爾聚成一張歪斜的 ASCII 表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），停一兩秒再順著風散去；這些形狀是照讀數挑的固定符號，不代表它真的有感覺。如果連續寫滿極冷或極暖的詞，花束會短暫走過極端、停頓與一段意外（灰燼裡長出白花，或花瓣在半空拼回先前寫的一句話），幾秒內原樣回來；若句子像在求助，它不走極端，只安靜陪著並淡顯求助專線。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。「判讀」面板可以關掉心語、羅盤與表情。</p>
+      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。<b>花靈</b>不再常駐，而是在換季、嚇一跳、睡著、全開或寫完一句時，由那個生態的天氣粒子在花束旁偶爾聚成一張歪斜的 ASCII 表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），停一兩秒再順著風散去；這些形狀是照讀數挑的固定符號，不代表它真的有感覺。如果連續寫滿極冷或極暖的詞，花束會短暫走過極端、停頓與一段意外（灰燼裡長出白花，或花瓣在半空拼回先前寫的一句話），幾秒內原樣回來；若句子像在求助，它不走極端，只安靜陪著並淡顯求助專線。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。同段連續兩句同向後翻面時天氣會倒流，隔句回來的同一個詞會聚成回聲，有張力的「……」「——」會讓天氣懸住，接著寫才落下；這些只看讀數、同詞與標點，不懂情節。「判讀」面板可以關掉心語、羅盤與表情。</p>
       <h3>冷暖、張力與意象字元</h3>
       <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。帶意象的詞落下時，會依意象冒出一小陣字元並發出對應的聲音。每個生態也帶一層極輕的空間底聲與殘響，聲音依畫面左右與前後遠近變化（建議戴耳機）。</p>
       <div id="legendFamilies"></div>
@@ -340,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.9 · 2026-12-12</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.10 · 2026-12-12</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -368,7 +368,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.9', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.10', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -5727,7 +5727,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     box: 0, petal: 0, creak: 0, snap: 0, season: 0,
     faceGather: 0, faceHold: 0, faceScatter: 0,
     startle: 0, hold: 0, sleep: 0, wake: 0,
-    thorn: 0, link: 0, ambient: 0
+    thorn: 0, link: 0, ambient: 0, turn: 0, echo: 0, hush: 0
   });
   const sc = {
     counts: freshSoundscapeCounts(),
@@ -6103,7 +6103,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   // C1: Music box — a flower head rotates across the front arc.
   function soundscapeBox(f, now) {
-    if (MOTION < 1 || quiet < SC_BOX_IDLE || (mode === 'solo' && (life.asleep || ex.phase))) return;
+    if (MOTION < 1 || quiet < SC_BOX_IDLE || (mode === 'solo' && (life.asleep || ex.phase || drama.kind))) return;
     if (now - sc.lastAt.box < SC_BOX_CD) return;
     if (!scAllow('box', now)) return;
     sc.lastAt.box = now;
@@ -6790,13 +6790,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         gScale *= duck;
       }
     }
-    sc.bedGainScale = gScale * (mode === 'solo' ? ex.bedGainMult : 1);
+    sc.bedGainScale = (mode === 'solo' && drama.hold ? Math.min(gScale, 1 - .7 * drama.hold) : gScale) * (mode === 'solo' ? ex.bedGainMult : 1);
     sc.bedCutoff = cut;
     // C6: Weather-face phase transitions.
     if (mien.phase !== sc.facePhase || (mien.phase === 'gather' && mien.count !== sc.faceCount)) {
       sc.facePhase = mien.phase;
       sc.faceCount = mien.count;
-      if (mien.phase) soundscapeFace(mien.phase, now);
+      if (mien.phase && !drama.kind) soundscapeFace(mien.phase, now);
     }
     // C2: Tabletop word-petal touchdowns.
     for (let i = 0; i < petals.length; i++) {
@@ -6822,7 +6822,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       if (prev < pick && ang >= pick) soundscapeBox(f, now);
     }
     // B1: Biome ambient occasional events.
-    if (sc.bedLevel >= .10 && SC_BIOME_AMB[sc.biome] && !(mode === 'solo' && ex.phase)) {
+    if (sc.bedLevel >= .10 && SC_BIOME_AMB[sc.biome] && !(mode === 'solo' && (ex.phase || drama.kind))) {
       if (!Number.isFinite(sc.ambNextAt)) scScheduleNextAmbient(sc.biome, now);
       else if (now >= sc.ambNextAt) {
         soundscapeAmbient(sc.biome, now);
@@ -7373,7 +7373,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function whisper(text, hue = null, priority = 0) {
     text = String(text || '').trim();
     if (!life.voice || mode !== 'solo' || !text) return false;
-    if (ex.phase && !ex.careWhispering) return false;
+    if ((ex.phase || drama.kind) && !ex.careWhispering) return false;
     if (priority < 2 && simTime - life.said.at < (priority ? 2600 : 6500)) return false;
     if (priority < 2 && simTime < life.hushUntil) return false;
     const cs = Array.from(text);
@@ -7397,13 +7397,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     life.piece = '';
     life.asleep = false;
     mienReset();
+    dramaReset();
     closeLetter();
     // The clock starts again with the scene.
     life.said.until = 0;
     life.said.at = life.drawnAt = -1e9;
     showWhisper();
   }
-  function flowPush(reading, by, said = null) {
+  function flowPush(reading, by, said = null, data = null) {
     if (!reading || mode !== 'solo') return null;
     const prev = life.flow.at(-1);
     const point = {v: llmV(reading), a: llmA(reading), f: reading.f || 0, by, k: life.count, fine: reading.fv !== undefined};
@@ -7411,6 +7412,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     life.flow.push(point);
     if (life.flow.length > 40) life.flow.shift();
     life.count++;
+    dramaSentence(reading, by, data);
     if (!life.origin && point.f) life.origin = point;
     life.drawnAt = -1e9;
     if (prev && Math.abs(point.v - prev.v) >= 3) {
@@ -7428,7 +7430,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     let f = 0;
     for (let k = 1; k < 11; k++) if (acc.feel[k] > acc.feel[f]) f = k;
     life.acc = freshAcc();
-    flowPush({v: acc.v / acc.n, a: acc.a / acc.n, f}, 'lexicon');
+    flowPush({v: acc.v / acc.n, a: acc.a / acc.n, f}, 'lexicon', null, {n: acc.n});
   }
   // Every word a flower has just read, whoever read it.
   function lifeWord(word, base, reading) {
@@ -7438,6 +7440,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       acc.v += reading.v; acc.a += reading.a; acc.n++; acc.at = simTime;
       if (reading.f) acc.feel[reading.f]++;
       if (before) provisional.undo.push(() => { life.acc = before; });
+    }
+    if (!provisional && dramaLive() && llmReplaying !== 'model' && drama.words.size < 16) {
+      drama.wordPara ??= drama.para; drama.words.set(base, word); drama.hues.set(base, dramaHue(reading));
     }
     if (recital) return;
     const weight = Math.abs(reading.v) + reading.a;
@@ -7449,11 +7454,17 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (provisional) { provisional.undo.push(() => { if (n > 1) life.heard.set(base, n - 1); else life.heard.delete(base); }); return; }
     extremeWord(word, base, reading);
     // A word that keeps coming back has been noticed.
-    if ((n === 3 || n === 6) && Array.from(word).length <= 8) whisper(n === 3 ? '你又寫了「' + word + '」。' : '「' + word + '」，第六次了。', reading.f ? FEELINGS[reading.f].hue : null, 1);
+    if ((n === 3 || n === 6) && Array.from(word).length <= 8) {
+      const text = n === 3 ? '你又寫了「' + word + '」。' : '「' + word + '」，第六次了。', hue = reading.f ? FEELINGS[reading.f].hue : null;
+      const prev = drama.sents.findLast(p => p.bases.includes(base));
+      if (drama.enabled && prev && life.count + 1 - prev.k >= 3 && dramaShort(word)) drama.repeats.push({text, hue});
+      else whisper(text, hue, 1);
+    }
   }
   function sentenceRead(frag, reading, by) {
     const part = frag.part;
-    frag.point = flowPush(reading, by, part && part.said ? {sv: part.surface ? llmV(part.surface) : 0, gap: part.gap} : null);
+    frag.point = flowPush(reading, by, part && part.said ? {sv: part.surface ? llmV(part.surface) : 0, gap: part.gap} : null,
+      {n: part?.words.length || 0, words: (part?.words || []).map(w => [w.t.toLowerCase(), w.t]), hues: (part?.words || []).slice(0, 16).map(w => [w.t.toLowerCase(), dramaHue(w.reading)]), arc: part?.arc, turned: !!frag.turned || part?.words.some(w => w.role === '轉'), para: frag.dramaPara});
     if (frag.point && part && part.arc) frag.point.arc = part.arc;
     // A piece written out by the page has had its pace set as the sentence began.
     if (part && frag.script === null) { part.turnedWord = !!frag.turned; undertoneCue(part); }
@@ -7506,11 +7517,196 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   // A new line while writing, or between the paragraphs of a piece the page writes out.
   function lifeBreak() {
     if (mode !== 'solo' || !life.awake) return;
+    drama.para++; drama.used.clear();
     life.paraDue = true;
   }
   // A piece has been written to its end.
   function lifeEnd() {
     if (mode === 'solo' && life.awake) life.endAt = simTime + 4200;
+  }
+  // ---- Literary turns: a drawing clock, never a growth clock. ----
+  const drama = {enabled: true};
+  function dramaReset() {
+    Object.assign(drama, {kind: '', phase: '', rate: 1, offset: 0, shift: 0, shiftAt: 0, starOffset: 0, starAt: 0, releaseRate: 0, from: '', word: '', k: 0, c: 0,
+      cooldown: 0, hushCooldown: 0, sents: [], words: new Map(), hues: new Map(), wordPara: null, repeats: [], used: new Set(), para: 0,
+      events: [], counts: {turn: 0, echo: 0, hush: 0}, at: 0, releaseAt: null, cancelAt: null,
+      sway: 1, hold: 0, tail: '', markAcc: null, old: null, echo: null, reading: null, sounded: 0});
+  }
+  dramaReset();
+  const dramaLive = () => mode === 'solo' && !inRoom() && !recital && !articleShot();
+  const dramaBlocked = () => !dramaLive() || !!ex.phase || grandTime >= 0 || ex.care.on || visualDry >= .5;
+  const dramaHue = p => p.f ? FEELINGS[p.f].hue : feelingHue(p.v || 1);
+  const dramaShort = word => /^[A-Za-z]{1,10}$/.test(word) || /^[\p{Script=Han}]{1,4}$/u.test(word);
+  function dramaState() {
+    const {kind, phase, rate, offset, shift, from, word, k, c, cooldown, hushCooldown} = drama;
+    return {kind, phase, rate, offset, shift, from, word, k, c, cooldown, hushCooldown, sents: drama.sents.length};
+  }
+  function dramaScatter() {
+    mien.queued = null;
+    if (mien.phase) { mien.phase = 'scatter'; mien.phaseAt = simTime; mien.scatterMs = 300; }
+    mien.prevLifeCount = life.count;
+  }
+  function dramaStart(kind, p, echo = null, old = null) {
+    drama.kind = kind; drama.phase = kind === 'turn' ? 'brake' : kind === 'echo' ? 'gather' : 'hold';
+    drama.at = simTime; drama.releaseAt = drama.cancelAt = null; drama.sounded = 0;
+    drama.old = {...(old || ecologySummary())}; drama.from = drama.old.biome;
+    drama.shiftAt = drama.shift; drama.starAt = drama.starOffset;
+    drama.word = echo ? p.words[echo.base] : ''; drama.k = echo ? echo.prev.k : 0; drama.c = p.k;
+    drama.echo = echo; drama.reading = p;
+    if (kind === 'hush') drama.hushCooldown = 20000;
+    else drama.cooldown = 20000;
+    dramaScatter();
+    const label = kind === 'turn' ? '天氣倒轉了。' : kind === 'echo' ? '「' + drama.word + '」回來了，第 ' + drama.k + ' 句。' : '停住了。';
+    mien.label = label; el('faceLabel').textContent = label;
+    drama.events.push({kind, at: +simTime.toFixed(3), k: drama.k, c: drama.c, word: drama.word, from: drama.from, to: ecologySummary().biome});
+    if (drama.events.length > 40) drama.events.shift();
+    if (kind === 'echo') {
+      drama.used.add(p.para + ':' + echo.base);
+      dramaSound('echo'); drama.sounded = 1;
+    }
+    if (kind === 'turn' && drama.from === 'seed') { drama.phase = 'hang'; dramaSound('turn'); drama.sounded = 1; }
+    if (kind === 'hush') life.hold = drama.hold = 1;
+  }
+  function dramaSentence(reading, by, data) {
+    const words = data?.words || drama.words, entries = words instanceof Map ? [...words] : words;
+    const p = {k: life.count, eco: {...ecologySummary()}, v: llmV(reading), a: llmA(reading), f: reading.f || 0,
+      n: data?.n || 0, bases: [], words: Object.create(null), by, arc: data?.arc || '', turned: !!data?.turned, para: data?.para ?? drama.wordPara ?? drama.para, hues: Object.create(null)};
+    for (const [base, word] of entries) if (!p.bases.includes(base) && p.bases.length < 16) { p.bases.push(base); p.words[base] = word; }
+    for (const [base, hue] of data?.hues || drama.hues) p.hues[base] = hue;
+    drama.words.clear(); drama.hues.clear(); drama.wordPara = null;
+    if (!dramaLive() || provisional || (by === 'lexicon' && !p.bases.length)) { drama.repeats = []; return; }
+    const past = drama.sents;
+    if (past.length >= 8) past.shift();
+    if (drama.enabled && !dramaBlocked() && !drama.kind && drama.cooldown <= 0) {
+      const [a, b] = past.slice(-2);
+      if (a && b && a.para === p.para && b.para === p.para && a.v * b.v > 0 && b.v * p.v < 0 &&
+          [a, b, p].every(q => Math.abs(q.v) >= .6 && (q.by !== 'lexicon' || q.n >= 2)) &&
+          Math.abs(p.v - (a.v + b.v) / 2) >= 1.4 && (by !== 'model' || p.arc === '轉折' || p.turned)) dramaStart('turn', p, null, b.eco);
+      else if (life.face) {
+        const choices = [];
+        for (const base of p.bases) {
+          const prev = past.findLast(q => q.bases.includes(base)), gap = prev ? p.k - prev.k : 0;
+          if (!prev || gap < 3 || (Math.abs(p.v - prev.v) < .8 && gap < 5) || drama.used.has(p.para + ':' + base) || !dramaShort(p.words[base])) continue;
+          if ((by === 'model' || prev.by === 'model') && by !== prev.by) continue;
+          choices.push({base, prev, gap, diff: Math.abs(p.v - prev.v)});
+        }
+        choices.sort((a, b) => b.gap - a.gap || b.diff - a.diff);
+        if (choices.length) dramaStart('echo', p, choices[0]);
+      }
+    }
+    past.push(p); if (past.length > 8) past.shift();
+    for (const r of drama.repeats) whisper(r.text, r.hue, 1);
+    drama.repeats = [];
+  }
+  function dramaChar(c, after = false) {
+    if (!dramaLive()) return;
+    if (!after) {
+      if (drama.kind === 'hush' && drama.releaseAt === null && /[^\s\p{P}]/u.test(c) && !dramaBlocked()) {
+        drama.releaseAt = simTime; drama.phase = 'release'; drama.releaseRate = drama.rate; dramaSound('hush');
+      }
+      if (/[^\p{P}]|[。！？!?；;]/u.test(c)) drama.markAcc = null;
+      drama.tail = (drama.tail + c).slice(-32);
+      return;
+    }
+    if (!drama.enabled || dramaBlocked() || drama.kind || drama.hushCooldown > 0 || !/(?:…|\.{3,}|——|[^\s-]-{2,})$/.test(drama.tail)) return;
+    const acc = life.acc.n ? life.acc : drama.markAcc || life.acc, prev = drama.sents.at(-1);
+    if ((acc.n && acc.a / acc.n >= 1) || (prev?.n && prev.a >= 1.2)) {
+      dramaStart('hush', {k: life.count + (acc.n ? 1 : 0), v: acc.n ? acc.v / acc.n : prev.v, f: 0});
+    }
+  }
+  function dramaFinish() {
+    drama.kind = drama.phase = ''; drama.rate = drama.sway = 1; drama.hold = 0;
+    drama.cancelAt = null; drama.echo = null;
+  }
+  function dramaTick(dt) {
+    const ms = dt * 1000, wasHush = drama.kind === 'hush';
+    drama.cooldown = Math.max(0, drama.cooldown - ms); drama.hushCooldown = Math.max(0, drama.hushCooldown - ms);
+    if (!drama.kind) return;
+    if ((dramaBlocked() || !drama.enabled) && drama.cancelAt === null) {
+      drama.cancelAt = simTime - ms; drama.cancelRate = drama.rate; drama.cancelSway = drama.sway; drama.cancelHold = drama.hold;
+      dramaScatter();
+      if (mien.key.startsWith('echo:')) { mien.phase = ''; mien.shown = false; mien.motes = []; }
+    }
+    const t = (simTime - drama.at) / 1000;
+    if (drama.cancelAt !== null) {
+      const u = smooth(clamp01((simTime - drama.cancelAt) / 300));
+      drama.rate = drama.cancelRate + (1 - drama.cancelRate) * u;
+      drama.sway = drama.cancelSway + (1 - drama.cancelSway) * u; drama.hold = drama.cancelHold * (1 - u);
+      if (u >= 1 - 1e-9) dramaFinish();
+    } else if (drama.kind === 'turn') {
+      const seed = drama.from === 'seed';
+      if (t >= 1 && !drama.sounded) { dramaSound('turn'); drama.sounded = 1; }
+      drama.phase = t < .5 ? 'brake' : t < 1 ? 'hang' : t < 2.6 ? 'rewind' : 'release';
+      drama.rate = t < .5 ? 1 - smooth(t / .5) : t < 2.6 ? 0 : smooth(clamp01((t - 2.6) / 1.6));
+      const rewind = seed ? 0 : smooth(clamp01((t - 1) / 1.6));
+      drama.shift = drama.shiftAt - .35 * rewind;
+      drama.starOffset = drama.starAt - 2.5 * rewind;
+      drama.sway = t < .5 ? 1 - .6 * smooth(t / .5) : t < 2.6 ? .4 : .4 + .6 * smooth(clamp01((t - 2.6) / 1.6));
+      if (seed) { drama.rate = 1; drama.phase = 'hang'; if (t >= .5 - 1e-9) dramaFinish(); }
+      else if (t >= 4.2 - 1e-9) dramaFinish();
+    } else if (drama.kind === 'echo') {
+      if (t >= .5 - 1e-9 && drama.sounded === 1) { dramaSound('echo', true); drama.sounded = 2; }
+      if (t >= .3 - 1e-9 && !drama.echo.spawned) {
+        drama.echo.spawned = true;
+        if (life.face) {
+          const label = mien.label;
+          spawnApparition('echo:' + drama.word, [[drama.word, 0, []]], drama.old, 0, false);
+          mien.gatherMs = 1200; mien.holdMs = 1800; mien.scatterMs = 1200;
+          mien.label = label; el('faceLabel').textContent = label;
+        }
+      }
+      drama.phase = t < 1.5 ? 'gather' : t < 3.3 ? 'hold' : 'scatter';
+      if (mien.key.startsWith('echo:')) {
+        const e = drama.echo, u = e.diff < .8 ? 0 : smooth(clamp01((t - 1.5) / 1.8));
+        const a = hslRGB(dramaHue(e.prev), .72, .73), b = hslRGB(dramaHue(drama.reading), .72, .73);
+        mien.rgb = a.map((v, i) => Math.round(v + (b[i] - v) * u)); mien.rgb2 = null;
+      }
+      life.drawnAt = -1e9;
+      if (t >= 4.5 - 1e-9) { mien.phase = ''; mien.shown = false; mien.motes = []; dramaFinish(); }
+    } else {
+      if (drama.releaseAt === null && t >= 12) { drama.releaseAt = drama.at + 12000; drama.phase = 'release'; drama.releaseRate = drama.rate; }
+      const r = drama.releaseAt === null ? -1 : (simTime - drama.releaseAt) / 1000;
+      const timeout = drama.releaseAt === drama.at + 12000, u = r < 0 ? 0 : smooth(clamp01(r / (timeout ? 3 : .8)));
+      drama.rate = r < 0 ? 1 - smooth(clamp01(t / .4)) : drama.releaseRate + (1 - drama.releaseRate) * u;
+      if (r >= 0 && !timeout) drama.shift = drama.shiftAt + .22 * (1 - (1 - clamp01(r / .8)) ** 3);
+      drama.hold = 1 - u; drama.sway = .2 + .8 * u;
+      if (u >= 1 - 1e-9) dramaFinish();
+    }
+    if (!inRoom()) drama.offset += (drama.rate - 1) * dt;
+    if (wasHush) life.hold = Math.max(llm.queue.some(f => f.state === 'pending') ? 1 : 0, life.choke, drama.hold);
+  }
+  function dramaSound(kind, second = false) {
+    const now = scClock();
+    if (!scAllow(kind, now) || scFastTyping()) return;
+    const p = drama.reading;
+    let hue = dramaHue(p);
+    if (kind === 'echo') hue = p.hues[drama.echo.base] ?? dramaHue(drama.echo.prev);
+    const idx = Math.min(15, Math.floor((((hue % 360) + 360) % 360) / 360 * 16));
+    const pitch = kind === 'echo' ? (drama.echo.pitch ??= scScaleFreq(idx, moodNow() < -.22)) : scScaleFreq(idx, moodNow() < -.22);
+    const diff = drama.echo ? p.v - drama.echo.prev.v : 0;
+    const harmony = second && Math.abs(diff) >= .8 ? (diff > 0 ? 4 : 3) : 0;
+    const spot = soundSpot(W * .5, H * .4, 0, dryBus, true), peak = kind === 'turn' ? .012 : .006;
+    scRecord(kind, now, spot, peak, {pitch, harmony}); drama.counts[kind]++;
+    if (!spot.input) return;
+    sc.played++;
+    const at = audio.currentTime + .004;
+    if (kind === 'hush') {
+      const src = audio.createBufferSource(), lp = audio.createBiquadFilter(), g = audio.createGain();
+      src.buffer = noise; lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, at); lp.frequency.exponentialRampToValueAtTime(600, at + .6);
+      g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(peak, at + .04); g.gain.exponentialRampToValueAtTime(.0001, at + .6);
+      src.connect(lp); lp.connect(g); g.connect(spot.input); src.start(at); src.stop(at + .61);
+      src.onended = () => { src.disconnect(); lp.disconnect(); g.disconnect(); spot.disconnect(); };
+    } else {
+      for (const semi of harmony ? [0, harmony] : [0]) {
+        const osc = audio.createOscillator(), g = audio.createGain(), gain = peak / (harmony ? 2 : 1);
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(pitch * 2 ** (semi / 12), at);
+        g.gain.setValueAtTime(.0001, at);
+        if (kind === 'turn') { g.gain.linearRampToValueAtTime(gain, at + .9); g.gain.setValueAtTime(0, at + .901); }
+        else { g.gain.linearRampToValueAtTime(gain, at + .012); g.gain.exponentialRampToValueAtTime(.0001, at + .52); }
+        osc.connect(g); g.connect(spot.input); osc.start(at); osc.stop(at + (kind === 'turn' ? .91 : .54));
+        osc.onended = () => { osc.disconnect(); g.disconnect(); if (semi === (harmony || 0)) spot.disconnect(); };
+      }
+    }
   }
   // ---- 花的回信 ----
   // What the bouquet makes of the whole of it. The lexicon's letter is put together from its own
@@ -7744,6 +7940,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       // A sentence the model read is ringed.
       if (points[i].by === 'model') { g.strokeStyle = ink(points[i], (alpha * .7).toFixed(2)); g.lineWidth = .8; g.beginPath(); g.arc(px(points[i]), py(points[i]), last ? 4.6 : 3.2, 0, TAU); g.stroke(); }
     }
+    if (drama.kind === 'echo' && simTime - drama.at < 3000 && MOTION === 1) {
+      const a = points.find(p => p.k + 1 === drama.k), b = points.find(p => p.k + 1 === drama.c);
+      if (a && b) {
+        g.strokeStyle = ink(a, (.7 * (1 - (simTime - drama.at) / 3000)).toFixed(2)); g.lineWidth = .8;
+        g.beginPath(); g.moveTo(px(a), py(a)); g.lineTo(px(b), py(b)); g.stroke();
+        g.beginPath(); g.arc(px(a), py(a), 5, 0, TAU); g.stroke();
+      }
+    }
     // Under the plane, the same sentences as a line of feelings, the newest at the right.
     const room = Math.max(1, Math.floor((size - 10) / 13)), row = life.flow.slice(-room);
     g.font = '10px ' + FONT;
@@ -7917,8 +8121,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
       const g = faceMaskCanvas.getContext && faceMaskCanvas.getContext('2d');
       if (g && g.getImageData) {
-        const base = turn ? Math.min(62, 126 / (totalS * .62)) : Math.min(68, 224 / (totalS * .64));
-        const adv = scales.map(s => base * .62 * s), totalW = adv.reduce((a, b) => a + b, 0);
+        const wide = chars.some(c => /[\p{Script=Han}]/u.test(c)), spacing = wide ? 1 : .62;
+        const base = turn ? Math.min(62, 126 / (totalS * .62)) : Math.min(68, 224 / (totalS * (wide ? 1 : .64)));
+        const adv = scales.map(s => base * spacing * s), totalW = adv.reduce((a, b) => a + b, 0);
         let at = -totalW / 2;
         for (let i = 0; i < n; i++) {
           const s = scales[i], cxl = at + adv[i] / 2;
@@ -7986,7 +8191,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     return pts;
   }
   // Place the face beside the actual rendered bouquet box (or above it when neither side fits), clear of UI.
-  function placeApparition(serial) {
+  function placeApparition(serial, echo = false) {
     let heads = 0, rise = 0, reach = .3;
     for (const f of flowers) if (f.planted) { heads++; rise += f.tipY ?? f.wy; reach = Math.max(reach, Math.hypot(f.wx, f.wz)); }
     const small = W < 620, minW = small ? 110 : 180, maxW = small ? 170 : 300;
@@ -8016,25 +8221,31 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     else if (avail(-side) >= width * 1.04) chosen = -side;
     else if (avail(side) >= minW * 1.04) { chosen = side; width = avail(side) / 1.04; }
     else if (avail(-side) >= minW * 1.04) { chosen = -side; width = avail(-side) / 1.04; }
-    const hw = width * .52, hh = width * .4;
+    // Echo words need a full word-sized box below the top controls. Ordinary faces keep their layout.
+    if (echo) {
+      const above = boxT - 64;
+      if (!chosen && above < width) width = Math.max(minW, Math.min(width, above));
+      width = Math.max(minW, Math.min(width, W - 2 * m, H - 64 - m));
+    }
+    const hw = width * .52, hh = width * (echo ? .5 : .4), minY = echo ? 64 + hh : m + hh;
     let x, y;
     if (chosen) {
       x = chosen < 0 ? boxL - gap - hw : boxR + gap + hw;
       y = boxT + (boxB - boxT) * .25;
     } else {
-      x = (boxL + boxR) * .5;
-      y = boxT - topGap - hh;
+      x = echo ? W * .5 : (boxL + boxR) * .5;
+      y = echo ? boxT - width * .5 : boxT - topGap - hh;
     }
     x = clamp(x, m + hw, Math.max(m + hw, W - m - hw));
-    y = clamp(y, m + hh, Math.max(m + hh, H - m - hh));
+    y = clamp(y, minY, Math.max(minY, H - m - hh));
     for (const r of mienObstacles()) {
       if (x + hw < r.l || x - hw > r.r || y + hh < r.t || y - hh > r.b) continue;
       const above = r.t - hh - 8, below = r.b + hh + 8;
       if (r.t < H * .35 && below <= H - m - hh) y = below;
-      else if (above >= m + hh) y = above;
+      else if (above >= minY) y = above;
       else if (below <= H - m - hh) y = below;
     }
-    y = clamp(y, m + hh, Math.max(m + hh, H - m - hh));
+    y = clamp(y, minY, Math.max(minY, H - m - hh));
     return {x, y, width};
   }
   // Gather a new weather-particle face: pick the next symbol in the set, colour and place it, and build its motes.
@@ -8063,7 +8274,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     mien.reactF = reactF || 0;
     mien.rgb = material === 'dawn' || material === 'dusk' ? mixFeel('#f0be8a') : mixFeel(baseHex);
     mien.rgb2 = material === 'dawn' || material === 'dusk' ? mixFeel('#8fb6d8') : null;
-    const pos = placeApparition(serial);
+    const pos = placeApparition(serial, key.startsWith('echo:'));
     mien.x = pos.x; mien.y = pos.y; mien.width = pos.width;
     mien.lastStartAt = simTime;
     // Screen reader updates whenever a face begins to gather, even with reduced motion.
@@ -8140,7 +8351,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (!life.awake || (ex.phase && ex.phase !== 'build')) { mien.shown = false; mien.phase = ''; mien.motes = []; mien.queued = null; }
       return;
     }
-    if (ex.phase === 'build') mien.queued = null;
+    if (ex.phase === 'build' || drama.kind) mien.queued = null;
     if (mien.phase) {
       if (visualDry >= .92 || MOTION < 1) {
         mien.phase = ''; mien.shown = false; mien.motes = []; mien.queued = null;
@@ -8160,7 +8371,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         }
       }
     }
-    if (ex.phase === 'build') {
+    if (ex.phase === 'build' || drama.kind) {
       mien.prevBiome = eco.biome;
       mien.prevStartle = life.startle;
       mien.prevAsleep = life.asleep;
@@ -8218,6 +8429,29 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.shadowBlur = 0;
+    if (mien.key.startsWith('echo:')) {
+      const presence = phase === 'gather' ? smooth(clamp01(elapsed / mien.gatherMs)) : phase === 'hold' ? 1 : 1 - smooth(clamp01(elapsed / mien.scatterMs));
+      const radius = mien.width * .75, y = mien.y + breathY;
+      const shade = ctx.createRadialGradient(mien.x, y, 0, mien.x, y, radius);
+      shade.addColorStop(0, 'rgba(0,0,0,.5)'); shade.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = presence; ctx.fillStyle = shade;
+      ctx.beginPath(); ctx.arc(mien.x, y, radius, 0, TAU); ctx.fill();
+      const ink = phase === 'hold' ? clamp01(elapsed / 400) : phase === 'scatter' ? 1 - clamp01(elapsed / 400) : 0;
+      if (ink > 0) {
+        const word = mien.entry[0], single = Array.from(word).length === 1;
+        const target = mien.width * (single ? .7 : .8);
+        ctx.font = '700 100px ' + FONT;
+        const fitted = 100 * target / Math.max(1, ctx.measureText(word).width);
+        const size = single ? Math.min(mien.width * .7, fitted) : fitted;
+        ctx.save(); ctx.translate(mien.x, y); ctx.rotate(mien.tilt); ctx.transform(1, 0, mien.skew, 1, 0, 0);
+        ctx.font = '700 ' + size.toFixed(1) + 'px ' + FONT;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.globalAlpha = .55 * ink; ctx.lineWidth = size * .08; ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(word, 0, 0);
+        ctx.fillStyle = rgb1; ctx.fillText(word, 0, 0);
+        ctx.restore();
+      }
+    }
     const charSize = Math.max(8, Math.min(13, mien.width * .058));
     ctx.font = '700 ' + charSize.toFixed(1) + 'px ' + FONT;
     ctx.textAlign = 'center';
@@ -8339,6 +8573,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         const s = s0 + (dotSize - s0) * morph;
         ctx.fillRect(x - s * .5, y - s * .5, s, s);
       }
+    }
+    if (mien.key.startsWith('echo:') && drama.kind === 'echo' && phase === 'hold') {
+      ctx.globalAlpha = .65; ctx.fillStyle = rgb1;
+      ctx.font = (mien.width * .12).toFixed(1) + 'px ' + FONT;
+      const ordinal = '第' + zhOrdinal(drama.k) + '句', ly = mien.y - mien.width * .45;
+      ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = mien.width * .03; ctx.strokeText(ordinal, mien.x, ly); ctx.fillText(ordinal, mien.x, ly);
     }
     ctx.restore();
   }
@@ -8751,7 +8991,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     ctx.restore();
   }
-  function drawImageryWeather(eco, spec, level, time, spanX, spanY) {
+  function drawImageryWeather(eco, spec, level, time, spanX, spanY, opacity = 1) {
     if (eco.biome === 'weeds' || !(eco.cat >= 1 && eco.cat <= 7) || level < .22) return;
     const c = eco.cat;
     const cap = W <= 620 ? IMAGERY_WEATHER_MOBILE : IMAGERY_WEATHER_DESK;
@@ -8759,7 +8999,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (n <= 0) return;
     const box = imageryBouquetBox();
     const glyphs = IMAGERY_GLYPHS[c];
-    const baseA = IMAGERY_WEATHER_ALPHA * level;
+    const baseA = IMAGERY_WEATHER_ALPHA * level * opacity;
     ctx.save();
     ctx.fillStyle = exTintHex(imageryWeatherColor(spec.color), mode === 'solo' ? ex.mult.sat : 1);
     ctx.font = '600 ' + Math.max(12, cw * 1.6).toFixed(1) + 'px ' + FONT;
@@ -8774,25 +9014,25 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const ch = glyphs[i % glyphs.length];
       let x = 0, y = 0, alpha = 0;
       if (c === 1) {
-        const phase = (time * (.18 + seed.rate * 4.5) + seed.y) % 1;
+        const phase = dramaPhase((time * (.18 + seed.rate * 4.5) + seed.y) % 1);
         x = W * .5 + spanX * (seed.x - .5);
         y = H * .20 + spanY * (phase * phase);
         alpha = baseA * Math.sin(Math.PI * phase);
       } else if (c === 2) {
-        const phase = (time * (seed.rate * 1.9 + .06) + seed.y) % 1;
+        const phase = dramaPhase((time * (seed.rate * 1.9 + .06) + seed.y) % 1);
         const step = Math.floor(time / .09);
         const flick = faceHash(2, step, 30 + i) < .32 ? .18 : 1;
         x = W * .5 + spanX * (seed.x - .5) + (faceHash(2, step, 60 + i) - .5) * 4;
         y = H * .22 + spanY * (1 - phase * phase);
         alpha = baseA * Math.sin(Math.PI * phase) * flick;
       } else if (c === 3) {
-        const phase = (time * (seed.rate * 1.5 + .05) + seed.y) % 1;
+        const phase = dramaPhase((time * (seed.rate * 1.5 + .05) + seed.y) % 1);
         const grow = smooth(clamp01(phase / .45));
         x = W * .5 + spanX * (seed.x - .5) + Math.sin(time * 2.8 + i * 2.1) * 2.5 * grow;
         y = H * (.54 + .22 * seed.y) - 10 * grow;
         alpha = baseA * Math.sin(Math.PI * phase);
       } else if (c === 4) {
-        const phase = (time * (seed.rate * 2.6 + .08) + seed.x) % 1;
+        const phase = dramaPhase((time * (seed.rate * 2.6 + .08) + seed.x) % 1);
         x = W * .5 + spanX * ((imageryYawDir > 0 ? phase : 1 - phase) - .5);
         y = H * (.26 + .48 * seed.y) + 6 * Math.sin(TAU * phase * 2 + i);
         alpha = baseA * Math.sin(Math.PI * phase);
@@ -8801,13 +9041,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         y = H * (.24 + .50 * seed.y);
         alpha = baseA * (.28 + .72 * Math.min(1, beat));
       } else if (c === 6) {
-        const phase = (time * (.045 + seed.rate * .7) + seed.y) % 1;
+        const phase = dramaPhase((time * (.045 + seed.rate * .7) + seed.y) % 1);
         x = W * .5 + spanX * (seed.x - .5);
         y = H * .20 + spanY * phase;
         alpha = baseA * Math.sin(Math.PI * phase);
       } else {
         const raw = time * .28 + seed.y * 5;
-        const cycle = Math.floor(raw), phase = raw % 1;
+        const cycle = Math.floor(raw), phase = dramaPhase(raw % 1);
         const cut = .42 + faceHash(7, cycle, 30 + i) * .35;
         if (phase >= cut) continue;
         const rx = faceHash(7, cycle, 90 + i) - .5;
@@ -10854,6 +11094,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
   }
   function llmPush(frag, c, source) {
+    if (!frag.chars.length) frag.dramaPara = drama.para;
     frag.offsets.push(frag.text.length);
     frag.chars.push(c);
     frag.sources.push(source);
@@ -11586,6 +11827,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     for (const part of parts) {
       const c = part.segment ?? part;
       const letter = /^[A-Za-z]$/.test(c);
+      if (!recitalOrigin) dramaChar(c);
       if (keyboard) rememberStroke(c);
       rhythmStroke(c);
       soloBoundary(c);
@@ -11633,9 +11875,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       else lastLetter = -Infinity;
       if (word) showDiscovery(source);
       readerStroke(soloReader, c, source, emitWord);
+      if (!recitalOrigin && !llmLive() && !provisional && life.acc.n && /[.…—-]/.test(c)) drama.markAcc = {...life.acc};
       // Keys still held as possible zhuyin are not sentence marks yet.
       if (llmLive()) llmChar(c, source, !!soloReader.zy?.buf.length);
       else if ((/[。！？!?；;…]/.test(c) || (c === '.' && !/\d/.test(recent.at(-1) || ''))) && !soloReader.zy?.buf.length) flowSentence();
+      if (!recitalOrigin) dramaChar(c, true);
       recent.push(c);
       if (recent.length > 32) recent.shift();
       // A hesitant hand plucks softer and lets the note ring; a rushing one clips it.
@@ -12310,7 +12554,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const intensity = f.sem.n ? f.sem.a / 2 : 0;
     if (MOTION < 1) return;
     f.swayPhase += dt * 1.4 * (.8 + .7 * intensity) * rhythmPace();
-    const amplitude = f.sem.n ? .04 * (.75 + .6 * intensity) * (1 - .7 * life.hold) * (mode === 'solo' ? life.cue.sway : 1) : 0;
+    const amplitude = f.sem.n ? .04 * (.75 + .6 * intensity) * (1 - .7 * life.hold) * (mode === 'solo' ? life.cue.sway * drama.sway : 1) : 0;
     // A flower whose words say one thing and mean another sways out of step with the rest.
     const apart = f.face && f.face.born === f.born && f.face.dis >= .6 && mode === 'solo' ? f.slot * .9 : 0;
     const quiver = Math.sin(simTime / 1000 * TAU * (7 + f.slot % 3) + f.slot);
@@ -14051,7 +14295,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       soloClock = virtual ? soloClock + dt * 1000 : Math.max(soloClock, Date.now() + soloOffset);
       if (virtual) soloOffset = soloClock - Date.now();
       quiet += dt;
-      rhythmDrift += dt * (rhythmPace() - 1);
+      // The dramatic clock owns the weather while it brakes or holds.
+      if (!drama.kind || drama.kind === 'echo') rhythmDrift += dt * (rhythmPace() - 1);
       if (mode === 'solo' && simTime - lastRunStroke >= pauseMs - 1e-6) {
         zhuyinFlush(soloReader, emitWord, 'pause');
         if (soloReader.hanRun) segmentChinese(soloReader, true, emitWord);
@@ -14077,6 +14322,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     updateWeather(dt);
     if (inRoom()) lifeTick(dt);
     extremeTick(dt);
+    dramaTick(dt);
     mienTick(dt);
     if (paint) drawCompass();
     const slot = Math.floor(simTime / 100) % rateBins.length;
@@ -15552,15 +15798,31 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     size:.7+(i%4)*.24,rate:.017+.002*(i%5)}));
   const linkStart={}, linkEnd={};
   let auraHue=-1,auraColor='',feelHold=0;
+  // Add cycles after the native modulo; preserve the exact old phase when no event has occurred.
+  const dramaPhase = value => {
+    if (mode === 'solo' && !inRoom() && drama.shift) value = (value + drama.shift) % 1;
+    return value < 0 ? value + 1 : value;
+  };
   function drawEcology() {
+    const eco = ecologySummary();
+    if (drama.kind === 'turn' && drama.cancelAt === null && dramaLive() && drama.from !== 'seed') {
+      const t = simTime - drama.at;
+      const oldAlpha = t < 500 ? smooth(clamp01(t / 500)) : 1 - smooth(clamp01((t - 2600) / 1600));
+      // The weather being taken back is the focus of the moment: up to twice as strong (its brightest mote stays under alpha 1; chaff is already near it).
+      if (oldAlpha > 0) drawEcologyWeather(drama.old, oldAlpha, drama.from === 'weeds' ? 1 : 1 + oldAlpha);
+      if (oldAlpha < 1) drawEcologyWeather(eco, 1 - oldAlpha);
+    } else drawEcologyWeather(eco);
+  }
+  function drawEcologyWeather(eco, opacity = 1, focus = 1) {
+    opacity *= focus;
     imagery.ambient.c = 0;
     imagery.ambient.count = 0;
     if (MOTION < 1 || visualDry >= .92) return;
-    const eco = ecologySummary(), spec = BIOMES[eco.biome];
+    const spec = BIOMES[eco.biome];
     if (!spec || spec.weather === 'none') return;
     const level = Math.min(1.25, Math.max(eco.depth * .72, eco.flourish, eco.wilt) * (1 - .75 * visualDry) * (mode === 'solo' ? life.cue.weather * ex.mult.weather : 1));
     if (level < .10) return;
-    const w = spec.weather, time = inRoom() ? roomClock / 1000 : simTime / 1000 + rhythmDrift;
+    const w = spec.weather, time = inRoom() ? roomClock / 1000 : simTime / 1000 + rhythmDrift + (mode === 'solo' ? drama.offset : 0);
     const spanX = Math.min(W * .78, H * .80), spanY = Math.min(H * .68, W * .72);
     const count = Math.round(level * (W <= 620 ? 15 : 28));
     const exSatW = mode === 'solo' ? ex.mult.sat : 1;
@@ -15576,72 +15838,73 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     for (let i = 0; i < count; i++) {
       const seed = moteSeeds[i], sz = seed.size;
       if (chaff) {
-        const phase = (time * seed.rate * (1.1 + 1.7 * weedHeat) + seed.y) % 1;
+        const phase = dramaPhase((time * seed.rate * (1.1 + 1.7 * weedHeat) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + 22 * Math.sin(TAU * phase * 2.3 + i) + 9 * Math.sin(time * 3.1 + i * 1.7);
         const y = H * .70 - spanY * .78 * phase + 10 * Math.sin(TAU * phase * 3.7 + seed.x * 9);
-        ctx.globalAlpha = Math.min(1, .95 * level * Math.sin(Math.PI * phase));
+        ctx.globalAlpha = opacity * Math.min(1, .95 * level * Math.sin(Math.PI * phase));
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(TAU * phase * (i & 1 ? 1.6 : -1.2) + i);
         ctx.fillText(chaff[(i * 7) % chaff.length], 0, 0);
         ctx.restore();
       } else if (w === 'rain') {
-        const phase = (time * (.42 + seed.rate * 7) + seed.y) % 1;
+        const phase = dramaPhase((time * (.42 + seed.rate * 7) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) - phase * 26, y = H * .20 + spanY * phase;
-        ctx.globalAlpha = .28 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = opacity * .28 * level * Math.sin(Math.PI * phase);
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3.2, y + 9.5 * sz); ctx.stroke();
       } else if (w === 'storm') {
-        const phase = (time * (.65 + seed.rate * 10) + seed.y) % 1;
+        const phase = dramaPhase((time * (.65 + seed.rate * 10) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + (phase - .5) * 90, y = H * .26 + spanY * .85 * phase;
-        ctx.globalAlpha = .30 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = opacity * .30 * level * Math.sin(Math.PI * phase);
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8.5 * sz, y + 3.6 * sz); ctx.stroke();
       } else if (w === 'frost') {
-        const phase = (time * seed.rate * .45 + seed.y) % 1;
+        const phase = dramaPhase((time * seed.rate * .45 + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + 4 * Math.sin(TAU * phase + i), y = H * .24 + spanY * phase;
-        ctx.globalAlpha = .34 * level * Math.sin(Math.PI * phase) * (.65 + .35 * Math.sin(time * 3 + i));
+        ctx.globalAlpha = opacity * .34 * level * Math.sin(Math.PI * phase) * (.65 + .35 * Math.sin(time * 3 + i));
         ctx.fillRect(x, y, sz * 1.8, sz * 1.8);
       } else if (w === 'leaf') {
-        const phase = (time * seed.rate * .78 + seed.y) % 1;
+        const phase = dramaPhase((time * seed.rate * .78 + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + 16 * Math.sin(TAU * phase * 1.4 + seed.y * 9);
         const y = H * .26 + spanY * phase;
-        ctx.globalAlpha = .32 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = opacity * .32 * level * Math.sin(Math.PI * phase);
         ctx.fillRect(x, y, sz * 2.3, sz * 1.15);
       } else if (w === 'mist') {
-        const phase = (time * seed.rate * .55 + seed.x) % 1;
+        const phase = dramaPhase((time * seed.rate * .55 + seed.x) % 1);
         const x = W * .5 + spanX * (phase - .5), y = H * (.40 + .34 * seed.y) + 5 * Math.sin(TAU * phase + i);
-        ctx.globalAlpha = .20 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = opacity * .20 * level * Math.sin(Math.PI * phase);
         ctx.fillRect(x, y, sz * 4.2, sz * .95);
       } else if (w === 'star') {
-        const pulse = .5 + .5 * Math.sin(time * (1.8 + (i % 4) * .45) + i * 2.3);
+        const starTime = time + (mode === 'solo' && !inRoom() ? drama.starOffset : 0);
+        const pulse = .5 + .5 * Math.sin(starTime * (1.8 + (i % 4) * .45) + i * 2.3);
         const x = W * .5 + spanX * (seed.x - .5) + 4 * Math.cos(time * .4 + i);
         const y = H * (.22 + .54 * seed.y) + 4 * Math.sin(time * .35 + i);
-        ctx.globalAlpha = .38 * level * pulse * pulse;
+        ctx.globalAlpha = opacity * .38 * level * pulse * pulse;
         ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
       } else if (w === 'ember') {
-        const phase = (time * seed.rate * 1.75 + seed.y) % 1;
+        const phase = dramaPhase((time * seed.rate * 1.75 + seed.y) % 1);
         const x = W * .5 + spanX * .82 * (seed.x - .5) + 11 * Math.sin(TAU * phase * 1.6 + i);
         const y = H * .62 - spanY * phase;
-        ctx.globalAlpha = .38 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = opacity * .38 * level * Math.sin(Math.PI * phase);
         ctx.fillRect(x, y, sz * 2.0, sz * 2.2);
       } else if (w === 'thorn') {
-        const phase = (time * seed.rate * .70 + seed.y) % 1;
+        const phase = dramaPhase((time * seed.rate * .70 + seed.y) % 1);
         const x = W * .5 + spanX * .72 * (seed.x - .5) + 8 * Math.cos(TAU * phase + i);
         const y = H * .34 + spanY * .78 * phase;
-        ctx.globalAlpha = .28 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = opacity * .28 * level * Math.sin(Math.PI * phase);
         ctx.fillRect(x, y, sz * 1.7, sz * 1.7);
       } else if (w === 'dawn' || w === 'dusk') {
-        const rising = w === 'dawn', phase = (time * seed.rate * (rising ? 1.1 : .75) + seed.y) % 1;
+        const rising = w === 'dawn', phase = dramaPhase((time * seed.rate * (rising ? 1.1 : .75) + seed.y) % 1);
         ctx.fillStyle = exTintHex((i & 1) ? '#f0be8a' : '#8fb6d8', exSatW);
         const x = W * .5 + spanX * (seed.x - .5) + 8 * Math.sin(TAU * phase + i);
         const y = rising ? H * .58 - spanY * phase : H * .28 + spanY * phase;
-        ctx.globalAlpha = .32 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = opacity * .32 * level * Math.sin(Math.PI * phase);
         ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
       } else {
         // 'pollen' (spring) or 'dust' (study / breeze)
-        const rising = w === 'pollen', phase = (time * seed.rate * (rising ? 1.1 : .52) + seed.y) % 1;
+        const rising = w === 'pollen', phase = dramaPhase((time * seed.rate * (rising ? 1.1 : .52) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + (rising ? 9 : 13) * Math.sin(TAU * phase + seed.y * 9);
         const y = rising ? H * .56 - spanY * (phase - .12) : H * (.28 + .46 * seed.y) + 8 * Math.cos(TAU * phase + i);
-        ctx.globalAlpha = (rising ? .34 : .24) * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = opacity * (rising ? .34 : .24) * level * Math.sin(Math.PI * phase);
         ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
       }
     }
@@ -15654,13 +15917,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         const s = p.scenes[i];
         if (!s || !places[i].screen.x) continue;
         const pulse = .5 + .5 * Math.sin(time * (eco.flourish >= eco.wilt ? 2.1 : 1.2) + i * 1.7);
-        ctx.globalAlpha = .14 * level * pulse * (s.seed ? .6 : 1);
+        ctx.globalAlpha = opacity * .14 * level * pulse * (s.seed ? .6 : 1);
         ctx.beginPath();
         ctx.ellipse(places[i].screen.x, places[i].screen.y + 2, 16 + 8 * pulse, 6 + 3 * pulse, 0, 0, TAU);
         ctx.stroke();
       }
     }
-    drawImageryWeather(eco, spec, level, time, spanX, spanY);
+    drawImageryWeather(eco, spec, level, time, spanX, spanY, opacity);
     ctx.globalAlpha = 1;
   }
   function drawResonance() {
@@ -16387,6 +16650,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       motes: imageryMotes,
       box: imageryBouquetBox
     },
+    drama: {state: dramaState, log: () => drama.events.map(e => ({...e})), sounds: () => ({...drama.counts}), enable: on => (drama.enabled = !!on)},
     soundscape: {
       state: soundscapeState,
       log: soundscapeLog

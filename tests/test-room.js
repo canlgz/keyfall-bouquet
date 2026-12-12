@@ -191,6 +191,31 @@ function client(local = true, fast = true, options = {}) {
     }
     const source=options.inspect ? script.replace('  window.__kf =', `
       window.inspectTable = {
+        drama() { return {sents:drama.sents.map(p => ({...p, bases:p.bases.slice(), words:{...p.words}})), rgb:mien.rgb.slice(), old:{...drama.old}, starOffset:drama.starOffset, weatherTime:simTime / 1000 + rhythmDrift + drama.offset}; },
+        ecologyLayers() {
+          const calls = [], saved = drawEcologyWeather;
+          drawEcologyWeather = (eco,alpha = 1) => calls.push({eco:{...eco},alpha});
+          try { drawEcology(); } finally { drawEcologyWeather = saved; }
+          return calls;
+        },
+        apparitionInk() {
+          const calls = [], saved = {}, names = ['fill','fillText','strokeText','fillRect','createRadialGradient'];
+          for (const name of names) {
+            saved[name] = ctx[name];
+            ctx[name] = (...args) => {
+              calls.push({name,args,alpha:ctx.globalAlpha,fill:ctx.fillStyle,stroke:ctx.strokeStyle,font:ctx.font,lineWidth:ctx.lineWidth});
+              return name === 'createRadialGradient' ? saved[name].apply(ctx,args) : undefined;
+            };
+          }
+          try { drawApparition(); } finally { Object.assign(ctx,saved); }
+          return calls;
+        },
+        weatherInk() {
+          const calls = [], saved = {}, names = ['fillText','fillRect','moveTo','lineTo','ellipse'];
+          for (const name of names) { saved[name] = ctx[name]; ctx[name] = (...args) => calls.push([name,...args,ctx.globalAlpha,ctx.fillStyle,ctx.strokeStyle]); }
+          try { drawEcology(); } finally { for (const name of names) ctx[name] = saved[name]; }
+          return calls;
+        },
         flushInput: flush,
         water() { return {glyphs:recent.join(''), readings:recentReadings.map(r=>({...r}))}; },
         readersOf(word) { return flowers.filter(f => f.words.some(w => w.word === word)).map(f => f.slot); },
@@ -2186,8 +2211,8 @@ async function testSoundscape() {
   assert.equal(init.bed.level, 0);
   assert.equal(init.played, 0);
   assert.deepEqual(Object.keys(init.counts).sort(), [
-    'ambient', 'box', 'creak', 'faceGather', 'faceHold', 'faceScatter',
-    'hold', 'link', 'petal', 'season', 'sleep', 'snap', 'startle', 'thorn', 'wake'
+    'ambient', 'box', 'creak', 'echo', 'faceGather', 'faceHold', 'faceScatter',
+    'hold', 'hush', 'link', 'petal', 'season', 'sleep', 'snap', 'startle', 'thorn', 'turn', 'wake'
   ]);
 
   // 1. 轉動音盒 (C1): grow flowers, stop typing, advance 20s -> counts.box >= 3, intervals >= 0.9s, pan has + and -;
@@ -2425,6 +2450,271 @@ async function testSoundscape() {
 
   console.log('Passed soundscape: music box, petal touchdown depth/cutoff, keyword creak & snap, season crossfade & throttle, face gather/hold/scatter, startle/hold/sleep/wake, thorn, room resonance link, biome bed & ambient, 4/s density cap & fast-typing pause, determinism, and zero new storage or Math.random.');
 }
+async function testDrama() {
+  const beforeKeys = new Set(disk.keys());
+  const c = client(false, false, {benchmark:true, inspect:true, deny:true}), {k, element} = c;
+  const D = () => k.drama.state(), L = () => k.drama.log();
+  const warm = '快樂幸福。', warm2 = '溫暖喜悅。', cold = '悲傷痛苦。';
+  const echoLines = ['雨快樂幸福。', '平靜。', '安靜。', '雨悲傷痛苦。'];
+  const reset = () => { k.reset(71); k.extreme.enable(false); k.drama.enable(true); };
+  const sentence = (text, wait = 1.3) => { k.feed(text); k.advance(wait); };
+  const lines = list => list.forEach(t => sentence(t));
+  const turns = () => L().filter(e => e.kind === 'turn');
+  const echoes = () => L().filter(e => e.kind === 'echo');
+  // 1. Real lexicon readings, no lowered thresholds; the previous sentence retains its season.
+  reset();
+  for (const text of [warm, warm2, cold]) assert.equal(k.read(text).filter(r => r.f).length, 2);
+  lines([warm, warm2]);
+  const from = k.state().ecology.biome, oldFace = k.life.state().face.count;
+  assert(k.life.state().face.phase, 'a pre-existing face is on screen');
+  k.feed(cold);
+  assert.equal(turns().length, 1); assert.equal(D().from, from); assert.equal(D().phase, 'brake');
+  assert.equal(k.life.state().face.phase, 'scatter', '8: existing face scatters immediately');
+  assert.notEqual(k.life.state().said, '變得好快。', '8: the reversing sentence has no ordinary turn whisper');
+  const phases = [D().phase], shiftStart = D().shift; let previousShift = shiftStart, backwards = false;
+  for (let i = 0; i < 45; i++) {
+    k.advance(.1);
+    if (D().phase !== phases.at(-1)) phases.push(D().phase);
+    assert(D().rate >= 0 && D().rate <= 1, 'rate only brakes');
+    assert(D().shift <= previousShift + 1e-12, 'rewind shift never increases');
+    if (D().shift < previousShift) backwards = true;
+    previousShift = D().shift;
+    if (D().kind) {
+      assert.equal(k.life.state().face.count, oldFace, '8: no new face during turn');
+      assert.equal(k.life.say('一般心語'), false, '8: ordinary whisper is suppressed');
+    }
+  }
+  assert.deepEqual(phases, ['brake', 'hang', 'rewind', 'release', '']);
+  assert(backwards); assert(Math.abs(D().shift - shiftStart + .35) < .01); assert.equal(D().rate, 1); assert.notEqual(D().offset, 0);
+  assert.equal(k.drama.sounds().turn, 1);
+  const offset = D().offset, shifted = D().shift; k.advance(1);
+  assert.equal(D().offset, offset, 'offset stays where the weather left it'); assert.equal(D().shift, shifted);
+  // A live third sentence has already changed season before its full stop.
+  k.reset(7);
+  const typedSentence = text => { for (const char of text) { k.feed(char); k.advance(.1); } };
+  typedSentence('雨下著，好難過，好寂寞。'); typedSentence('冷雨淚水，好悲傷，好孤單。');
+  const coldEco = c.inspect.drama().sents.at(-1).eco;
+  assert(k.life.state().flow.at(-1).v < 0);
+  typedSentence('可是我好快樂，好幸福。');
+  assert.equal(D().from, coldEco.biome); assert.notEqual(D().from, 'blaze');
+  assert.deepEqual(c.inspect.drama().old, coldEco, 'retain the entire sentence-end ecology snapshot');
+  assert.equal(turns()[0].from, coldEco.biome); assert.equal(turns()[0].to, 'blaze');
+  assert.equal(turns()[0].to, k.state().ecology.biome);
+  const layers = c.inspect.ecologyLayers();
+  assert.equal(layers.length,2); assert.equal(layers[0].eco.biome,coldEco.biome);
+  assert(layers[0].alpha > 0 && layers[0].alpha < .5, 'braking fades back to the old weather');
+  assert.equal(layers[1].eco.biome,'blaze'); assert.equal(layers[0].alpha + layers[1].alpha,1);
+  k.advance(.5); assert.equal(D().phase,'hang');
+  assert.deepEqual(c.inspect.ecologyLayers(),[{eco:coldEco,alpha:1}], 'hanging draws only old weather');
+  k.advance(.6); assert.equal(D().phase,'rewind');
+  assert.deepEqual(c.inspect.ecologyLayers(),[{eco:coldEco,alpha:1}], 'rewinding draws only old weather');
+  k.advance(1.8); assert.equal(D().phase,'release');
+  const released = c.inspect.ecologyLayers(); assert.equal(released.length,2);
+  assert(released[0].alpha < 1 && released[1].alpha > 0, 'release fades from old to current weather');
+  // 2. The small swing is +2/3,+2/3,-2/3: all |v| >= .6, but difference < 1.4.
+  for (const list of [
+    ['快樂幸福孤獨。', '快樂幸福孤獨。', '悲傷痛苦快樂。'],
+    ['快樂。', '幸福。', '悲傷。'],
+    [warm, warm2 + '\n', cold],
+    [warm, cold, warm2, cold]
+  ]) { reset(); lines(list); assert.equal(turns().length, 0, 'no reversal: ' + list.join('')); }
+  reset(); lines(['快樂幸福孤獨。', '快樂幸福孤獨。', '悲傷痛苦快樂。']);
+  const weak = k.life.state().flow;
+  assert(weak.every(p => Math.abs(p.v) >= .6)); assert(Math.abs(weak[2].v - weak[0].v) < 1.4);
+  // 3. A word returns after two intervening sentences, then cannot echo again in this paragraph.
+  reset(); lines(echoLines);
+  assert.equal(echoes().length, 1); assert.equal(D().kind, 'echo');
+  assert.deepEqual([D().k, D().c, D().word], [1, 4, '雨']);
+  assert.equal(k.life.state().face.text, '雨'); assert.equal(k.life.state().face.key, 'echo:雨');
+  assert(!k.life.state().said.includes('你又寫了「雨」'));
+  k.advance(.4); assert.equal(D().phase, 'hold');
+  const wordInk = () => c.inspect.apparitionInk().find(call => call.name === 'fillText' && call.args[0] === '雨' && call.args[1] === 0 && call.args[2] === 0);
+  const fadingIn = wordInk(); assert(fadingIn && fadingIn.alpha > 0 && fadingIn.alpha < .55, 'word fades in over first .4s');
+  const oldRGB = c.inspect.drama().rgb; k.advance(1); assert.notDeepEqual(c.inspect.drama().rgb, oldRGB, 'echo changes colour during hold');
+  const ink = c.inspect.apparitionInk(), wordAt = ink.findIndex(call => call.name === 'fillText' && call.args[0] === '雨' && call.args[1] === 0 && call.args[2] === 0);
+  assert.equal(ink[0].name,'createRadialGradient'); assert.equal(ink[1].name,'fill');
+  assert(ink.findIndex(call => call.name === 'strokeText') < wordAt);
+  assert(wordAt < ink.findIndex(call => call.name === 'fillRect'), 'shade and outlined word sit under the particles');
+  assert.equal(ink[wordAt].alpha,.55); assert.match(ink[wordAt].font,/^700 /);
+  assert.equal(ink[wordAt].fill,'rgb(' + c.inspect.drama().rgb.join(',') + ')');
+  assert.equal(ink.find(call => call.name === 'strokeText').stroke,'rgba(0,0,0,.6)');
+  k.advance(.8); assert.equal(D().phase, 'scatter');
+  const fadingOut = wordInk(); assert(fadingOut && fadingOut.alpha > 0 && fadingOut.alpha < .55, 'word fades out over first .4s');
+  k.advance(.3); assert.equal(wordInk(),undefined, 'word has faded while particles still scatter');
+  k.advance(.8); assert.equal(D().kind, '');
+  k.advance(20); lines(['平靜。', '安靜。', '雨平靜安靜。']); assert.equal(echoes().length, 1);
+  reset();
+  for (const text of echoLines) { for (const char of text) { k.feed(char); k.advance(.6); } k.advance(.1); }
+  k.advance(.6);
+  const echoSounds = k.soundscape.log(100).filter(e => e.kind === 'echo');
+  assert.equal(echoSounds.length, 2); assert.equal(k.drama.sounds().echo, 2);
+  assert.equal(echoSounds[0].pitch, echoSounds[1].pitch); assert(Math.abs(echoSounds[1].t - echoSounds[0].t - 500) < 1);
+  assert.equal(echoSounds[1].harmony, 3); assert(echoSounds.every(e => e.gain <= .045));
+  for (const reduced of [false,true]) {
+    const x = client(false,false,{deny:true,benchmark:true,reduced}); x.k.reset(71); x.k.extreme.enable(false);
+    x.k.life.set('face',false);
+    for (const text of echoLines) { for (const char of text) { x.k.feed(char); x.k.advance(.6); } x.k.advance(.1); }
+    x.k.advance(.6); assert.equal(x.k.drama.log().length,0); assert.equal(x.k.drama.sounds().echo,0);
+    assert.equal(x.k.drama.state().cooldown,0, 'disabled echo cannot consume cooldown');
+    assert.equal(x.k.life.state().face.shown,false); assert.equal(x.k.life.state().face.motes,0);
+  }
+  for (const [width,height] of [[1024,768],[1280,800],[375,812]]) {
+    const x = client(false,false,{width,height,deny:true,benchmark:true}); x.k.reset(7); x.k.extreme.enable(false);
+    for (const text of echoLines) { x.k.feed(text); x.k.advance(1.3); }
+    x.k.advance(.6);
+    const face = x.k.life.state().face;
+    assert.equal(face.phase,'hold'); assert.equal(face.key,'echo:雨');
+    assert(face.x - face.width / 2 >= 0 && face.x + face.width / 2 <= width, 'echo stays inside viewport ' + width);
+    assert(face.y - face.width / 2 >= 64, 'echo clears top controls ' + width);
+  }
+  // 4. Nearby, unchanged and forgotten words do not echo. Five sentences can bridge unchanged meaning.
+  for (const list of [
+    [echoLines[0], '平靜。', echoLines[3]],
+    [echoLines[0], '平靜。', '安靜。', echoLines[0]],
+    [echoLines[0], ...Array(8).fill('平靜。'), echoLines[3]]
+  ]) { reset(); lines(list); assert.equal(echoes().length, 0, 'no echo: ' + list.join('')); assert(D().sents <= 8); }
+  reset(); lines([echoLines[0], ...Array(4).fill('平靜。'), echoLines[0]]); assert.equal(echoes().length, 1);
+  // 5. Punctuation holds, letters (including committed IME text) release, silence lets go without sound.
+  reset(); k.feed('憤怒生氣……'); assert.equal(D().kind, 'hush'); k.advance(.4); assert(D().rate <= .01);
+  assert.equal(k.life.state().hold, 1); assert(k.soundscape.state().bed.gainScale <= .3);
+  const frozen = c.inspect.drama().weatherTime; k.advance(.2);
+  assert(Math.abs(c.inspect.drama().weatherTime - frozen) < 1e-10, 'fast-typing drift cannot move frozen weather');
+  k.feed(' ，!'); k.advance(1.1); assert.equal(D().phase, 'hold');
+  const typed = k.state().typed;
+  const hushShift = D().shift;
+  element('kb').handlers.compositionend({data:'花'});
+  assert.equal(D().phase, 'release'); assert.equal(D().rate, 0); assert.equal(k.state().typed, typed + 1);
+  assert.equal(k.drama.sounds().hush, 1);
+  let lastShift = hushShift, lastRate = D().rate;
+  for (let i = 0; i < 8; i++) {
+    k.advance(.1); assert(D().shift >= lastShift); assert(D().rate >= lastRate && D().rate <= 1);
+    lastShift = D().shift; lastRate = D().rate;
+  }
+  assert(Math.abs(D().shift - hushShift - .22) < .01); assert.equal(D().rate, 1); assert.equal(D().kind, '');
+  k.advance(1); assert.equal(D().shift,lastShift, 'release shift stays put');
+  reset(); k.feed('憤怒生氣……'); k.advance(11.9); assert.equal(D().phase, 'hold');
+  const timeoutShift = D().shift;
+  k.advance(.2); assert.equal(D().phase, 'release'); assert.equal(D().shift, timeoutShift);
+  k.advance(2.9); assert.equal(D().kind, ''); assert.equal(D().shift, timeoutShift);
+  assert.equal(D().rate, 1); assert.equal(k.drama.sounds().hush, 0);
+  reset(); k.feed('快樂幸福...'); assert.equal(D().kind, 'hush', 'current tension 1.0 survives sentence punctuation');
+  reset(); k.feed('快樂幸福。……'); assert.equal(L().length, 0, 'previous sentence needs tension 1.2');
+  reset(); k.feed('平靜……'); k.advance(.5); assert.equal(L().length, 0);
+  for (const mark of ['…', '...', '——', '--']) {
+    reset(); k.feed('憤怒生氣' + mark); assert.equal(D().kind, 'hush', mark);
+  }
+  reset(); k.feed('憤怒生氣 --'); assert.equal(L().length, 0, 'spaced hyphens are not hush');
+  // 6. Priority and shared cooldown; hush has a separate cooldown.
+  reset(); lines([echoLines[3], warm, warm2]); k.feed(echoLines[3] + '……');
+  assert.equal(L().length, 1); assert.equal(D().kind, 'turn', 'turn wins over both echo and hush');
+  k.advance(4.3); lines([warm, warm2, cold]); assert.equal(L().length, 1, 'turn cooldown');
+  lines(['平靜。', '安靜。', echoLines[0]]); assert.equal(L().length, 1, 'echo shares the cooldown');
+  k.feed('憤怒生氣……'); assert.equal(D().kind, 'hush', 'hush uses its own cooldown');
+  k.advance(1.1); k.feed('花'); k.advance(.8); k.feed('憤怒生氣……'); assert.equal(L().filter(e => e.kind === 'hush').length, 1);
+  // 7. Bigger events, drought, rooms and scripted readings take precedence.
+  reset(); k.extreme.enable(true); k.feed('死'.repeat(40)); k.advance(1.5);
+  assert(k.extreme.state().phase); lines([warm, warm2, cold]); assert.equal(L().length, 0);
+  reset(); k.extreme.enable(true); k.feed('我好想死。'); assert(k.extreme.state().care.on);
+  lines([warm, warm2, cold]); assert.equal(L().length, 0);
+  reset(); lines([warm, warm2]); k.feed(cold); k.advance(1.5);
+  k.extreme.enable(true); k.feed('死'.repeat(40));
+  for (let i = 0; i < 40 && !k.extreme.state().phase; i++) k.advance(.05);
+  k.advance(.3);
+  assert(k.extreme.state().phase); assert.equal(D().kind, ''); assert.equal(D().rate, 1);
+  reset(); lines([warm, warm2]); k.feed(cold); k.energy(1); k.advance(.3);
+  assert(k.state().grand); assert.equal(D().kind, ''); assert.equal(D().rate, 1);
+  const dryClient = client(false, true, {deny:true, benchmark:true});
+  dryClient.k.reset(71); dryClient.k.extreme.enable(false); dryClient.k.feed('x'.repeat(30)); dryClient.k.advance(25);
+  assert(dryClient.k.state().dry >= .5);
+  dryClient.k.feed(warm + warm2 + cold); assert.equal(dryClient.k.drama.log().length, 0);
+  const room = client(true, false); assert(await room.k.join(0, '劇'));
+  await type(room, warm + warm2 + cold + '憤怒生氣……'); await advance([room], 1400);
+  assert.equal(room.k.drama.log().length, 0); assert.equal(room.k.drama.state().offset, 0); assert.equal(room.k.drama.state().shift, 0); await room.k.leave();
+  reset(); k.demo('kangqiao'); for (let i = 0; i < 4; i++) k.advance(20);
+  assert.equal(L().length, 0); k.demo(null);
+  reset(); k.article(warm + warm2 + cold + echoLines.join('') + '憤怒生氣……', true);
+  for (let i = 0; i < 5; i++) k.advance(20);
+  assert.equal(L().length, 0); k.arcView(1); k.advance(.5); assert.equal(L().length, 0); assert.equal(D().offset, 0);
+  // 9. Same seeds, keystrokes and frames: all growth numbers and the biome sequence are identical.
+  const run = enabled => {
+    const x = client(false, false, {deny:true, benchmark:true}); x.k.reset(81); x.k.extreme.enable(false); x.k.drama.enable(enabled);
+    const samples = [];
+    for (const [text, wait] of [[warm,1.3],[warm2,1.3],[cold,5],['\n',20], ...echoLines.map(t => [t,1.3]),
+      ['平靜。',5], ['憤怒生氣……',1.2], ['花',1]]) {
+      x.k.feed(text);
+      for (let t = 0; t < wait; t += .1) {
+        x.k.advance(.1); const st = x.k.state();
+        samples.push({flowers:st.flowers.map(f => [f.s, f.steps]), charge:st.energy, biome:st.ecology.biome});
+      }
+    }
+    return {samples, log:x.k.drama.log(), sounds:x.k.drama.sounds()};
+  };
+  const on = run(true), off = run(false);
+  assert.deepEqual(on.samples, off.samples); assert.equal(off.log.length, 0);
+  assert.deepEqual([...new Set(on.log.map(e => e.kind))].sort(), ['echo','hush','turn']);
+  // 10. No event: the drawing clock is exactly the old clock, even after long ordinary writing.
+  reset(); lines(Array(10).fill('平靜安靜。')); k.advance(10); assert.equal(L().length, 0); assert.equal(D().offset, 0); assert.equal(D().shift, 0);
+  const controls = [true,false].map(enabled => {
+    const x = client(false,false,{benchmark:true,inspect:true,deny:true}); x.k.reset(71); x.k.drama.enable(enabled);
+    x.k.feed('平靜安靜。溫柔安心。'); x.k.advance(3); assert.equal(x.k.drama.log().length,0); return x.inspect.weatherInk();
+  });
+  assert(controls[0].length > 0); assert.deepEqual(controls[0], controls[1], 'idle weather drawing calls are identical');
+  reset();
+  k.feed('happy'); k.advance(.2); assert.equal(D().sents, 0, 'provisional word is not a recorded sentence');
+  lines(Array(10).fill('平靜。')); assert.equal(D().sents,8);
+  assert(c.inspect.drama().sents.every(p => p.bases.length <= 16));
+  reset(); sentence('快樂幸福溫暖喜悅悲傷痛苦孤獨難過平靜安靜憤怒生氣希望失望恐懼害怕感謝愛情。');
+  const bounded = c.inspect.drama().sents[0]; assert(bounded.n > 16); assert.equal(bounded.bases.length,16);
+  k.reset(71); k.feed(warm + warm2 + cold);
+  assert.equal(D().from,c.inspect.drama().sents[1].eco.biome, 'batch input also uses sentence snapshot, not stale rendered seed');
+  assert.equal(D().from,'star'); k.advance(2.6);
+  assert(Math.abs(c.inspect.drama().starOffset + 2.5) < .01, 'star pulse rewinds 2.5 seconds');
+  assert(Math.abs(D().shift + .35) < .01); k.advance(2);
+  assert.equal(c.inspect.drama().starOffset,-2.5, 'star pulse does not snap back');
+  // 11. Reduced motion records and sounds the events, but never draws their word particles.
+  const reduced = client(false, false, {reduced:true, deny:true, benchmark:true});
+  const rk = reduced.k; rk.reset(71); rk.extreme.enable(false);
+  for (const text of [warm, warm2, cold]) { rk.feed(text); rk.advance(1.3); }
+  assert.equal(rk.drama.log()[0].kind, 'turn'); assert.equal(rk.drama.sounds().turn, 1);
+  assert.equal(reduced.element('faceLabel').textContent, '天氣倒轉了。'); assert.equal(rk.life.state().face.shown, false);
+  rk.reset(71);
+  for (const text of echoLines) { rk.feed(text); rk.advance(1.3); }
+  assert.equal(rk.drama.log()[0].kind, 'echo'); assert.equal(rk.life.state().face.motes, 0);
+  assert.equal(rk.life.state().face.shown, false); assert.match(reduced.element('faceLabel').textContent, /「雨」回來了，第 1 句。/);
+  rk.reset(71); rk.feed('憤怒生氣……'); rk.advance(1.1);
+  assert.equal(reduced.element('faceLabel').textContent, '停住了。'); rk.feed('花'); assert.equal(rk.drama.sounds().hush, 1);
+  // 12. Only confirmed model sentences count; turns additionally need an arc or a turning word.
+  for (const [arc, role, expected] of [['轉折','情',1], ['推進','情',0], ['推進','轉',1]]) {
+    const model = client(false, false, {deny:true, benchmark:true}), mk = model.k;
+    mk.reset(71); mk.extreme.enable(false); mk.judge.mode('llm');
+    let answer;
+    mk.judge.oracle(req => new Promise(resolve => { answer = () => resolve(uReply(req.parts.map(t => {
+      const cold = t.includes('冷'); return uPart(cold ? '哀' : '喜', cold ? -80 : 80, 40,
+        {arc:cold ? arc : '推進', words:[uWord(cold ? '冷' : '暖', cold ? '哀' : '喜', cold ? -80 : 80, 40, cold ? role : '情')]});
+    }))); }));
+    for (const text of ['暖快樂。','暖幸福。','冷悲傷。']) {
+      mk.feed(text); mk.advance(.2); assert.equal(mk.drama.log().length, 0, 'pending readings never trigger');
+      for (let i = 0; !answer && i < 20; i++) await sleep(5);
+      assert(answer, 'model request was sent'); const respond = answer; answer = null; respond(); await sleep(0); mk.advance(.1);
+    }
+    assert.equal(mk.drama.log().filter(e => e.kind === 'turn').length, expected, arc + '/' + role);
+    mk.judge.mode('lexicon'); mk.judge.oracle(null);
+  }
+  // 13. Logs are deterministic and returned by value, and reset clears clocks, memory and counters.
+  assert.deepEqual(run(true).log, on.log);
+  reset(); lines([warm,warm2,cold]); const copy = L(); copy[0].kind = 'changed'; assert.equal(L()[0].kind, 'turn');
+  reset(); assert.deepEqual([D().offset,D().shift,D().cooldown,D().hushCooldown,D().sents,L().length], [0,0,0,0,0,0]);
+  assert.deepEqual({...k.drama.sounds()}, {turn:0,echo:0,hush:0}); assert.equal(D().rate, 1);
+  // 14. Source and runtime both keep the original random/storage footprint.
+  const src = fs.readFileSync(__dirname + '/../src/keyfall-bouquet.html', 'utf8');
+  assert.equal(src.split('\n').filter(line => line.includes('Math.random')).length, 12);
+  assert.deepEqual([...new Set([...src.matchAll(/localStorage\.\w+\(\s*([^,\n)]+)/g)].map(m => m[1]))].sort(),
+    ["'keyfall.' + name", "'keyfall.compass'", "'keyfall.face'", "'keyfall.judge'", "'keyfall.llmKey'", "'keyfall.memory'", "'keyfall.name'", "'keyfall.voice'", 'SHAPE_KEY', 'this.path'].sort());
+  const allowed = new Set(['keyfall.shape.v1','keyfall.memory','keyfall.name','keyfall.judge',roomKey]);
+  for (const key of disk.keys()) if (!beforeKeys.has(key)) assert(allowed.has(key), 'new storage key: ' + key);
+  console.log('Passed drama: turn/echo/hush thresholds and phases, priority/cooldowns, interruptions, faces/whispers, unchanged growth/ecology, zero idle offset, reduced motion, confirmed model readings, determinism and unchanged random/storage footprint.');
+}
+
 async function testExtreme() {
   const beforeKeys = new Set(disk.keys());
   const c = client(false, false, { width: 1280, height: 800 });
@@ -4473,6 +4763,7 @@ async function main() {
   await testImagery();
   await testSoundscape();
   await testExtreme();
+  await testDrama();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -4498,7 +4789,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme};
+  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {
