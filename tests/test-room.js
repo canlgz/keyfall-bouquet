@@ -2495,6 +2495,11 @@ async function testExtreme() {
   assert.equal(sawSurprise, 'ashSprout', 'despair surprise === ashSprout');
   assert.equal(sawSprouts, 1, 'despair sprouts === 1');
   assert(sproutSnap, 'captured grown ashSprout geometry');
+  assert.equal(sproutSnap.word, '死');
+  assert.equal(sproutSnap.mode, 'parts');
+  assert.deepEqual([...sproutSnap.parts], ['一', '夕', '匕']);
+  assert.deepEqual(Array.from(sproutSnap.petals, p => p.glyph), Array.from('一夕匕'.repeat(4)));
+  assert.equal(k.extreme.sounds().petalPluck, 12, 'one pluck per arriving petal');
   assert(sproutSnap.height >= 0.34 && sproutSnap.height <= 0.44, 'ashSprout height in 0.34..0.44: ' + sproutSnap.height);
   assert(sproutSnap.r >= 0.40 && sproutSnap.r <= 0.52, 'ashSprout radius near 0.45: ' + sproutSnap.r);
   assert(sproutSnap.dot >= 0.85, 'ashSprout spawns in front of camera (dot >= 0.85): dot=' + sproutSnap.dot);
@@ -2504,6 +2509,85 @@ async function testExtreme() {
   assert(sawAsh > 0, 'despair produced ash > 0: ' + sawAsh);
   assert.equal(X().sprouts, 1, 'white sprout stays on table after recover');
   assert(X().cooldown > 50, '60s cooldown started after recover: ' + X().cooldown);
+
+  // Drive the real word reader and stop just after the sprout is born.
+  const growWord = (word) => {
+    k.reset(7);
+    k.feed((/[a-z]/i.test(word) ? word + ' ' : word).repeat(20));
+    for (let i = 0; i < 28 && !X().sprouts; i++) k.advance(1);
+    const sp = k.extreme.sprouts().at(-1);
+    assert.equal(sp?.word, word, 'dominant word retained for ' + word);
+    return sp;
+  };
+  const mixed = growWord('心碎');
+  assert.equal(mixed.mode, 'mixed');
+  assert.deepEqual(Array.from(mixed.petals, p => p.char), Array.from('心碎'.repeat(6)));
+  assert.deepEqual(Array.from(mixed.petals.filter(p => p.char === '碎'), p => p.glyph), Array.from('石卒'.repeat(3)));
+  assert(mixed.petals.filter(p => p.char === '心').every(p => p.glyph === null && Number.isInteger(p.shard)));
+  const starts = Array.from(mixed.petals, p => p.startAt).sort((a, b) => a - b);
+  starts.forEach((at, i) => assert(Math.abs(at - (1.45 + .06 * i)) < 1e-6));
+  function atSproutAge(age) {
+    k.advance(age - k.extreme.sprouts().at(-1).age);
+    return k.extreme.sprouts().at(-1);
+  }
+  assert.equal(atSproutAge(1.0).phase, 'word');
+  assert.equal(atSproutAge(1.42).phase, 'word');
+  assert.equal(atSproutAge(1.46).phase, 'split');
+  atSproutAge(2.32);
+  assert.equal(k.extreme.sounds().petalPluck, 0);
+  atSproutAge(2.36);
+  assert.equal(k.extreme.sounds().petalPluck, 1);
+  atSproutAge(3.03);
+  assert.equal(k.extreme.sounds().petalPluck, 12);
+  assert.equal(k.extreme.sounds().chime, 0);
+  assert.equal(atSproutAge(3.16).phase, 'flower');
+  assert.equal(k.extreme.sounds().chime, 1);
+
+  const cut = growWord('孤單');
+  assert.equal(cut.mode, 'shards');
+  assert.deepEqual(Array.from(cut.shards, s => s.char), ['孤', '單']);
+  assert.equal(cut.parts, cut.shards.reduce((sum, s) => sum + s.count, 0));
+  assert.deepEqual(Array.from(cut.petals, p => p.char), Array.from('孤單'.repeat(6)));
+  for (const { char, count, angles } of cut.shards) {
+    assert(count === 4 || count === 5, char + ' has 4–5 shards');
+    const petals = cut.petals.filter(p => p.char === char);
+    assert(petals.every(p => p.glyph === null && Number.isInteger(p.shard) && p.shard >= 0 && p.shard < count));
+    assert.equal(new Set(petals.map(p => p.shard)).size, count, 'all shards appear on the rings');
+    assert.equal(angles.length, 3);
+    for (let i = 0; i < angles.length; i++) for (const other of angles.slice(i + 1)) {
+      const delta = Math.abs(angles[i] - other);
+      assert(Math.min(delta, Math.PI - delta) >= 25 * Math.PI / 180, 'cut lines at least 25 degrees apart');
+    }
+  }
+  k.advance(30);
+  assert.deepEqual(k.extreme.sprouts().at(-1).shards, cut.shards, 'cuts stay fixed after the spotlight');
+  assert.deepEqual(growWord('孤單').shards, cut.shards, 'same seed and input reproduce each cut angle');
+  const single = growWord('痛');
+  assert.equal(single.mode, 'shards');
+  assert(single.parts === 4 || single.parts === 5);
+  for (const word of ['death', 'despair', 'not happy']) {
+    const en = growWord(word), letters = word.match(/[a-z]/g).slice(0, 6);
+    assert.equal(en.mode, 'letters');
+    assert.deepEqual([...en.parts], letters);
+    assert.deepEqual(Array.from(en.petals, p => p.glyph), Array.from({length: 12}, (_, i) => letters[i % letters.length]));
+  }
+  // Only glyph availability is simulated here. Exercise both sides of the last-resort fallback.
+  const getContext = NodeElement.prototype.getContext;
+  let missingGlyph = '夕';
+  try {
+    NodeElement.prototype.getContext = function (...args) {
+      const g = getContext.apply(this, args), measure = g.measureText;
+      g.measureText = char => char === missingGlyph ? { width: 0 } : measure(char);
+      return g;
+    };
+    assert.equal(growWord('死').mode, 'shards', 'missing part still permits cutting the original glyph');
+    missingGlyph = '死';
+    const fallback = growWord('死');
+    assert.equal(fallback.mode, 'fallback');
+    assert.deepEqual([...fallback.parts], ["'", ',', '.', '`', '|']);
+  } finally {
+    NodeElement.prototype.getContext = getContext;
+  }
 
   // 1b. 臉在 build 期間自然走完而不凍住，且不觸發新臉
   k.reset(7);
@@ -2654,13 +2738,13 @@ async function testExtreme() {
   assert(inPause && pauseSteps >= 8, 'observed pause phase for >= 2s: steps=' + pauseSteps);
 
   // 4. 回來沒有損壞: mult all 1 after recover; control group with enable(false) has identical flower s, steps, and charge
-  const runCompare = (enabled) => {
+  const runCompare = (enabled, text) => {
     const x = client(false, false, { width: 1280, height: 800 });
     x.k.extreme.enable(enabled);
     x.k.reset(13);
     x.k.feed('今天天氣很好。');
     x.k.advance(0.5);
-    x.k.feed('喜'.repeat(40));
+    x.k.feed(text);
     const snaps = [];
     for (let i = 0; i < 50; i++) {
       x.k.advance(1.0);
@@ -2677,13 +2761,15 @@ async function testExtreme() {
     }
     return snaps;
   };
-  const onSnaps = runCompare(true);
-  const offSnaps = runCompare(false);
-  assert.equal(onSnaps.at(-1).phase, '', 'extreme finished before final snapshot');
-  assert.deepEqual(onSnaps.at(-1).mult, { sat: 1, scale: 1, spin: 1, glow: 1, weather: 1 }, 'all mult return to 1 after recover');
-  for (let i = 0; i < onSnaps.length; i++) {
-    assert.equal(onSnaps[i].charge, offSnaps[i].charge, 'charge identical to control at t=' + onSnaps[i].t);
-    assert.deepEqual(onSnaps[i].flowers, offSnaps[i].flowers, 'every flower s and steps identical to control at t=' + onSnaps[i].t);
+  for (const text of ['喜'.repeat(40), '心碎'.repeat(20)]) {
+    const onSnaps = runCompare(true, text);
+    const offSnaps = runCompare(false, text);
+    assert.equal(onSnaps.at(-1).phase, '', 'extreme finished before final snapshot');
+    assert.deepEqual(onSnaps.at(-1).mult, { sat: 1, scale: 1, spin: 1, glow: 1, weather: 1 }, 'all mult return to 1 after recover');
+    for (let i = 0; i < onSnaps.length; i++) {
+      assert.equal(onSnaps[i].charge, offSnaps[i].charge, 'charge identical to control at t=' + onSnaps[i].t);
+      assert.deepEqual(onSnaps[i].flowers, offSnaps[i].flowers, 'every flower s and steps identical to control at t=' + onSnaps[i].t);
+    }
   }
 
   // 5. 不會誤觸: 很難過。×5, 很快樂。×5, and alternating 喜/死 ×40 do not trigger
@@ -2830,11 +2916,14 @@ async function testExtreme() {
   still.k.feed('今天天氣很好。');
   still.k.advance(0.5);
   still.k.feed('死'.repeat(40));
-  const stillDespairPhases = runUntilDone(still, 55, 1.0);
+  const stillDespairPhases = runUntilDone(still, 55, .5, st => {
+    if (st.sprouts) assert.equal(still.k.extreme.sprouts()[0].phase, 'flower', 'reduced motion immediately shows settled petals');
+  });
   assert.deepEqual(stillDespairPhases.filter(Boolean), ['build', 'peak', 'pause', 'surprise', 'recover'], 'reduced motion despair completes all phases');
   assert.equal(still.k.extreme.state().flashes, 0, 'reduced motion despair flashes === 0');
   assert.equal(still.k.extreme.state().dim, 0, 'reduced motion despair dim === 0 after recover');
   assert.equal(still.k.extreme.sounds().thud, 1, 'reduced motion despair thud intent === 1');
+  assert.equal(still.k.extreme.sounds().petalPluck, 0, 'reduced motion skips petal flights and their plucks');
   assert.equal(still.k.extreme.sounds().chime, 1, 'reduced motion despair chime intent === 1');
 
   // 10. 同桌與示範不觸發: room mode & recital do not trigger
@@ -2888,7 +2977,7 @@ async function testExtreme() {
     if (!beforeKeys.has(key)) assert(allowedNew.has(key), 'no new localStorage key: ' + key);
   }
 
-  console.log('Passed extreme: despair ashSprout, ecstasy petalRecall & fallback, silent pause, zero flower damage vs control, no false triggers, mid-build rewrite, 60s cooldown, care-first helpline, reduced motion, room/recital exclusion, determinism, and zero new storage or Math.random.');
+  console.log('Passed extreme: ashSprout whole word, parts, shards, letters and arrival plucks, ecstasy petalRecall & fallback, silent pause, zero flower damage vs control, no false triggers, mid-build rewrite, 60s cooldown, care-first helpline, reduced motion, room/recital exclusion, determinism, and zero new storage or Math.random.');
 }
 async function testBrambleRoom() {
   const a=client(), b=client(true,true,{reduced:true}), watcher=client(), group=[a,b,watcher];

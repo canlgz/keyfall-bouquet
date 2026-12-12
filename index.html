@@ -303,7 +303,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.8 · 2026-12-12</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.9 · 2026-12-12</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -340,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.8 · 2026-12-12</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.9 · 2026-12-12</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -368,7 +368,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.8', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.9', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -8875,7 +8875,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     return out;
   }
-  // ---- 極端、停頓、意外與照顧優先 (v2.6 / v2.8) ----
+  // ---- 極端、停頓、意外與照顧優先 (v2.6–v2.9) ----
   // Solo live typing only; never modifies flower data, bouquet RNG, or localStorage.
   const EX_WINDOW = 12;
   const EX_MIN_MATCH = 10;
@@ -8905,7 +8905,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const EX_ASH_FADE = 5.0;
   const EX_SPROUT_GROW = 3.5;
   const EX_SPROUT_STEM_SEC = 0.85;
-  const EX_SPROUT_PETAL_STEP = 0.18;
+  const EX_SPROUT_SPLIT_AT = EX_SPROUT_STEM_SEC + 0.6;
+  const EX_SPROUT_FLIGHT = 0.9;
+  const EX_SPROUT_PETAL_STEP = 0.06;
+  const EX_SPROUT_WORD_SCALE = 1.4;
   const EX_SPROUT_PETALS = 12;
   const EX_SPROUT_CORE_AT = 3.15;
   const EX_SPROUT_LIFE = 600.0;
@@ -8919,19 +8922,36 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const EX_RECALL_HOLD = 4.0;
   const EX_CARE_SEC = 180.0;
   const EX_SURPRISES = { despair: ['ashSprout'], ecstasy: ['petalRecall'] };
-  const EX_STROKES = {
-    '死': ['一', '夕', '匕'],
-    '絕': ['糸', '色'],
-    '痛': ['疒', '甬'],
-    '哀': ['亠', '口', '衣'],
-    '失': ['丿', '夫'],
-    '悲': ['非', '心'],
-    '苦': ['艹', '古'],
-    '恨': ['忄', '艮'],
-    '淚': ['氵', '戾'],
-    '孤': ['子', '瓜'],
-    '寂': ['宀', '叔'],
-    '怕': ['忄', '白']
+  // Appendix A.1, with each part's starting centre in em relative to its whole glyph.
+  const EX_PARTS = {
+    死: [['一', 0, -.35], ['夕', .08, -.15], ['匕', .24, .20]],
+    悲: [['非', 0, -.20], ['心', 0, .27]],
+    碎: [['石', -.27, 0], ['卒', .20, 0]],
+    忘: [['亡', 0, -.22], ['心', 0, .25]],
+    愁: [['秋', 0, -.22], ['心', 0, .25]],
+    悶: [['門', 0, -.08], ['心', 0, .15]],
+    忍: [['刃', 0, -.22], ['心', 0, .25]],
+    怕: [['忄', -.30, 0], ['白', .18, 0]],
+    怒: [['奴', 0, -.22], ['心', 0, .25]],
+    慌: [['忄', -.30, 0], ['荒', .18, 0]],
+    悔: [['忄', -.30, 0], ['每', .18, 0]],
+    恐: [['工', -.22, -.22], ['凡', .22, -.22], ['心', 0, .25]],
+    寞: [['宀', 0, -.32], ['莫', 0, .13]],
+    絕: [['糸', -.25, 0], ['刀', .22, -.10]],
+    斷: [['幺', -.31, -.22], ['幺', -.14, .19], ['斤', .25, 0]],
+    離: [['离', -.23, 0], ['隹', .26, 0]],
+    別: [['另', -.19, 0], ['刂', .32, 0]],
+    滅: [['氵', -.32, 0], ['戌', .16, -.06], ['火', .10, .18]],
+    崩: [['山', 0, -.27], ['朋', 0, .17]],
+    煩: [['火', -.26, 0], ['頁', .22, 0]],
+    茫: [['艹', 0, -.30], ['氵', -.25, .13], ['亡', .18, .13]],
+    落: [['艹', 0, -.30], ['氵', -.25, .13], ['各', .18, .13]],
+    泣: [['氵', -.29, 0], ['立', .18, 0]],
+    哭: [['口', -.22, -.25], ['口', .22, -.25], ['犬', 0, .16]],
+    哀: [['亠', 0, -.34], ['口', 0, -.06], ['衣', 0, .22]],
+    苦: [['艹', 0, -.30], ['古', 0, .15]],
+    暗: [['日', -.26, 0], ['音', .20, 0]],
+    懼: [['忄', -.31, 0], ['目', .01, -.25], ['目', .29, -.25], ['隹', .15, .18]]
   };
   const EX_FALLBACK_STROKES = ["'", ',', '.', '`', '|'];
   const EX_CARE_PHRASES = [
@@ -9374,7 +9394,174 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       counts.set(w, n);
       if (n >= bestCount) { bestCount = n; bestWord = w; }
     }
-    return bestWord ? Array.from(bestWord)[0] : '';
+    return bestWord;
+  }
+  function exSproutFontSize(zoom) {
+    return Math.max(W <= 620 ? 18 : 24, cw * 7.6 * clamp(zoom, 0.85, 1.38));
+  }
+  function sproutCutCenter(g, rays, x, y) {
+    // A cut through the gap in 八 or 二 can leave a completely blank petal.
+    // If a sector has too little ink, join the same cuts on the nearest stroke.
+    const side = g.canvas.width, rgba = g.getImageData(0, 0, side, side).data;
+    const inkAt = i => rgba[i * 4] > 150 && rgba[i * 4 + 3] > 160;
+    const counts = rays.map(() => 0);
+    let ink = 0, best = Infinity, nearX = x, nearY = y;
+    for (let py = 1; py < side - 1; py++) for (let px = 1; px < side - 1; px++) {
+      const i = py * side + px;
+      if (!inkAt(i)) continue;
+      const dx = px + .5 - x, dy = py + .5 - y;
+      const angle = (Math.atan2(dy, dx) + TAU) % TAU;
+      const next = rays.findIndex(a => a >= angle);
+      counts[next < 0 ? 0 : next]++;
+      ink++;
+      const dist = dx * dx + dy * dy;
+      if (dist < best && inkAt(i - 1) && inkAt(i + 1) && inkAt(i - side) && inkAt(i + side)) {
+        best = dist;
+        nearX = px + .5;
+        nearY = py + .5;
+      }
+    }
+    return counts.some(n => n < ink * .025) ? [nearX, nearY] : [x, y];
+  }
+  function sproutGlyphContext(size) {
+    const glyph = document.createElement('canvas');
+    const em = size * 2; // A 2× backing store keeps the 1.4× intact glyph sharp at the split.
+    glyph.width = glyph.height = Math.ceil(em * 1.6);
+    const g = glyph.getContext('2d');
+    if (!g) return null;
+    g.font = `700 ${em}px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.lineWidth = Math.max(3 / size, .12) * em;
+    g.strokeStyle = 'rgba(6,4,10,0.92)';
+    g.fillStyle = '#eeeae2';
+    return g;
+  }
+  function sproutGlyphMetrics(g, char) {
+    if (!g || !char) return null;
+    const m = g.measureText(char);
+    if (!m.width || m.actualBoundingBoxAscent + m.actualBoundingBoxDescent === 0) return null;
+    // A missing character can have normal text metrics but render the font's .notdef box.
+    const missing = '\u{10ffff}', box = g.measureText(missing);
+    if (m.actualBoundingBoxLeft !== undefined &&
+        ['width', 'actualBoundingBoxLeft', 'actualBoundingBoxRight', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent']
+          .every(key => m[key] === box[key])) {
+      const side = g.canvas.width;
+      const sample = c => {
+        g.clearRect(0, 0, side, side);
+        g.fillText(c, side / 2, side / 2);
+        return g.getImageData(0, 0, side, side).data;
+      };
+      const reference = sample(missing), actual = sample(char);
+      if (actual.every((value, i) => value === reference[i])) return null;
+    }
+    return m;
+  }
+  function cutSproutGlyph(sp, char, index, size, g, m) {
+    const glyph = g.canvas, side = glyph.width, center = side / 2, em = size * 2;
+    g.clearRect(0, 0, side, side);
+    g.strokeText(char, center, center);
+    g.fillText(char, center, center);
+    const pad = Math.ceil(g.lineWidth / 2) + 1;
+    const left = Math.max(0, Math.floor(center - (m.actualBoundingBoxLeft ?? em / 2)) - pad);
+    const right = Math.min(side, Math.ceil(center + (m.actualBoundingBoxRight ?? em / 2)) + pad);
+    const top = Math.max(0, Math.floor(center - (m.actualBoundingBoxAscent ?? em / 2)) - pad);
+    const bottom = Math.min(side, Math.ceil(center + (m.actualBoundingBoxDescent ?? em / 2)) + pad);
+    const hash = salt => faceHash(sp.serial, char.codePointAt(0) + index, salt);
+    // Three line directions, nominally 60° apart with at most 8° of jitter each.
+    // One or two cuts stop at the central junction, leaving four or five pieces.
+    const turn = hash(2) * Math.PI;
+    const angles = [0, 1, 2].map(i => (turn + (i * 60 + (hash(3 + i) - .5) * 16) * Math.PI / 180 + TAU) % TAU);
+    const rays = [angles[0], (angles[0] + Math.PI) % TAU, angles[1], (angles[2] + Math.PI) % TAU];
+    if (hash(6) < .5) rays.push((angles[1] + Math.PI) % TAU);
+    rays.sort((a, b) => a - b);
+    const [cx, cy] = sproutCutCenter(g, rays, left + (right - left) * (.46 + .08 * hash(0)),
+      top + (bottom - top) * (.46 + .08 * hash(1)));
+    // Walk the glyph rectangle in angular order. Consecutive rays and any corners
+    // between them bound a tile exactly, including its offset in the intact letter.
+    const edge = rays.map(a => {
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const r = Math.min((dx >= 0 ? right - cx : left - cx) / dx, (dy >= 0 ? bottom - cy : top - cy) / dy);
+      return { a, x: cx + r * dx, y: cy + r * dy, ray: true };
+    });
+    for (const x of [left, right]) for (const y of [top, bottom]) {
+      edge.push({ a: (Math.atan2(y - cy, x - cx) + TAU) % TAU, x, y });
+    }
+    edge.sort((a, b) => a.a - b.a);
+    const pieces = [];
+    for (let i = 0; i < edge.length; i++) {
+      if (!edge[i].ray) continue;
+      const polygon = [{ x: cx, y: cy }, edge[i]];
+      let j = i;
+      do {
+        j = (j + 1) % edge.length;
+        polygon.push(edge[j]);
+      } while (!edge[j].ray);
+      const xs = polygon.map(p => p.x), ys = polygon.map(p => p.y);
+      const x = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys));
+      const image = document.createElement('canvas');
+      image.width = Math.ceil(Math.max(...xs)) - x;
+      image.height = Math.ceil(Math.max(...ys)) - y;
+      const tile = image.getContext('2d');
+      if (!tile) return null;
+      tile.translate(-x, -y);
+      tile.beginPath();
+      tile.moveTo(cx, cy);
+      for (const p of polygon.slice(1)) tile.lineTo(p.x, p.y);
+      tile.closePath();
+      tile.clip();
+      tile.drawImage(glyph, 0, 0);
+      pieces.push({ image, index: pieces.length, x: (x + image.width / 2 - center) / em, y: (y + image.height / 2 - center) / em,
+        w: image.width / em, h: image.height / em, dx: Math.cos(edge[i].a), dy: Math.sin(edge[i].a) });
+    }
+    return { char, angles: angles.map(a => a % Math.PI), pieces };
+  }
+  function prepareSproutPetals(sp, size) {
+    const letters = /^[a-z]+(?:['’ -]+[a-z]+)*$/i.test(sp.word);
+    const chars = letters ? sp.word.match(/[a-z]/gi).slice(0, 6) : Array.from(sp.word).slice(0, 2);
+    sp.display = letters ? sp.word : chars.join('');
+    sp.shards = [];
+    const g = sproutGlyphContext(size);
+    const groups = (chars.length ? chars : ['']).map((char, i) => {
+      const metrics = sproutGlyphMetrics(g, char), parts = EX_PARTS[char];
+      if (metrics && letters) return { mode: 'letters', pieces: [{ glyph: char, x: 0, y: 0 }] };
+      if (metrics && parts && parts.every(([glyph]) => sproutGlyphMetrics(g, glyph))) {
+        return { mode: 'parts', pieces: parts.map(([glyph, x, y]) => ({ glyph, x, y })) };
+      }
+      const shards = metrics && cutSproutGlyph(sp, char, i, size, g, metrics);
+      if (shards) {
+        sp.shards.push(shards);
+        return { mode: 'shards', pieces: shards.pieces };
+      }
+      return { mode: 'fallback', pieces: EX_FALLBACK_STROKES.map(glyph => ({ glyph, x: 0, y: 0 })) };
+    });
+    sp.mode = groups.every(g => g.mode === groups[0].mode) ? groups[0].mode : 'mixed';
+    if (sp.mode === 'fallback') sp.display = '';
+    const parts = groups.map(g => g.mode === 'shards' ? g.pieces.length : g.pieces.map(p => p.glyph));
+    sp.parts = sp.mode === 'shards' ? parts.reduce((a, b) => a + b, 0) : sp.mode === 'mixed' ? parts : parts.flat();
+    // Measure once in em so every letter starts where it appeared in the whole word.
+    ctx.save();
+    ctx.font = `700 ${size}px ${FONT}`;
+    const widths = Array.from(sp.display, c => ctx.measureText(c).width / size);
+    ctx.restore();
+    let cursor = -widths.reduce((a, b) => a + b, 0) / 2;
+    sp.origins = widths.map(w => { const x = cursor + w / 2; cursor += w; return x; });
+    const origins = letters ? sp.origins.filter((_, i) => /[a-z]/i.test(sp.display[i])) : sp.origins;
+    const first = Math.floor(faceHash(sp.serial, 19, 7) * EX_SPROUT_PETALS);
+    sp.petals = Array.from({ length: EX_SPROUT_PETALS }, (_, i) => {
+      const source = i % groups.length, group = groups[source];
+      const piece = group.pieces[Math.floor(i / groups.length) % group.pieces.length];
+      const rank = (i - first + EX_SPROUT_PETALS) % EX_SPROUT_PETALS;
+      return { char: chars[source] || '', mode: group.mode, piece, origin: origins[source] || 0,
+        startAt: EX_SPROUT_SPLIT_AT + rank * EX_SPROUT_PETAL_STEP };
+    });
+  }
+  function sproutHeadPhase(sp, age) {
+    if (MOTION < 1) return 'flower';
+    if (age < EX_SPROUT_STEM_SEC) return 'stem';
+    if (age < EX_SPROUT_SPLIT_AT && sp.display) return 'word';
+    return age < EX_SPROUT_CORE_AT ? 'split' : 'flower';
   }
   function spawnAshSprout() {
     const cYaw = Number.isFinite(ca) ? ca : Math.cos(yaw || 0);
@@ -9394,8 +9581,6 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const rz = r * Math.cos(ang);
     const wx = cYaw * rx - sYaw * rz;
     const wz = sYaw * rx + cYaw * rz;
-    const ch = dominantExtremeChar();
-    const strokes = EX_STROKES[ch] || EX_FALLBACK_STROKES;
     const active = ex.sprouts.filter(sp => !sp.retiring);
     if (active.length >= EX_SPROUT_MAX) {
       const oldest = active[0];
@@ -9404,7 +9589,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       oldest.fadeDur = 2.5;
     }
     const sp = {
-      wx, wz, ch, strokes,
+      wx, wz, word: dominantExtremeChar(),
       born: simTime,
       fadeAt: simTime + EX_SPROUT_LIFE * 1000,
       fadeDur: 4.0,
@@ -9416,6 +9601,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       pluckedCount: MOTION < 1 ? EX_SPROUT_PETALS : 0,
       chimeDone: false
     };
+    const top = exProjectDepth(wx + sp.leanX, TABLE_Y + sp.height, wz + sp.leanZ);
+    prepareSproutPetals(sp, exSproutFontSize(top.zoom));
     ex.sprouts.push(sp);
     ex.spotSprout = ser;
     for (let i = 0; i < ex.ash.length; i++) {
@@ -9814,7 +10001,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         if (simTime >= sp.fadeAt + sp.fadeDur * 1000) continue;
         const age = Math.max(0, (simTime - sp.born) / 1000);
         if (MOTION === 1) {
-          while (sp.pluckedCount < EX_SPROUT_PETALS && age >= EX_SPROUT_STEM_SEC + sp.pluckedCount * EX_SPROUT_PETAL_STEP) {
+          while (sp.pluckedCount < EX_SPROUT_PETALS && age >= EX_SPROUT_SPLIT_AT + EX_SPROUT_FLIGHT + sp.pluckedCount * EX_SPROUT_PETAL_STEP) {
             extremeSproutSound(sp, sp.pluckedCount);
             sp.pluckedCount++;
           }
@@ -10172,7 +10359,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (simTime > sp.fadeAt) fadeOut = 1 - smooth(clamp01((simTime - sp.fadeAt) / (sp.fadeDur * 1000)));
     if (fadeOut <= 0.01) return;
     const reduced = MOTION < 1;
-    const alpha = (reduced ? smooth(clamp01(age / 0.45)) : smooth(clamp01(age / 0.35))) * fadeOut;
+    const alpha = (reduced ? 1 : smooth(clamp01(age / 0.35))) * fadeOut;
     const stemProg = reduced ? 1 : smooth(clamp01(age / EX_SPROUT_STEM_SEC));
     const curH = sp.height * stemProg;
     const topX = sp.wx + sp.leanX;
@@ -10182,7 +10369,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const head = exProjectDepth(sp.wx + sp.leanX * stemProg, TABLE_Y + curH, sp.wz + sp.leanZ * stemProg);
     const zScale = clamp(fullHead.zoom, 0.85, 1.38);
     const minGlyph = W <= 620 ? 16 : 22;
-    const outerSz = Math.max(minGlyph + 2, cw * 7.6 * zScale);
+    const outerSz = exSproutFontSize(fullHead.zoom);
     const innerSz = Math.max(minGlyph, outerSz * 0.88);
     const petalR = Math.max(outerSz * 1.48, cw * 10.1 * zScale);
     // Spotlight glow behind the surprise (fixed in reduced motion).
@@ -10221,9 +10408,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         ctx.fillText(side < 0 ? ',' : "'", pt.x + side * stemSz * 0.55, pt.y + 1);
       }
     }
-    // Blossom head: stroke petals open one by one (every 0.18s), then core ✦ lights up.
-    const anyPetal = reduced || age >= EX_SPROUT_STEM_SEC;
-    if (anyPetal) {
+    const phase = sproutHeadPhase(sp, age);
+    if (phase !== 'stem') {
       const openFrac = reduced ? 1 : smooth(clamp01((age - EX_SPROUT_STEM_SEC) / (EX_SPROUT_GROW - EX_SPROUT_STEM_SEC)));
       if (!spotlighted || ex.spotAlpha <= 0.002) {
         const glowR = petalR * (1.7 + 0.45 * openFrac);
@@ -10243,37 +10429,55 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       ctx.lineJoin = 'round';
       ctx.shadowColor = 'rgba(6,4,10,0.96)';
       ctx.shadowBlur = 8;
-      const strokes = sp.strokes;
-      const rings = [
-        { n: 6, r: petalR * 1.04, off: 0, sz: outerSz, al: 0.96, baseIdx: 0 },
-        { n: 6, r: petalR * 0.56, off: Math.PI / 6, sz: innerSz, al: 1.0, baseIdx: 6 }
-      ];
-      for (let ri = 0; ri < rings.length; ri++) {
-        const ring = rings[ri];
-        ctx.font = `700 ${ring.sz.toFixed(1)}px ${FONT}`;
-        for (let k = 0; k < ring.n; k++) {
-          const pIdx = ring.baseIdx + k;
-          const pOpen = reduced ? 1 : smooth(clamp01((age - (EX_SPROUT_STEM_SEC + pIdx * EX_SPROUT_PETAL_STEP)) / 0.28));
-          if (pOpen <= 0.01) continue;
-          const ang = ring.off + (k / ring.n) * TAU;
-          const rad = ring.r * (0.28 + 0.72 * pOpen);
-          const px0 = head.x + Math.cos(ang) * rad;
-          const py0 = head.y + Math.sin(ang) * rad * 0.86;
-          const occ = exOccluded({ sx: (px0 / cw) * SS, sy: (py0 / ch) * SS, zoom: head.zoom }, 0.016);
-          ctx.globalAlpha = alpha * pOpen * ring.al * (occ ? 0.15 : 1);
-          const glyph = strokes[(k + ri) % strokes.length];
-          ctx.strokeText(glyph, px0, py0);
-          ctx.fillText(glyph, px0, py0);
+      const wordSz = outerSz * EX_SPROUT_WORD_SCALE;
+      if (phase === 'word') {
+        ctx.font = `700 ${wordSz}px ${FONT}`;
+        ctx.lineWidth = Math.max(3, outerSz * .12) * EX_SPROUT_WORD_SCALE;
+        ctx.globalAlpha = alpha * (exOccluded(head, .016) ? .15 : 1);
+        let i = 0;
+        for (const char of sp.display) {
+          const x = head.x + wordSz * sp.origins[i++];
+          ctx.strokeText(char, x, head.y);
+          ctx.fillText(char, x, head.y);
+        }
+        return;
+      }
+      for (let i = 0; i < sp.petals.length; i++) {
+        const petal = sp.petals[i], piece = petal.piece;
+        const inner = i >= 6, angle = (i % 6 + (inner ? .5 : 0)) * TAU / 6;
+        const radius = petalR * (inner ? .56 : 1.04);
+        const t = reduced ? 1 : clamp01((age - petal.startAt) / EX_SPROUT_FLIGHT);
+        const u = 1 - (1 - t) ** 3;
+        const tx = head.x + Math.cos(angle) * radius, ty = head.y + Math.sin(angle) * radius * .86;
+        const sx = head.x + (petal.origin + piece.x) * wordSz, sy = head.y + piece.y * wordSz;
+        let x = sx + (tx - sx) * u, y = sy + (ty - sy) * u;
+        if (piece.image && t < 1) {
+          // A quadratic Bézier leaves the intact glyph tangent to this tile's cut.
+          const bend = 2 * (1 - u) * u;
+          x = sx + bend * piece.dx * outerSz * .55 + u * u * (tx - sx);
+          y = sy + bend * piece.dy * outerSz * .55 + u * u * (ty - sy);
+        }
+        const fromSize = wordSz * (petal.mode === 'parts' ? .56 : 1);
+        const size = Math.max(minGlyph, fromSize + ((inner ? innerSz : outerSz) - fromSize) * u);
+        const occ = exOccluded({ sx: x / cw * SS, sy: y / ch * SS, zoom: head.zoom }, .016);
+        ctx.globalAlpha = alpha * (inner ? 1 : .96) * (occ ? .15 : 1);
+        if (piece.image) {
+          const w = piece.w * size, h = piece.h * size;
+          ctx.drawImage(piece.image, x - w / 2, y - h / 2, w, h);
+        } else {
+          ctx.font = `700 ${size}px ${FONT}`;
+          ctx.strokeText(piece.glyph, x, y);
+          ctx.fillText(piece.glyph, x, y);
         }
       }
+      if (phase !== 'flower') return;
       const coreProg = reduced ? 1 : smooth(clamp01((age - EX_SPROUT_CORE_AT) / 0.35));
       const coreOcc = exOccluded(head, 0.016);
-      ctx.font = `700 ${Math.max(minGlyph, outerSz * (coreProg > 0.02 ? 0.96 : 0.7)).toFixed(1)}px ${FONT}`;
-      ctx.fillStyle = coreProg > 0.02 ? '#fffaf0' : '#eeeae2';
-      ctx.globalAlpha = alpha * (coreProg > 0.02 ? (0.45 + 0.55 * coreProg) : 0.6) * (coreOcc ? 0.15 : 1);
-      const coreCh = coreProg > 0.02 ? '✦' : '·';
-      ctx.strokeText(coreCh, head.x, head.y);
-      ctx.fillText(coreCh, head.x, head.y);
+      ctx.font = `700 ${Math.max(minGlyph, outerSz * .96).toFixed(1)}px ${FONT}`;
+      ctx.fillStyle = '#fffaf0';
+      ctx.globalAlpha = alpha * (.45 + .55 * coreProg) * (coreOcc ? .15 : 1);
+      ctx.strokeText('✦', head.x, head.y);
+      ctx.fillText('✦', head.x, head.y);
     }
   }
   function drawExtreme() {
@@ -16197,7 +16401,15 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         const r = Math.hypot(sp.wx, sp.wz);
         const dot = r > 1e-6 ? (-sYaw * sp.wx + cYaw * sp.wz) / r : 0;
         const head = exProjectDepth(sp.wx + sp.leanX, TABLE_Y + sp.height, sp.wz + sp.leanZ);
+        const age = (simTime - sp.born) / 1000;
         return {
+          word: sp.word,
+          mode: sp.mode,
+          parts: Array.isArray(sp.parts) ? sp.parts.map(p => Array.isArray(p) ? p.slice() : p) : sp.parts,
+          shards: sp.shards.map(s => ({ char: s.char, count: s.pieces.length, angles: s.angles.slice() })),
+          petals: sp.petals.map(p => ({ char: p.char, glyph: p.piece.glyph ?? null, shard: p.piece.index ?? null, startAt: p.startAt })),
+          phase: sproutHeadPhase(sp, age),
+          age,
           wx: +sp.wx.toFixed(4),
           wz: +sp.wz.toFixed(4),
           r: +r.toFixed(4),
