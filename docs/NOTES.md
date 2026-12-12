@@ -615,3 +615,20 @@ Natural prose carries emotional weight across clause boundaries and couples the 
 - **Evaluation.** `tools/eval-undertone.js` runs `tests/undertone-cases.json` (32 cases written for this round, so a check of the prompt rather than a benchmark) against the live model. With `gpt-6-luna`, effort none: type hits 38/38, gap detected 15/15, plain sentences given a gap 0/9, open 2/2, revise 2/2; median 1.6 s, slowest 3.2 s; about 2,130 tokens in and 210 out per case.
 - **Tests.** `testUndertone` (`--only undertone`, 13 sections) and `tests/browser/undertone-test.js`. The judge test now expects the earlier sentence in `earlier`, not `context`.
 - **Known limits.** Surface and undertone are the model's judgement; with no evidence it gives gap 0, so irony that needs outside knowledge is missed. Revision reaches back three sentences inside one paragraph. The breathing is a colour shift, not a second species.
+
+## Spec v3.0 試作　花束走過的冷暖
+
+單人模式裡，每個有讀數的完整句子算一票。改讀可以從最近 16 句重算，桌面顯示最近 11 句和全篇平均。手動寫進物品的字不算進花束。示範有些行整行都寫在物品上，仍按那一行收一次。讀文章時，字幕寫到六成會先換生態，收句才換年輪。
+
+- 第 0 節的兩束同為春園，十二詞心情都為 19/12、5/12，生態冷暖仍有 1.710 和 1.477 的差別。固定同一束的花、心情和生態，只替換歷程，背光值為 .96875、−.6875，桌機外圈相差 .2542 弧度，手機約 .22772 弧度。音盒衰減為 .7000、.3748 秒。這是送給音訊函式的數值，未試聽。
+- 「雨，」「火，」都有意象，但冷暖為 0。無法用這兩個例子辨認轉向。局部轉動改看「溫柔，」和「難過，」。填滿花束後，指定位置也可能已換花或被荊棘扣住。同一組冷暖讀數無法區別不同故事。
+- 「雖然難過，可是開心。」按 .45 和 1.9 計權，句子冷暖約 1.425532，羅盤維持 .5。〈匆匆〉開頭的小鳥、盆栽兩行，辭典都是 1，內嵌預讀分別是 .165、.039。這些是不同讀法的結果，不代表作者心情。
+- 局部角度 .05～.095，手機最多 .07。外圈等 120～1,000 ms。年輪心材 .72、句圈 .72（驗收時由 .60、.55 調深），變色 700 ms，調色盤分 1/24 階。停手滿 22 秒，有四句以上才可能回想，取最近十一句裡排除最新一句後最濃的一圈，至少 |x| = .5，和當下冷暖相反的圈優先。加深至 1.8 倍，最多 1，外圈多轉 .10 弧度（手機 .075），升、停、退各 1.2、1.6、2.4 秒。完整值見 [規格與驗收紀錄](SPEC-v3.0-living-ecology.md) 及 `__kf.living.constants()`。
+
+### 部署後建議
+
+請兩人各看桌機、手機四對同格畫面，左右順序打散，關閉讀數，先靜音判斷哪束從冷處回暖，記下辨認線索。再遮住畫面，只聽音盒各試一次。每種尺寸每一輪合計八次，記下是否至少六次答對。這只是試看與試聽，不作研究結論。尚未進行。
+
+Claude 已在內建瀏覽器（Chrome）驗收桌機與手機的逐格畫面、盲辨與強制讀回效能，過程中修正年輪半徑反算的列向比例，見規格 12.4。Safari 未測。
+
+這次 Node 的十組整格場景相較 v2.12，中位數差 −0.10～+0.05 ms。只量待機天氣，增加 0.0016～0.0028 ms。各組中位數、P95 和未驗範圍列在規格第 12 節。

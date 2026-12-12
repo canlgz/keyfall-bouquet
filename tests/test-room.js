@@ -191,6 +191,87 @@ function client(local = true, fast = true, options = {}) {
     }
     const source=options.inspect ? script.replace('  window.__kf =', `
       window.inspectTable = {
+        history() { return structuredClone(living); },
+        tonesDuring(fn) {
+          const saved=tone; let calls=0;
+          tone=(...args)=>{calls++;return saved(...args);};
+          try { fn(); return calls; } finally { tone=saved; }
+        },
+        historyAt(s) {
+          Object.assign(living.s,s);
+          living.c=living.o=living.b=null;
+          living.C=living.O=s.x; living.B=s.H;
+          reflectReadings();
+        },
+        geometry() {
+          return structuredClone({yaw,charge,light:livingLight().light,typed,
+            flowers:flowers.map(f=>[f.s,f.steps,f.goal,f.open,f.spread,f.kind,f.look,f.born,f.sem,f.headBasis,f.posedBasis,f.tipY,f.cupPitch,f.headWorldX,f.headWorldY,f.headWorldZ]),
+            fall:petals.filter(p=>p.release).map(p=>[p.release.ox,p.release.oy,p.release.oz,p.landX,p.landZ,p.release.x,p.release.y])});
+        },
+        tableRadius(wx,wz) {
+          const out=project(wx,TABLE_Y,wz,{x:0,y:0});
+          return [tableRadiusAt(Math.floor(out.x),Math.floor(out.y*ar)),Math.hypot(wx,wz)];
+        },
+        timber() {
+          const colors=m=>Array.from(palette.slice(m*128,(m+1)*128));
+          return {raw:colors(WOOD),colors:Array.from({length:12},(_,i)=>colors(TABLE_RING+i)),
+            counts:Array.from({length:12},(_,i)=>tabletop.materials.filter(m=>m===TABLE_RING+i).length),
+            table:Array.from(surfaceCell,(s,i)=>s===TABLE_FACE?[i,s,cellGlyph[i],lum[i]]:null).filter(Boolean)};
+        },
+        place() {
+          const b=cv.getBoundingClientRect(),i=samples.findIndex(v=>v>>>24===TABLE_FACE);
+          armedKind='wave'; plotPointer({clientX:b.left+(i%sceneWidth+.5)*cw/SS,clientY:(b.top||0)+(Math.floor(i/sceneWidth)+.5)*ch/SS});
+          return [i,plots.focus];
+        },
+        own() { return article.sentences.map(s=>({v:s.ownV,a:s.ownA,gap:s.gap,ends:s.ends,read:s.read,by:s.by})); },
+        backdrop(biome) {
+          const out=[],old={};
+          for (const name of ['fillRect','moveTo','lineTo']) {
+            old[name]=ctx[name]; ctx[name]=(...args)=>out.push({name,args,a:ctx.globalAlpha,color:name==='fillRect'?ctx.fillStyle:ctx.strokeStyle});
+          }
+          try { drawEcologyWeather({...ecologySummary(),biome,depth:1,flourish:1}); }
+          finally { Object.assign(ctx,old); }
+          return out;
+        },
+        listen(on) {
+          const saved={audio,bus,dryBus,soundOn,tone},old={...sc},notes=[],filters=[];
+          const param={setTargetAtTime:(...a)=>filters.push(a)};
+          audio={state:on==='locked'?'suspended':'running',currentTime:12};
+          bus=dryBus={}; soundOn=on!=='muted'; tone=(...args)=>notes.push(args);
+          Object.assign(sc,{reverbIn:{},reverbs:[{seconds:sc.reverbSec}],window:[],lastAt:{...sc.lastAt,box:-1e9},counts:{...sc.counts},
+            log:[],beds:[{bornAt:0,biome:sc.biome,filter:{frequency:param},gain:{gain:{setTargetAtTime(){}}}}]});
+          try {
+            if (sc.bedLevel>=.1 && !['seed','weeds'].includes(sc.biome)) scUpdateBedAudio(simTime);
+            soundscapeBox(flowers[0],simTime);
+            return {notes,filters,intents:sc.log};
+          } finally { ({audio,bus,dryBus,soundOn,tone}=saved); Object.assign(sc,old); }
+        },
+        phases(opts) {
+          if ('phase' in opts) life.heart.phase=opts.phase;
+          if ('sleep' in opts) life.asleep=opts.sleep;
+          if ('dry' in opts) visualDry=opts.dry;
+          if ('grand' in opts) grandTime=opts.grand;
+          if ('hook' in opts) brambleHooks.fill(opts.hook);
+          if ('face' in opts) mien.phase=opts.face;
+          if ('quiet' in opts) quiet=opts.quiet;
+          if (opts.timeout) llm.queue[0].sent-=LLM_WAIT+5000;
+          livingTick();
+        },
+        local(slot,v,opts={}) {
+          const f=flowers.find(f=>f.slot===slot);
+          livingConfirm({id:typed,v,a:2,w:1,source:'live',by:'lexicon',index:-1,slot,born:f?.born,wx:f?.wx,wz:f?.wz,...opts});
+          return living.pick?.slot??null;
+        },
+        tie() {
+          const a=flowers[0],b=flowers[1],f=flowers.at(-1),old=[a.wx,b.wx,a.wz,b.wz,f.s];
+          a.wx=b.wx=f.wx; a.wz=b.wz=f.wz; f.s=0;
+          try { return this.local(f.slot,2); } finally { [a.wx,b.wx,a.wz,b.wz,f.s]=old; }
+        },
+        late(v) {
+          const f=llm.closed;
+          llmHold({kind:'word',word:'平安',base:'平安',reading:{v,a:1,f:1,c:0},sources:[f.sources[0]],weight:1});
+        },
+        persist() {saveShape();return readShape();},
         drama() { return {sents:drama.sents.map(p => ({...p, bases:p.bases.slice(), words:{...p.words}})), rgb:mien.rgb.slice(), old:{...drama.old}, starOffset:drama.starOffset, weatherTime:simTime / 1000 + rhythmDrift + drama.offset}; },
         moteSeeds, drawEcology, drawEcologyWeather,
         ecologyLayers() {
@@ -2886,6 +2967,423 @@ async function testDrama() {
   console.log('Passed drama: turn/echo/hush thresholds and phases, priority/cooldowns, interruptions, faces/whispers, unchanged growth/ecology, zero idle offset, reduced motion, confirmed model readings, determinism and unchanged random/storage footprint.');
 }
 
+async function testLiving() {
+  const make=(options={})=>{
+    const x=client(false,false,{benchmark:true,inspect:true,deny:true,width:1280,height:800,...options});
+    const ctx=x.element('view').getContext();
+    let alpha=1;
+    Object.defineProperty(ctx,'globalAlpha',{get:()=>alpha,set:v=>{assert(v>=0&&v<=1,'alpha '+v);alpha=v;}});
+    x.k.reset(7);
+    return Object.assign(x,{L:x.k.living,I:x.inspect});
+  };
+  const c=make(),{k,L,I}=c,h=L.constants(),near=(a,b,e=1e-6)=>assert(Math.abs(a-b)<=e,a+' != '+b);
+  const events=(kind,l=L)=>l.log().filter(r=>r.kind===kind), vals=(s,fields)=>fields.split(' ').map(f=>s[f]);
+  const check=(s,t,keys='k R P G H E')=>assert.deepEqual(vals(s,keys),vals(t,keys));
+  const frames=(n,x=c)=>x.k.advance(n/60);
+  const common='清晨，朋友回來，見面點頭，牽手，擁抱，一起散步，開心，快樂，幸福。';
+  const route=(x,warm,slow)=>{
+    const {k,L}=x;
+    k.reset(7);
+    const lines=warm?['美好。','平安。']:['難過。','難過。'];
+    lines.push('\n',common);
+    if (slow) for (const line of lines) { for(const ch of line){k.feed(ch);k.advance(.1);} k.advance(1); }
+    else k.feed(lines.join(''));
+    k.advance(10);
+    const s=L.state(),m=k.state();
+    assert.equal(m.ecology.biome,'spring'); near(m.ecology.v,warm?1.710:1.477,.001);
+    assert.deepEqual(vals(m.mood,'v a turn'),[19/12,5/12,0]);
+    const v=warm?2:-2,rows=[{v},{v,ends:true},{v:19/12,a:5/12},{v:2},{v:2},{v:2}];
+    const samples=L.sample(rows), reversed=L.sample(rows.map(r=>({...r,v:-r.v})));
+    samples.forEach((r,i)=>{near(r.H,-reversed[i].H);assert.equal(r.D,reversed[i].D);});
+    for(const z of [s,samples[2]])assert.deepEqual(vals(z,'R P G H'),warm?[.958333,1,.930556,.9625]:[-.641667,-1,-.402778,-.6775]);
+    assert.equal(samples[3].D,warm?120:472); assert.equal(samples[3].H,warm?.968854:-.377146);
+    const precise=x.I.history().s;
+    const a=L.pose(0),b=L.pose(3),t=L.rings(),wood=x.I.timber();
+    assert.equal(a.q,1);assert.equal(b.q,0);assert.equal(a.u,warm?.96875:-.6875);
+    assert.equal(t.radii.length,13);t.radii.forEach((v,i)=>near(v,.56+1.48*i/12));
+    assert(wood.counts.every(n=>n===192));near(t.target[0],h.core*s.G);
+    assert.deepEqual(t.target.slice(9,11),[v*h.ring/2,v*h.ring/2]);near(t.target[11],19/24*h.ring);
+    assert.deepEqual(t.shown,t.target);
+    const seq=events('sentence',L).map(r=>vals(r,'v a H D para'));
+    assert.equal(seq.length,3);assert.equal(events('word',L).length,14);
+    k.advance(30);assert.equal(L.state().H,s.H);
+    k.feed('溫'); k.advance(.1);k.feed('柔');k.advance(.1);k.feed('。');
+    check(L.state(),samples[3],'D H H0'); frames(1,x);assert.notEqual(L.pose(3).C,b.C);
+    frames(17,x);assert.notEqual(L.pose(3).C,b.C);assert.equal(a.O!==L.pose(0).O,warm);
+    frames(18,x); assert.notEqual(a.O,L.pose(0).O);
+    for(const i of [4,5]) { k.feed('溫柔。');check(L.state(),samples[i]); }
+    if(!warm)assert.deepEqual(samples.slice(4).map(r=>r.H),[-.11425,.122365]);
+    return {a,b,s:precise,seq,wood:wood.colors};
+  };
+
+  for(const phone of [false,true]){
+    const x=phone?make({width:375,height:812}):c;
+    const pair=[true,false].map(w=>route(x,w,true)),[p,n]=pair;
+    assert.equal(p.b.C,n.b.C);assert.equal(p.a.O,n.a.O);
+    assert(p.a.angle-n.a.angle>=(phone?.22:.25));near(p.a.boxDecay-n.a.boxDecay,.3252);
+    assert.notDeepEqual(p.wood[9],n.wood[9]);
+    // The tint of a cell must come from the ring actually under it, on both screens.
+    for(const [wx,wz] of [[0,.7],[0,1.25],[0,1.95],[1.6,0],[-1.1,-1.1],[.4,-1.7]]){
+      const [got,want]=x.I.tableRadius(wx,wz);
+      assert(Math.abs(got-want)<.09,(phone?'phone':'desktop')+' ring radius at '+wx+','+wz+': '+got+' vs '+want);
+    }
+    pair.forEach((z,i)=>assert.deepEqual(route(x,!i,false).seq,z.seq));
+    const copies=pair.map(({s},i)=>{
+      const x=make(phone?{width:375,height:812}:{});
+      x.k.feed('美好。平安。\n'+common);x.k.advance(10);x.I.historyAt(s);
+      const a=x.L.pose(0),{notes,filters,intents}=x.I.listen('on');
+      assert.equal(notes.length,1);near(notes[0][4],a.boxDecay);assert.equal(notes[0][6],a.boxCutoff);
+      assert.equal(filters[0][0],a.bedCutoff);assert.equal(filters[0][2],.08);
+      for(const mode of ['locked','muted']){const t=x.I.listen(mode);assert.deepEqual(t.intents,intents);assert.deepEqual(t.notes.concat(t.filters),[]);}
+      const ink=x.I.weatherInk(),ref=x.I.reflection(),geom=x.I.geometry(),m=x.k.state();
+      const weather=['spring','rain','storm','dawn','dusk'].map(b=>x.I.backdrop(b));
+      x.I.historyAt({...s,H:0});const plain=['spring','rain','storm','dawn','dusk'].map(b=>x.I.backdrop(b));
+      weather.forEach((calls,j)=>{
+        assert.equal(calls.length,plain[j].length);assert(calls.length);
+        calls.forEach(({args,color,a:alpha,name},z)=>{
+          const p=plain[j][z],streak=name!=='fillRect',dye=(streak?z>>1:z)%3===0;
+          assert.deepEqual(args.slice(0,2),p.args.slice(0,2));
+          const mix=dye?Math.abs(a.u):0;
+          if (!streak)for(const dim of [2,3])near(args[dim],p.args[dim]*(1+h.size*mix));
+          near(alpha,Math.min(1,p.a*(1+h.alpha*mix)));
+          const rgb=parseInt(p.color.slice(1),16),paint=i?h.cool:h.warm;
+          const expected=[16,8,0].map(n=>Math.round((rgb>>n&255)*(1-h.weather*mix)+(paint>>n&255)*h.weather*mix));
+          assert.deepEqual([1,3,5].map(j=>parseInt(color.slice(j,j+2),16)),expected);
+        });
+      });
+      const neutral=x.I.reflection();
+      x.I.historyAt(s);assert.deepEqual(x.I.reflection(),ref);
+      x.k.feed('溫柔。');assert.equal(x.L.state().D,i?472:120);assert.equal(x.L.state().H,i?-.377146:.968854);
+      x.L.enable(false);x.I.historyAt({...s,H:0,x:0});
+      assert.equal(x.L.pose(0).angle,0);
+      assert.deepEqual(x.I.backdrop('spring'),plain[0]);
+      return {geom,eco:m.ecology,mood:m.mood,neutral,ref,ink,note:notes[0].slice(0,4),a,off:x.L.pose(0)};
+    });
+    for(const key of ['geom','mood','eco','note','neutral','off'])assert.deepEqual(copies[0][key],copies[1][key],key);
+    for(const key of ['ink','ref','a'])assert.notDeepEqual(copies[0][key],copies[1][key]);
+
+  }
+  const [first,second]=[[2,-2,1],[-2,2,1]].map(v=>L.sample(v.map(v=>({v}))).at(-1));
+  assert.equal(first.G,second.G);assert.notEqual(first.H,second.H);
+  const reset=(text='')=>{k.judge.mode(false);k.reset(7);k.life.set('face',false);if(text)k.feed(text);};
+  reset('雖然難過，可是開心，');near(I.history().acc.sumW,2.35);assert.equal(I.history().acc.n,2);
+  k.feed('。');near(events('sentence')[0].v,3.35/2.35);assert.equal(k.life.state().flow[0].v,.5);
+  assert.deepEqual(events('word').map(r=>r.weight),[.45,1.9]);
+  for(const [text,v] of [['不開心。',-2],['哈哈哈。',1],['雨。',0],['su3cl3 。',1]]){
+    reset(text);assert.deepEqual(events('word').map(w=>w.v),[v]);assert.equal(L.state().k,1);
+  }
+  reset('美好。平安。。');assert.equal(L.state().E,1);k.feed('天。');assert.equal(L.state().E,0);assert.equal(L.state().k,2);
+  reset('美好。\n\n平安。\n難過。\n\n溫柔。\n美好。\n');assert.deepEqual(vals(L.state(),'k para i'),[5,5,0]);
+  assert.deepEqual(events('sentence').map(r=>r.para),[0,1,2,3,4]);
+  const ime=c.element('kb').handlers;
+  reset();ime.compositionstart();k.advance(3);ime.compositionend({data:''});assert.equal(L.state().k,0);
+  ime.compositionstart();ime.compositionend({data:'開心。'});assert.equal(L.state().k,1);
+  reset('love');k.advance(3);assert.equal(events('word').length,0);k.feed('ly ');frames(155);assert.equal(L.state().k,0);
+  frames(1);assert.equal(L.state().k,1);near(events('sentence')[0].at,5600);const lovely=L.state();
+  reset('lovely ');k.advance(2.6);check(L.state(),lovely);k.feed('。\n');assert.equal(L.state().k,1);
+  reset('美好');k.tap(.04);k.tap(.04);k.feed('。');assert.equal(events('word').length,2);assert.equal(L.state().para,0);
+  k.scene('wave',0);k.feed('難過。');assert.equal(L.state().k,1);assert.equal(events('word').length,2);
+  reset('美好。平安。');k.advance(5);k.feed('溫柔，');
+  const slot=events('word').at(-1).slot;assert.equal(L.pose(slot).local,0);
+  frames(6);const peak=L.pose(slot).local;assert(peak>0);k.feed('溫柔，');frames(1);assert(L.pose(slot).local>peak);
+  frames(15);assert(L.pose(slot).local>0 && L.pose(slot).local<peak);frames(6);assert.equal(L.pose(slot).local,0);
+  reset('難過。難過。');k.advance(5);k.feed('難過，');frames(6);assert(L.pose(I.history().local.slot).local<0);
+  reset('測');k.advance(.1);assert.equal(I.tie(),0);assert.equal(I.local(0,-2),0);
+  assert.equal(I.local(1,2),1);frames(6);assert(L.pose(1).local>0);
+  reset();I.phases({hook:1});assert.equal(I.local(0,2),null);I.phases({hook:0});
+  assert.equal(I.local(0,2,{born:999}),null);assert.equal(I.local(-1,2),null);
+  for(const v of [.799,.8]) {
+    const path=L.sample([{v},{v},{v:-v}]);assert.equal(path[1].E,+(v===.8));
+    const sep=L.sample([{v},{v,ends:true},{v:-v}]);assert.equal(path[2].D-sep[2].D,v===.8?240:0);
+  }
+  assert.equal(L.sample([{v:2},{v:2},{v:-2,gap:3}]).at(-1).D,1000);
+  reset('美好。平安。');k.advance(4);assert.equal(events('prepare').length,1);
+  const at=events('prepare')[0].at;assert(at>=h.wait && at<=h.latest);assert.equal(L.pose(3).prepare,0);
+  reset('美好。平安。');k.advance(.85);for(let i=0;i<90&&!events("prepare").length;i++)frames(1);k.advance(h.rise/1000);near(L.pose(3).prepare,h.prepare);
+  k.feed('字');frames(8);assert.equal(L.pose(3).prepare,0);
+  for(const opts of [{sleep:true},{face:'hold'},null]){
+    reset();if(opts?.face)k.life.set('face',true);k.feed('美好。平安。');if(opts?.sleep)I.phases(opts);if(!opts) k.feed('\n');
+    k.advance(4);assert.equal(events('prepare').length,0);
+  }
+  reset('美好。平安。');k.advance(.9);I.phases({phase:.06});frames(1);assert.equal(events('prepare').length,0);
+
+  // The old reader owns acceptance, order, cache and the three-revision limit.
+  const model=fn=>{k.judge.mode(true);k.judge.oracle(fn);k.reset(7);};
+  const warm=uPart('喜',80,30),cold=uPart('哀',-60,30),empty=uPart('無',0,0),pending=[];
+  const send=text=>{k.feed(text);frames(1);};
+  model(()=>new Promise(resolve=>pending.push(resolve)));k.feed('第一句。\n第二句。');
+  pending[1](uReply([warm]));await Promise.resolve();k.advance(.5);assert.equal(L.state().k,0);
+  assert(L.pose(0).bedCutoff<=1200);pending[0](uReply([cold]));await Promise.resolve();frames(1);
+  assert.deepEqual(events('sentence').map(r=>[r.v,r.para]),[[-1.2,0],[1.6,1]]);
+  assert(L.pose(3).C>0 && L.pose(0).O===0,'the center starts on the delivery frame');
+  assert.equal(events('word').length,0);
+  const gapRun=gap=>{
+    const {k,L}=make();k.judge.mode(true);k.judge.oracle(()=>uReply([uPart('哀',-60,30,{gap,surface:{f:'喜',v:80},words:[uWord('很好','哀',-60,30)]})]));
+    k.feed('我很好，真的。');k.advance(1);
+    assert.equal(L.pose(3).C,-.6);assert.equal(events('word',L).length,1);
+    assert.equal(k.state().flowers.some(f=>f.face?.dis===1),!!gap);
+    return L.state().D;
+  };
+  assert.equal(gapRun(3)-gapRun(0),240);
+  model(()=>uReply([uPart('喜',60,25,{gap:3})]));send('甲同號。');assert.equal(L.state().gap,0);
+  model(()=>judgeReply(judgePart('哀',-1,1,'無')));send('舊欄位。');assert.equal(L.state().x,-.5);
+  model(()=>uReply([empty]));send('模型空白。');assert.equal(L.state().k,0);
+  model(req=>uReply([req.parts[0].includes('折')?{...cold,arc:'轉折'}:{...warm,open:true}]));
+  send('沒寫完甲；');assert.deepEqual(vals(L.state(),'pending k E'),[1,0,0]);
+  send('沒寫完乙；');assert.deepEqual(vals(L.state(),'pending k E'),[1,1,0]);
+  send('折回。');assert.deepEqual(vals(L.state(),'pending k E'),[0,3,-1]);
+  check(L.state(),L.sample([1.6,-1.2,-1.2].map(v=>({v}))).at(-1));
+  assert(k.life.state().flow[1].ghost);
+  send('不再續；\n');assert.deepEqual(vals(L.state(),'pending k E'),[0,3,0]);
+  model(req=>uReply([warm],{revise:req.parts[0].startsWith('改')?[1,2,3].map(n=>({...cold,n})):[]}));
+  for(const t of ['甲句。','乙句。','丙句。','改三句。'])send(t);
+  assert.deepEqual(k.life.state().flow.map(p=>p.v),[-1.2,-1.2,-1.2,1.6]);
+  check(L.state(),L.sample([-1.2,-1.2,-1.2,1.6].map(v=>({v}))).at(-1));
+  assert.deepEqual(events('revise').map(e=>e.revised),[1,2,3]);assert.equal(events('word').length,0);
+  assert.equal(k.drama.log().length,0);assert(!k.soundscape.log(40).some(e=>e.kind==='imagery'));
+  k.feed('\n');send('改開心。');assert.equal(events('revise').length,3);assert.equal(L.state().k,5);
+  model(req=>uReply([req.parts[0].includes('改')?empty:warm],{revise:req.parts[0].includes('改')?[6,7,8].map(n=>({...cold,n})):[]}));
+  for(let i=0;i<40;i++)send('溫柔'+i+'。');
+  const old=L.rings().target;send('改平安。');
+  assert.deepEqual(vals(L.state(),'k rows missed'),[40,16,0]);assert.equal(L.log().length,40);
+  assert.equal(events('revise').length,3);assert.deepEqual(L.rings().target.slice(1,9),old.slice(1,9));
+  assert(L.rings().target.slice(9).every(x=>x<0));
+  check(L.state(),L.sample(Array.from({length:40},(_,i)=>({v:i<37?1.6:-1.2}))).at(-1),'k R P G H');assert.equal(L.state().E,0);
+  model(()=>null);send('平安。');send('天。');k.feed('\n');I.late(-2);
+  assert.deepEqual(vals(L.state(),'k P para i'),[2,0,1,0]);
+  model(()=>null);send('難過。\n');assert.equal(L.state().by,'lexicon');I.late(2);
+  assert.deepEqual(vals(L.state(),'k H P para'),[1,0,0,1]);
+  send('天。\n');I.late(2);assert.deepEqual(vals(L.state(),'k H0 P para'),[2,0,1,2]);
+  let late;
+  model(()=>new Promise(r=>late=r));k.feed('幸福。');I.phases({timeout:true});frames(1);
+  assert.equal(L.state().k,1);late(uReply([cold]));await Promise.resolve();frames(1);assert.equal(L.state().x,1);
+  model(()=>uReply([warm]));send('快取溫柔。');const calls=k.judge.state().calls;
+  k.reset(7);send('快取溫柔。');assert.equal(k.judge.state().calls,calls);assert.equal(L.state().k,1);
+  model(null);send('美好。');assert.equal(L.state().by,'lexicon');assert.equal(L.state().k,1);
+  model(()=>new Promise(r=>late=r));k.feed('溫柔。');k.judge.mode(false);assert.equal(L.state().k,1);
+  late(uReply([cold]));await Promise.resolve();frames(1);assert.equal(L.state().H,1);
+  model(()=>new Promise(r=>late=r));k.feed('上次難過。');k.reset(7);late(uReply([warm]));await Promise.resolve();frames(1);assert.equal(L.state().k,0);
+  const finish=(x=c)=>{for(let i=0;i<30 && x.k.state().demo;i++)x.k.advance(30);assert(!x.k.state().demo);};
+  const summary=()=>vals(L.state(),'k R P G H E');
+  const book='難過。難過。\n\n美好。平安。',long='難過。'+'天'.repeat(43)+'難過。\n\n美好。平安。';
+  reset();
+  for(const text of [book,long,'美好。'.repeat(9),'天。天。','美好。'+('天'.repeat(49)+'。').repeat(31)]){
+    let slow;
+    for(const quick of [false,true]){
+      k.article(text,quick);assert.equal(L.mark(0),null);
+      const rows=I.own();assert.equal(k.state().article.truncated,text.length>1500);
+      if(text===long){
+        for(let i=0;i<100 && k.state().article.at<1;i++)k.advance(.2);
+        assert.equal(k.state().article.at,1);assert.equal(L.state().k,1);assert.equal(L.mark(1),null);
+      }
+      finish();const read=rows.filter(r=>r.read);
+      if(read.length) { read.at(-1).endPiece=true;check(L.state(),L.sample(read).at(-1)); }
+      else assert.equal(L.state().H,0);
+      if(!quick)slow=summary();else assert.deepEqual(summary(),slow);
+      assert.equal(L.mark(rows.length-1).k,read.length);
+      if(rows.length===9)assert.equal(L.state().para,2);
+      if(text===book) {
+        assert.equal(L.mark(2).H,-.64);assert.equal(L.mark(3).H,.024);assert.equal(events('end').length,1);
+        assert.equal(k.state().article.bloomed,true);assert.equal(I.history().b.ms,quick?3120:5200);
+      }
+    }
+  }
+  k.article(book,true);finish();const mark=L.mark(0),live=summary(),views=[];
+  for(const i of [0,3,0]){
+    k.arcView(i);frames(1);const m=L.mark(i),p=L.pose(0);assert.equal(L.state().view,i);
+    assert.deepEqual([p.C,p.O,p.B,p.light],[m.x,m.x,m.H,m.light]);assert.deepEqual(summary(),live);
+    views.push([I.reflection(),p,L.rings().shown,m]);
+  }
+  assert.deepEqual(views[0],views[2]);assert.notDeepEqual(views[0][0],views[1][0]);
+  k.arcView(0);frames(1);assert.equal(L.state().view,null);
+  k.feed('溫柔。');assert.equal(L.mark(0),null);assert.equal(L.state().H0,.024);
+  k.article('難過。難過。\n\n悲傷。悲傷。',true);finish();assert.deepEqual(L.mark(0),mark);
+  k.article(long,true);k.advance(3);assert.equal(L.state().k,1);k.demo(null);assert.equal(L.state().para,1);assert.equal(events('end').length,0);
+  k.feed('溫柔。');assert.equal(L.state().k,2);
+  const batches=[];
+  model(()=>new Promise(r=>batches.push(r)));const done=k.judge.article(book,true);
+  batches[1](uReply([cold,cold]));await Promise.resolve();assert.equal(L.mark(2),null);batches[0](null);await done;
+  finish();assert.deepEqual(events('sentence').map(e=>[e.index,e.by,e.para]),[[0,'lexicon',0],[1,'lexicon',0],[2,'model',1],[3,'model',1]]);
+  // A batch boundary inside a nine-sentence paragraph must not close it.
+  const sizes=[];model(req=>{sizes.push(req.parts.length);return uReply(req.parts.map(()=>warm));});
+  await k.judge.article('平安。'.repeat(9)+'\n\n溫柔。',true);finish();
+  assert.deepEqual(sizes,[8,1,1]);assert.equal(L.mark(7).E,1);assert.equal(L.mark(8).E,0);
+  assert.deepEqual(vals(L.state(),'k para'),[10,2]);assert.equal(events('paragraph').length,2);
+  for(const on of [false,true]){
+    k.judge.mode(on);const n=k.judge.state().calls;k.demo('congcong');k.advance(9);
+    const seq=events('sentence');assert.equal(seq.length,2);
+    assert(seq.every(r=>r.source==='demo'&&r.by===(on?'preset':'lexicon')));
+    assert.deepEqual(seq.map(r=>r.v),on?k.judge.preset('congcong').parts.slice(0,2).map(p=>p.reading.fv):[1,1]);
+    assert.equal(k.judge.state().calls,n);k.demo(null);assert.equal(L.state().para,1);assert.equal(events('end').length,0);
+  }
+  reset();const n=k.judge.state().calls;
+  for(const id of ['keysmash','mashtea','zhuyin','breath']){
+    k.demo(id);
+    if(id==='breath'){
+      for(let i=0;i<100&&!k.state().demo?.resting;i++)k.advance(.5);
+      assert(k.state().demo.resting);assert.equal(L.state().i,0);assert(L.state().para>0);
+    }
+    finish();assert.equal(events('end').length,1);assert.equal(events('recall').length,0);
+    if(id==='keysmash')assert.equal(L.state().k,0);else assert(L.state().k>0);
+    if(id==='zhuyin')assert(k.state().zhuyin>0);
+    const s=L.state();k.feed('溫柔。');assert.equal(L.state().k,s.k+1);assert.equal(L.state().H0,s.H);
+  }
+  assert.equal(k.judge.state().calls,n);k.judge.oracle(null);
+
+  // Deterministic geometry, including the release basis and the table hit test.
+  const twins=[make(),make(),make()];twins[1].L.enable(false);
+  const same=()=>{
+    const geometry=x=>[x.I.geometry(),x.k.state().energy,x.k.state().ecology];
+    assert.deepEqual(geometry(twins[0]),geometry(twins[1]));assert.deepEqual(geometry(twins[2]),geometry(twins[0]));
+    assert.deepEqual(twins[0].L.log(),twins[2].L.log());
+  };
+  for(const text of ['平靜。','溫柔。','我好開心，真的好開心。','快樂，幸福。']){
+    for(const x of twins){x.k.feed(text);x.k.advance(1.2);}same();
+  }
+  assert(twins[0].I.geometry().fall.length>0);
+  for(const x of twins){x.k.energy(1);x.k.advance(.5);if(x.L.state().active)assert.equal(x.L.state().owner,'grand');}same();
+  for(const x of twins)x.k.advance(8);same();
+  const raw=x=>{const {colors,raw}=x.I.timber();for(const row of colors)assert.deepEqual(row,raw);};
+  raw(twins[1]);
+  for(const x of twins){x.k.reset(7);x.k.feed('美好。平安。');x.k.advance(10);}
+  const [a,b]=twins;
+  assert.deepEqual(a.I.timber().table,b.I.timber().table);assert(a.I.timber().table.length>500);
+  assert.deepEqual(a.I.place(),b.I.place());assert.notEqual(a.k.state().focus,null);
+  const trace=enabled=>{
+    const x=make();x.L.enable(enabled);x.k.judge.mode(true);x.k.judge.oracle(()=>uReply([{...warm,arc:'高點'}]));
+    x.k.feed('美好。');x.k.advance(.4);return [x.k.state().energy,x.I.geometry()];
+  };
+  assert.deepEqual(trace(true),trace(false));
+  for(const [kind,lines] of [['turn',moteTurns.autumn],['echo',['雨快樂幸福。','平靜。','安靜。','雨悲傷痛苦。']],['hush',['生氣…']]]){
+    const a=make(),b=make();b.L.enable(false);
+    for(const x of [a,b]){
+      x.k.reset(71);x.k.extreme.enable(false);
+      for(const line of lines){
+        if(kind==='turn')for(const ch of line){x.k.feed(ch);x.k.advance(.1);}
+        else {x.k.feed(line);x.k.advance(.1);if(line!==lines.at(-1))x.k.advance(1.2);}
+      }
+      assert.equal(x.k.drama.state().kind,kind);
+    }
+    if(kind==='turn')assert(a.L.rings().deferred);
+    const before=a.L.rings().shown;
+    const layer=x=>[x.I.weatherInk(),x.I.ecologyLayers(),x.I.apparitionInk(),x.k.drama.state(),x.k.drama.sounds(),x.I.drama().weatherTime];
+    for(let i=0;i<280 && a.k.drama.state().kind;i++){
+      assert.equal(a.L.state().owner,'drama');assert.equal(a.L.pose(0).weatherMix,0);
+      assert.equal(JSON.stringify(layer(a)),JSON.stringify(layer(b)));assert.equal(a.L.pose(0).local,0);
+      if(kind==='turn')assert.deepEqual(a.L.rings().shown,before);
+      for(const x of [a,b]){if(kind==='hush'&&i===30)x.k.feed('花');frames(1,x);}
+    }
+    assert(!a.k.drama.state().kind);
+    if(kind==='turn'){
+      assert.deepEqual(a.L.rings().shown,before);
+      for(let i=0;i<60&&a.L.rings().deferred;i++)frames(1,a);
+      frames(21,a);assert.notDeepEqual(a.L.rings().shown,before);frames(21,a);assert.deepEqual(a.L.rings().shown,a.L.rings().target);
+    }
+  }
+  for(const [ch,kind] of [['死','despair'],['喜','ecstasy']]){
+    reset('今天天氣很好。');k.advance(5);k.feed(ch.repeat(40));k.advance(2);
+    assert.equal(k.extreme.state().kind,kind);assert.equal(L.state().owner,'extreme');raw(c);
+    assert.equal(L.pose(0).angle,0);assert.equal(L.pose(0).boxDecay,h.decay);
+    k.advance(30);k.advance(30);assert(!k.extreme.state().phase);assert(L.rings().shown.some(Boolean));
+  }
+  reset('美好。平安。');k.advance(5);k.feed('我好想死，活著沒有意義。');k.advance(.25);
+  assert.equal(L.state().owner,'care');raw(c);assert(!k.life.say('一般心語'));assert(!k.life.state().face.phase);
+  c.element('careClose').onclick();k.advance(1);assert(c.element('careLine').hidden);
+  for(let i=0;i<6;i++)k.advance(30);
+  assert(L.rings().shown.some(Boolean));assert.equal(events('prepare').length,1);
+  reset('美好。平安。');k.advance(5);I.phases({dry:.4});near(L.state().visibility,.5);near(L.rings().shown[11],h.ring*.5);
+  I.phases({dry:.6});assert.equal(L.state().owner,'dry');assert.equal(L.pose(0).angle,0);
+  I.phases({dry:0,hook:1});assert.equal(L.pose(0).angle,0);I.phases({hook:0});assert(L.pose(0).angle>0);
+  reset('qzxvjklm '.repeat(6));k.advance(2);assert.equal(k.state().ecology.biome,'weeds');assert.equal(L.state().owner,'rest');
+  const six='平靜。安靜。難過。平靜。安靜。平靜。';
+  const still=make({reduced:true});still.k.feed(six);reset(six);
+  check(still.L.state(),L.state());assert.deepEqual(still.L.rings().shown,still.L.rings().target);
+  const pose=still.L.pose(0);assert.equal(pose.B,L.state().H);assert.equal(pose.O,L.state().x);
+  still.k.advance(25);assert.deepEqual(still.I.weatherInk(),[]);assert.equal(still.k.soundscape.state().counts.box,0);
+  assert(!still.L.log().some(e=>['prepare','recall'].includes(e.kind)));assert.equal(still.L.pose(3).local,0);
+  for(const off of ['glow','face','voice']){
+    const x=make({glow:off!=='glow'});x.k.life.set(off,false);x.k.feed('美好。平安。');x.k.advance(10);
+    assert(x.L.pose(0).angle>0);assert.equal(x.L.pose(0).u,1);
+  }
+  reset('難過。難過。我真的很難過。');k.advance(30);k.advance(27);assert(k.life.state().asleep);
+  assert(L.pose(0).bedCutoff<=900);k.feed('好');k.advance(3);assert(!k.life.state().asleep);assert(L.pose(0).bedCutoff>900);
+  const sounds=k.soundscape.log(200);sounds.forEach((s,i)=>{if(i>=4)assert(s.t-sounds[i-4].t>=1000);});
+  reset('平靜。安靜。');k.advance(4);const firstPrep=events('prepare').length;
+  k.feed('平靜。');k.advance(4);assert.equal(events('prepare').length,firstPrep);
+  const saved=structuredClone([L.state(),L.log(),L.pose(0),L.rings(),L.constants()]);
+  for(const obj of [L.state(),L.log(),L.pose(0),L.rings(),L.constants()]){obj.H=99;if(obj[0])obj[0].kind='changed';if(obj.target)obj.target[0]=99;}
+  L.sample([{v:-2}]);assert.deepEqual([L.state(),L.log(),L.pose(0),L.rings(),L.constants()],saved);
+  assert.deepEqual(L.log(0),[]);assert.equal(L.pose(100),null);
+  reset('平靜。');k.advance(5);const from=L.rings().shown;k.feed('安靜。平靜。安靜。');
+  assert.deepEqual(L.rings().shown,from);frames(21);
+  L.rings().shown.forEach((v,i)=>near(v,(from[i]+L.rings().target[i])/2));frames(21);
+  assert.deepEqual(L.rings().shown,L.rings().target);
+  reset('溫柔。溫柔。難過。'+'平靜。'.repeat(10));const rings=L.rings().target;
+  assert.equal(L.state().k,13);near(rings[0],h.core*L.state().G);assert.equal(rings[1],-h.ring);assert(rings.slice(2).every(v=>v===h.ring/2));
+  k.feed('天。');assert.deepEqual(L.rings().target,rings);
+  reset(six);frames(1319);assert.equal(events('recall').length,0);const center=L.pose(3).angle,outer=L.pose(0).angle;
+  frames(1);assert.deepEqual(vals(events('recall')[0],'at band k'),[22000,8,3]);
+  assert.equal(I.tonesDuring(()=>k.advance(h.up/1000)),0);near(L.rings().shown[8],-Math.min(h.cap,h.ring*h.boost));near(L.pose(0).angle,outer-h.recall);assert.equal(L.pose(3).angle,center);
+  assert.equal(I.tonesDuring(()=>k.advance((h.stay+h.down)/1000)),0);
+  assert.deepEqual(L.rings().shown,L.rings().target);near(L.pose(0).angle,outer);
+  k.advance(54-h.quiet-(h.up+h.stay+h.down)/1000);assert.equal(events('recall').length,1);assert.deepEqual(L.rings().shown,L.rings().target);
+  k.feed('平靜。');k.advance(23.3);assert.equal(events('recall').length,2);assert.equal(L.rings().recall.band,7);
+  k.feed('天');frames(12);near(L.rings().recall.level,0);assert.deepEqual(L.rings().shown,L.rings().target);
+  for(const text of ['平靜。'.repeat(3),'雨。'.repeat(6)]){reset(text);k.advance(25);assert.equal(events('recall').length,0);}
+  reset(six);k.advance(21);k.feed('天');k.advance(2);assert.equal(events('recall').length,0);
+  reset(six);k.advance(21);I.phases({sleep:true});k.advance(2);assert.equal(events('recall').length,0);
+  reset('平靜。'.repeat(4));k.advance(22);assert.equal(L.rings().recall.band,10);
+  // A warm bouquet goes back to the cold stretch, even when a warm one is as strong and newer.
+  reset('平靜。難過。溫柔。溫柔。溫柔。');k.advance(22);assert(L.state().H>0);assert.deepEqual(L.rings().target.slice(7,11),[h.ring/2,-h.ring,h.ring,h.ring]);assert.equal(L.rings().recall.band,8);
+  const waiting=make();waiting.k.judge.mode(true);
+  waiting.k.judge.oracle(()=>uReply([warm]));for(let i=0;i<4;i++){waiting.k.feed('開心'+i+'。');frames(1,waiting);}
+  waiting.k.judge.oracle(()=>new Promise(()=>{}));waiting.k.feed('等待幸福。');waiting.k.advance(23);
+  assert.equal(waiting.L.state().k,4);assert.equal(events('recall',waiting.L).length,0);
+  assert(waiting.L.rings().recall.done);
+  const phone=make({width:375,height:812});phone.k.life.set('face',false);
+  phone.k.feed('美好。平安。');phone.k.advance(5);phone.I.local(0,2);frames(8,phone);
+  assert(phone.L.pose(0).local>0 && phone.L.pose(0).local<=h.localPhone);
+
+  // Only fixed codes or numeric data can survive in a page's presentation state.
+  const allowed=new Set('live article demo lexicon model preset free off care view extreme grand dry drama rest face word sentence paragraph end revise prepare focus recall'.split(' '));
+  const audit=o=>{if(o && typeof o==='object')Object.values(o).forEach(audit);
+    else assert(o===null || typeof o==='boolean' || Number.isFinite(o) || allowed.has(o),'unexpected history value '+o);};
+  audit(I.history());const backup=new Map(disk),secret='杜鵑暗號乙丑七三';
+  const privacy=async enabled=>{
+    disk.clear();const x=make({deny:false}),requests=[];
+    x.L.enable(enabled);x.k.judge.mode(true);
+    x.k.judge.oracle(req=>{requests.push(structuredClone(req));return req.letter?{letter:'陪你。'}:uReply(req.parts.map(()=>warm));});
+    x.k.feed(secret+'溫柔。平安。');x.k.advance(5);x.k.life.letter();audit(x.I.history());
+    const shape=x.I.persist();assert(shape);assert(!JSON.stringify([...disk]).includes(secret));
+    await x.k.judge.article(secret+'美好。平安。',true);finish(x);audit(x.I.history());
+    if(enabled){
+      const m=x.L.mark(0);assert(Object.keys(m).length<=16);audit(m);m.H=88;assert.notEqual(x.L.mark(0).H,88);
+    }
+    assert(requests.some(q=>q.letter));assert(requests.some(q=>q.hindsight));assert(!JSON.stringify([...disk]).includes(secret));
+    return {requests,keys:[...disk.keys()].sort(),shape};
+  };
+  const on=await privacy(true),off=await privacy(false);assert.deepEqual(on,off);
+  const oldShape=structuredClone(on.shape);oldShape.flowers=oldShape.flowers.map(f=>f.slice(0,9));
+  disk.set('keyfall.shape.v1',JSON.stringify(oldShape));
+  const reload=client(false,false,{benchmark:true,inspect:true});
+  assert.equal(reload.k.living.state().H,0);assert(reload.k.living.state().enabled);assert.equal(reload.k.state().typed,oldShape.typed);
+  disk.clear();for(const [key,value] of backup)disk.set(key,value);
+  k.reset(7);assert.equal(L.state().k,0);L.enable(false);k.reset(7);assert(!L.state().enabled);raw(c);
+  const room=Array.from({length:3},()=>client(true,true,{benchmark:true,inspect:true}));
+  for(const x of room){x.I=x.inspect;await x.k.solo();x.k.feed('溫柔。');assert.equal(x.k.living.state().k,1);await x.k.leave();assert.equal(x.k.living.state().k,0);}
+  assert(await room[0].k.join(0,'甲'));assert(await room[1].k.join(1,'乙'));assert(await room[2].k.watch());
+  await type(room[0],'溫柔。');await type(room[1],'難過。');await advance(room,1500);agree(room);
+  for(const x of room){assert(!x.k.living.state().active);assert.deepEqual(x.k.living.log(),[]);raw(x);}
+  for(const x of room){await x.k.solo();assert.equal(x.k.living.state().k,0);}
+  const source=fs.readFileSync(__dirname+'/../src/keyfall-bouquet.html','utf8');
+  const random=source.split('\n').filter(s=>s.includes('Math.random'));
+  assert.equal(random.length,12);
+  assert.equal(require('node:crypto').createHash('sha256').update(random.join('\n')).digest('hex'),
+    'a9006c6e335672a7d660867d1535a12314ee690ba2bdb6a0069f0ab3931867fb');
+
+  console.log('Passed living ecology: weighted history, revisions, playback, poses, weather, sound, rings, recall and solo isolation.');
+}
+
 async function testExtreme() {
   const beforeKeys = new Set(disk.keys());
   const c = client(false, false, { width: 1280, height: 800 });
@@ -4963,6 +5461,7 @@ async function main() {
   await testSoundscape();
   await testExtreme();
   await testDrama();
+  await testLiving();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -4990,7 +5489,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama};
+  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {

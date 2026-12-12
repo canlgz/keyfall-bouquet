@@ -289,7 +289,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.12 · 2026-12-12</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.0 · 2026-12-12</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -326,7 +326,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.12 · 2026-12-12</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v3.0 · 2026-12-12</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -354,7 +354,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.12', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v3.0', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -1085,6 +1085,17 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return finish(m);
   }
 
+  const LIVING=Object.freeze({
+    local:.05,localV:.03,localA:.015,localPhone:.07,localUp:120,localBack:320,localLock:180,
+    center:.105,outer:.085,memory:.155,limit:.24,phoneLimit:.19,
+    centerMs:820,centerA:160,outerMs:1300,outerA:200,sentenceMs:2000,paraMs:3600,endMs:5200,
+    quick:.60,minC:300,minO:500,minB:1000,minDelay:70,
+    wait:900,latest:2200,prepare:.055,preparePhone:.04,rise:320,hold:240,fall:640,cancel:120,fade:200,back:800,
+    glaze:.42,bead:.56,weather:.85,size:.40,alpha:.45,cool:0x86b9f4,warm:0xffd079,
+    bed:8,box:16,decay:.70,shorten:.48,
+    core:.72,ring:.72,woodBase:.22,woodRange:.80,ringMs:700,steps:24,
+    quiet:22,minimum:4,strong:.5,boost:1.8,cap:1,recall:.10,recallPhone:.075,up:1200,stay:1600,down:2400
+  });
   const TABLE_Y = -1.04, TABLE_RADIUS = 2.04, PLACE_RADIUS = 1.18, PROP_SCALE = .82;
   const WOOD = 10 + MAXF, EDGE_WOOD = WOOD + 1, GLAZE = WOOD + 2, LIP = WOOD + 3, WOOD_BEAD = LIP + 7;
   // A profile runs from foot to lip and can turn back into the hollow interior.
@@ -1099,12 +1110,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   function makeTable() {
     const m = mesh();
-    patch(m, WOOD, 48, 32, (u,v) => {
+    // Preserve the old grain samples. Resolve exact material boundaries in cell space.
+    const wood=(u,v) => {
       const angle=TAU*u, r=TABLE_RADIUS*v, x=r*Math.sin(angle), z=r*Math.cos(angle);
       const rings=r*25+.8*Math.sin(2*angle)*v+.36*x;
       const grain=.61+.13*Math.cos(rings)+.047*Math.sin(2*rings);
       return [x,TABLE_Y,z,grain*(1-.62*Math.exp(-4*(x*x+z*z)))];
-    });
+    };
+    patch(m,WOOD,48,8,(u,v)=>wood(u,v/4));
+    for (let j=0;j<12;j++) patch(m,TABLE_RING+j,48,2,(u,v)=>wood(u,(8+2*(j+v))/32));
     lathe(m, EDGE_WOOD, [[TABLE_RADIUS-.055,TABLE_Y-.17,.43],[TABLE_RADIUS,TABLE_Y-.13,.55],
       [TABLE_RADIUS,TABLE_Y-.043,.69],[TABLE_RADIUS-.012,TABLE_Y-.033,.49]],48);
     lathe(m, WOOD_BEAD, [[TABLE_RADIUS-.012,TABLE_Y-.033,.66],[TABLE_RADIUS,TABLE_Y-.020,.91],
@@ -1119,8 +1133,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     lathe(m, GLAZE, [[.37,1.19,.55],[.34,1.03,.43],[.32,.89,.31],[0,.86,.21]]);
     return finish(m);
   }
-  const tabletop = makeTable(), vase = makeVase();
   const REST_INK = WOOD_BEAD + 1, REST_FACE = 231, BARK = REST_INK + 1, THORN = BARK + 1, WEED = THORN + 1, CHAFF = WEED + 1, WEEDS = [WEED, CHAFF + 1, CHAFF + 2];
+  const TABLE_RING=CHAFF+3,ringRadii=Array.from({length:13},(_,i)=>.56+(TABLE_RADIUS-.56)*i/12);
+  const tabletop = makeTable(), vase = makeVase();
   const fallenBlade = mesh();
   patch(fallenBlade, REST_INK, 5, 4, (u,v) => {
     const across = 2*v-1, lip = Math.max(0,Math.sin(Math.PI*u))**.75;
@@ -1161,7 +1176,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return channel(0) | (channel(8) << 8) | (channel(4) << 16);
   }
   const PALETTE_SIZE = 128,
-    palette = new Uint32Array((CHAFF + 3) * PALETTE_SIZE);
+    palette = new Uint32Array((TABLE_RING + 12) * PALETTE_SIZE);
   function dye(mat, h, sat, light = 1) {
     for (let k = 0; k < PALETTE_SIZE; k++) {
       const t = k / (PALETTE_SIZE - 1);
@@ -1170,6 +1185,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     }
   }
   dye(WOOD, 32, .37, .46);
+  const ringSteps=Array(12).fill(null),ringPaint=[222,38].map(h=>Array.from({length:PALETTE_SIZE},
+    (_,i)=>hsl(h,.58,LIVING.woodBase+LIVING.woodRange*i/(PALETTE_SIZE-1))));
+  const ringTone=new Uint8Array(256);
+  for (let i=0,k=0;i<256;i++) {
+    while (k<PALETTE_SIZE-1 && (palette[WOOD*PALETTE_SIZE+k]&255)<i) k++;
+    ringTone[i]=k;
+  }
+  let tintedWood=false;
+  livingPalette(Array(12).fill(0));
   dye(WOOD_BEAD, 35, .44, .79);
   dye(EDGE_WOOD, 29, .39, .62);
   dye(GLAZE, 166, .31, .88);
@@ -1194,15 +1218,14 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }));
   let reflectedLight, reflectedShade, reflectedEcoStamp = 'seed/0';
   function reflectReadings() {
-    const {v,turn}=bouquetMood();
-    const light=clamp(v/2+turn,-1,1), shade=-turn;
+    const {light,shade}=livingLight();
     if (light!==reflectedLight || shade!==reflectedShade) {
       reflectedLight=light; reflectedShade=shade;
       for (const {mat,original} of reflectingMaterials) {
         for (let k=0;k<PALETTE_SIZE;k++) {
           const t=k/(PALETTE_SIZE-1), face=smooth(clamp01((t-.24)/.54));
           const tint=light*face+shade*(1-face);
-          const weight=Math.abs(tint)*(mat===GLAZE ? .42 : .56);
+          const weight=Math.abs(tint)*(mat===GLAZE ? LIVING.glaze : LIVING.bead);
           const rgb=original[k], pigment=hsl(tint<0 ? 222 : 38,.58,.10+.74*t);
           const mix = shift => Math.round((rgb>>>shift&255)*(1-weight)+(pigment>>>shift&255)*weight);
           palette[mat*PALETTE_SIZE+k]=mix(0)|(mix(8)<<8)|(mix(16)<<16);
@@ -1423,7 +1446,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         slopeAB = dy1 ? dx1 / dy1 : 0,
         slopeBC = cy > by ? (cx - bx) / (cy - by) : 0;
       if (viewMap && !viewMap.done) mapTriangle(viewMap,t,a,b,c,ax,ay,dx1,dy1,dx2,dy2,det);
-      const surface = materials[t];
+      const surface = m===tabletop && materials[t]>=TABLE_RING ? WOOD : materials[t];
       const letterFace = surface >= LETTER_PETAL && surface < LETTER_PETAL + 4;
       const mat = (surface === PETAL || letterFace ? petalMat : surface) * PALETTE_SIZE;
       // Six bits identify the flower and two distinguish neighbouring petal faces.
@@ -2886,6 +2909,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         eco.depth = Math.max(eco.depth, Math.round(sure * 200) / 200);
       }
       sentences.push({text, chars, kind: rhythm.kind, name: move.name, pace: move.pace, after: move.after,
+        ownV,ownA:clamp(ownA+now.prosody+move.tension,0,2),open:!!j?.part.open,
         feel: milli(clamp(meanV / 1.5, -1, 1)), tension: milli(meanA / 2), read: now.n, eco,
         by: j ? 'model' : 'lexicon', type: j ? j.part.reading?.f || 0 : 0, closes: !!(j && j.whole), ends: para[index] !== para[index + 1],
         // What the sentence says aloud beside what it means, and where it stands in its paragraph.
@@ -4834,6 +4858,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     // Everything in the air at this moment belongs to this sentence or one before it.
     const mark = a.marks[index] = {typed, fed: fed + fallers.length + beads.length, bramble: brambleNow(),
       weeds: proseState.weeds, heat: proseState.heat, rows};
+    if (livingOn()) mark.living=livingMark(index);
     if (rows.some(r => !r.final)) a.unsettled.push(mark);
   }
   function articleSettle() {
@@ -4992,7 +5017,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       a.at = index; a.since = simTime;
     }
   }
-  function viewArticle(index) {
+  function viewArticle(index,applyingView=false) {
     const a = article;
     if (!a || !a.done) return;
     // Not before the last characters have landed and every sentence has its record: a point
@@ -5001,6 +5026,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     a.wanted = undefined;
     a.view = Number.isInteger(index) && index >= 0 && index < a.sentences.length && index !== a.view ? index : null;
     if (a.view === null) leaveArticleShot(); else showArticleShot(a.marks[a.view]);
+    if (livingOn() && !applyingView) livingTick();
     drawArc();
     hud();
   }
@@ -5117,6 +5143,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   });
   function stopRecital() {
     if (!recital) return;
+    if (livingOn()) {
+      if (!recital.done) { livingBoundary(); living.discard=typed; }
+      living.acc=livingAcc(); living.pick=living.local=living.wait=null;
+    }
     // An article that was read to the end leaves its curve up; one that was cut short does not.
     if (article && !article.done) closeArticle();
     if (plots.focus!==null) focusScene(null);
@@ -5200,6 +5230,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         // A sentence wrapped over several rows is still one sentence to the reader.
         if (!d.joins || !d.joins[d.line]) {
           drop('\n', undefined, {});
+          livingLine(d);
           if (article) { articleMark(article.lineOf[d.line]); if (article.sentences[article.lineOf[d.line]]?.ends) lifeBreak(); }
         }
       }
@@ -5213,6 +5244,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         d.wait += 5;
         lineInk.textContent = d.piece.article ? '讀完了 · 點下方曲線回看每一句' : '寫完了 · 換你';
         lifeEnd();
+        if (!article) livingBoundary(true);
         if (article) { article.done = true; article.from = articleEco(); article.at = article.sentences.length - 1; article.since = simTime; article.progress = article.sentences.length; drawArc(); }
         // A recital ends in full bloom at once. An article waits until its last characters have landed.
         if (grandTime < 0 && !d.piece.article) setEnergy(1);
@@ -5227,14 +5259,17 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (!item) {
       d.line=d.lines.length-1; d.done=true; d.wait=5; focusScene(null);
       lineInk.textContent='寫完了 · 換你';
+      livingBoundary(true);
       if (grandTime<0) setEnergy(1);
       return;
     }
     if (item.rest) {
+      livingBoundary();
       d.resting = true;
       lineInk.textContent = restCaption(0);
       d.wait += 1.8;
     } else if (!item.length) {
+      livingBoundary();
       d.wait += jitter(d, 1.1);
     } else {
       const c = item[d.pos++];
@@ -5889,7 +5924,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const now = audio.currentTime;
     const filter = audio.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = sc.bedCutoff;
+    filter.frequency.value = livingCut(sc.bedCutoff,LIVING.bed);
     const gain = audio.createGain();
     gain.gain.setValueAtTime(0, now);
     filter.connect(gain);
@@ -6022,7 +6057,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const sec = nowMs / 1000;
     const baseGain = Math.min(SC_BED_MAX_GAIN, SC_BED_MAX_GAIN * sc.bedLevel) * sc.bedGainScale;
     for (const b of sc.beds) {
-      b.filter.frequency.setTargetAtTime(sc.bedCutoff, t, .08);
+      b.filter.frequency.setTargetAtTime(livingCut(sc.bedCutoff,LIVING.bed), t, .08);
       if (!b.fading) {
         if (mode === 'solo' && ex.hardCut) {
           b.gain.gain.cancelScheduledValues(t);
@@ -6097,10 +6132,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const idx = Math.min(15, Math.floor(((((f.hue % 360) + 360) % 360) / 360) * 16));
     const peak = .007 * spot.gain;
     const pitch = +scScaleFreq(idx, ecologySummary().v < -.22).toFixed(1);
+    const cold=livingCold();
+    spot.cutoff=livingCut(spot.cutoff,LIVING.box,cold);
     scRecord('box', now, spot, peak, { pitch });
     if (!scAudioReady()) return;
     sc.played++;
-    tone(idx, spot.pan, peak, .012, .7, 0, spot.cutoff);
+    tone(idx, spot.pan, peak, .012, livingDecay(cold), 0, spot.cutoff);
   }
   // C2: Tabletop petal landing.
   const scPetalPt = { x: 0, y: 0 };
@@ -7039,6 +7076,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     pendingWeight = 1;
     const source = sources.at(-1), flower = source.target;
     if (reading) {
+      livingWord(reading,weight,source);
       // Counted once per read word, wherever it lands. A paused preview restores it from its journal.
       const level = brambleStep(bramble, reading);
       if (level !== bramble) {
@@ -7137,6 +7175,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   };
   emitWord.mood = (reading, base) => {
     if (llmShadowing()) { llm.frag && llm.frag.known++; return llmHold({kind: 'mood', reading, base}); }
+    livingWord(reading,1);
     const prev = proseState, mood = recentReadings;
     if (provisional) provisional.undo.push(() => { proseState = prev; recentReadings = mood; });
     proseState = stepProse(prev, base, reading, 1);
@@ -7359,7 +7398,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function whisper(text, hue = null, priority = 0) {
     text = String(text || '').trim();
     if (!life.voice || mode !== 'solo' || !text) return false;
-    if ((ex.phase || drama.kind) && !ex.careWhispering) return false;
+    if ((ex.phase || drama.kind || (livingOn() && ex.care.on)) && !ex.careWhispering) return false;
     if (priority < 2 && simTime - life.said.at < (priority ? 2600 : 6500)) return false;
     if (priority < 2 && simTime < life.hushUntil) return false;
     const cs = Array.from(text);
@@ -7369,7 +7408,454 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     showWhisper();
     return true;
   }
+  // Numeric history only. Revisions replay at most the last sixteen rows.
+  const living = {enabled:true};
+  const livingOn = () => living.enabled && mode==='solo' && !inRoom();
+  const livingEmpty = () => ({k:0,para:0,i:0,sum:0,total:0,R:0,P:null,G:0,H:0,H0:0,x:0,a:0,gap:0,E:0,lastSign:0,surprise:0,D:0});
+  const livingAcc = () => ({sumV:0,sumA:0,sumW:0,n:0,at:0,started:false});
+  const blankBands = () => Array(12).fill(0);
+  const noRecall = done => ({band:-1,k:0,at:0,done,level:0});
+  function livingReset() {
+    Object.assign(living,{s:livingEmpty(),base:livingEmpty(),rows:[],events:[],pending:null,acc:livingAcc(),serial:0,missed:0,
+      source:'live',by:'lexicon',owner:livingOn()?'free':'off',view:null,visibility:1,fade:null,final:null,
+      C:0,O:0,B:0,c:null,o:null,b:null,local:null,pick:null,prepare:0,prep:null,wait:null,closed:-1,season:-1,beat:false,discard:-1,
+      target:blankBands(),shown:blankBands(),from:blankBands(),bands:blankBands(),ringAt:null,deferred:false,
+      veil:1,dim:null,recall:noRecall(true),ended:false});
+    reflectedLight=reflectedShade=undefined;
+    livingPalette(living.shown);
+  }
+  function livingClose(s,end) {
+    if (s.i) {
+      s.P=s.sum/s.i; s.sum=s.i=0; s.para++;
+      s.H=.60*s.R+.25*s.P+.15*s.G;
+    }
+    if (end) s.H=.45*s.R+.15*s.P+.40*s.G;
+    s.lastSign=s.E=0;
+  }
+  function livingFold(prev,row) {
+    const s={...prev}, {v=0,a=0,gap=0}=row, x=clamp(v/2,-1,1);
+    const sign=Math.abs(v)>=.8 ? Math.sign(v) : 0;
+    s.H0=s.H; s.x=x; s.a=clamp(a,0,2); s.gap=gap;
+    s.surprise=+(s.E*sign<0);
+    s.D=Math.min(1000,Math.round(120+520*Math.max(0,-s.H0*Math.sign(x))+240*s.surprise+80*gap));
+    s.E=sign===s.lastSign ? sign : 0; s.lastSign=sign;
+    s.R=s.k ? .8*s.R+.2*x : x;
+    s.i++; s.sum+=x; s.total+=x; s.G=s.total/++s.k;
+    const b=s.P==null ? 0 : Math.max(0,.25-.05*s.i);
+    s.H=(.85-b)*s.R+b*s.P+.15*s.G;
+    if (row.ends || row.endPiece) livingClose(s,row.endPiece);
+    if (row.breakAfter) s.E=s.lastSign=0;
+    return s;
+  }
+  function livingLog(kind,row={},extra={}) {
+    const l=living,s=l.s;
+    l.events.push({at:simTime,kind,id:row.id??s.k,k:s.k,index:row.index??-1,para:row.para??s.para,
+      source:row.source||l.source,by:row.by||l.by,v:row.v??s.x*2,a:row.a??s.a,gap:row.gap??s.gap,
+      H0:s.H0,H:s.H,E:s.E,D:s.D,owner:l.owner,...extra});
+    if (l.events.length>40) l.events.shift();
+  }
+  const livingValue = (t,v) => !t ? v : simTime>=t.at+t.ms-1e-6 ? t.to :
+    t.from+(t.to-t.from)*smooth(clamp01((simTime-t.at)/t.ms));
+  const livingTween = (from,to,ms,delay=0) => ({from,to,ms,at:simTime+delay});
+  function livingMotion(sentence,ms) {
+    const l=living,s=l.s,h=LIVING,quick=l.source==='article' && article?.quick;
+    const speed=(t,min)=>quick ? Math.max(min,Math.round(h.quick*t)) : Math.round(t);
+    const delay=sentence || l.closed===simTime ? speed(s.D,h.minDelay) : 0;
+    if (sentence) {
+      l.closed=simTime; l.final=null; l.pick=null;
+      l.c=livingTween(livingValue(l.c,l.C),s.x,speed(h.centerMs-h.centerA*s.a,h.minC));
+      l.o=livingTween(livingValue(l.o,l.O),s.x,speed(h.outerMs-h.outerA*s.a,h.minO),delay);
+    }
+    l.b=livingTween(livingValue(l.b,l.B),s.H,speed(ms,h.minB),delay);
+    if (MOTION<1) { l.C=l.O=s.x; l.B=s.H; l.c=l.o=l.b=null; }
+  }
+  function livingBreak() {
+    const l=living,last=l.rows.at(-1);
+    if (last) last.breakAfter=true;
+    l.s.lastSign=l.s.E=0; l.wait=l.prep=null; l.prepare=0;
+  }
+  function livingBoundary(end=false) {
+    const l=living;
+    if (!livingOn() || (end && l.ended)) return;
+    l.pending=null; livingBreak();
+    const last=l.rows.at(-1);
+    if (l.s.i) {
+      last.ends=true;
+      livingClose(l.s,false); livingLog('paragraph',last);
+      if (!end) livingMotion(false,LIVING.paraMs);
+    }
+    if (end) {
+      if (last) last.endPiece=true;
+      l.ended=true; livingClose(l.s,true); livingLog('end');
+      livingMotion(false,LIVING.endMs);
+      if (MOTION===1) l.final={from:l.B,ms:l.b.ms,covered:false};
+    }
+  }
+  function livingAdd(row) {
+    const l=living,was=l.s.E;
+    row.k=l.s.k+1; row.para=l.s.para;
+    if (l.rows.length===16) l.base=livingFold(l.base,l.rows.shift());
+    l.rows.push(row);
+    l.s=livingFold(l.s,row); l.source=row.source; l.by=row.by; l.ended=false;
+    l.wait=l.s.E && l.s.E!==was && MOTION===1 && !article?.quick &&
+      !(row.source==='live' && (llm.queue.length || llm.frag?.letters)) ? {at:simTime,sign:l.s.E} : null;
+    livingMotion(true,LIVING.sentenceMs);
+    livingLog('sentence',row);
+    l.recall=noRecall(row.source!=='live');
+    livingArrange();
+  }
+  function livingRead(row,read,open=false) {
+    const l=living;
+    l.source=row.source; l.by=row.by;
+    if (l.pending) {
+      const prev=l.pending; l.pending=null;
+      if (prev.read) livingAdd(prev);
+    }
+    if (open) { l.pending={...row,read}; livingBreak(); }
+    else if (read) livingAdd(row);
+    else livingBreak();
+  }
+  function livingRevise(id,v,a) {
+    const l=living, row=l.pending?.id===id ? l.pending : l.rows.find(r=>r.id===id);
+    if (!row) { l.missed++; return; }
+    row.v=v; row.a=a;
+    if (row===l.pending) row.read=true;
+    else {
+      l.s=l.rows.reduce(livingFold,l.base); l.wait=null;
+      livingMotion(true,LIVING.sentenceMs); livingArrange();
+    }
+    livingLog('revise',row,{revised:id});
+  }
+  function livingInput(c) {
+    if (!livingOn() || !/[\p{L}\p{N}\p{So}]/u.test(c)) return;
+    const l=living,r=l.recall;
+    if (!recital && plots.focus===null && !(llmLive() && llmCan())) l.acc.started=true;
+    l.wait=null;
+    if (l.prep && !l.prep.exit) l.prep.exit=livingTween(l.prepare,0,LIVING.cancel);
+    if (r.band>=0 && !r.exit) r.exit=livingTween(r.level,0,LIVING.fade);
+  }
+  function livingWord(reading,w,source) {
+    if (!livingOn() || !reading || (!recital && source?.serial<=living.discard)) return;
+    const scene=source ? !!source.scene : !llmReplaying && plots.focus!==null;
+    if (scene && (!recital || article || llm.frag?.script)) return;
+    const f=source?.target, model=llmReplaying==='model';
+    const word={v:llmV(reading),a:llmA(reading),w,id:source?.serial??typed,slot:f?.slot??-1,born:source?.flowerBorn??-1,
+      wx:f?.wx??0,wz:f?.wz??0,by:model ? (recital && !article?'preset':'model') : 'lexicon',
+      source:recital ? article?'article':'demo' : 'live',index:article && recital ? article.lineOf[recital.line] : -1};
+    if (provisional) (provisional.living??=[]).push(word);
+    else livingConfirm(word);
+  }
+  function livingConfirm(word) {
+    const l=living,h=LIVING,{v,a,w,slot,born}=word;
+    if (word.by==='lexicon' && word.source!=='article') {
+      const acc=l.acc;
+      acc.sumV+=v*w; acc.sumA+=a*w; acc.sumW+=w; acc.n++; acc.at=simTime;
+    }
+    livingLog('word',word,{slot,born,weight:w});
+    if (!v || slot<0 || MOTION<1 || article?.quick || l.closed===simTime) return;
+    let f=flowers.find(g=>g.slot===slot);
+    if (!f || f.born!==born || f.replacement) return;
+    if (f.s<.3 || !f.planted) {
+      f=null;
+      let best=Infinity;
+      for (const g of flowers) {
+        if (!g.planted || g.replacement || g.s<.3 || brambleHooks[g.slot]>=1) continue;
+        const d=(g.wx-word.wx)**2+(g.wz-word.wz)**2;
+        if (d<best || (d===best && g.slot<f.slot)) { best=d; f=g; }
+      }
+    }
+    if (!f || brambleHooks[f.slot]>=1) return;
+    const mag=Math.min(W<=620?h.localPhone:Infinity,h.local+h.localV*Math.abs(v)/2+h.localA*a/2);
+    if (!l.pick || mag>=Math.abs(l.pick.to)) l.pick={slot:f.slot,born:f.born,at:simTime,to:Math.sign(v)*mag};
+  }
+  function livingLex() {
+    const l=living,acc=l.acc;
+    if (acc.sumW) livingRead({source:'live',by:'lexicon',index:-1,id:++l.serial,v:acc.sumV/acc.sumW,a:acc.sumA/acc.sumW,gap:0},true);
+    else if (acc.started) livingBreak();
+    l.acc=livingAcc();
+  }
+  function livingFragment(frag,entries,late=false) {
+    const l=living,model=frag.state==='model';
+    if (!livingOn()) { if (!model) llmPlay(entries); return; }
+    const id=frag.livingId??=++l.serial;
+    const part=model ? frag.part : null;
+    if (!model) {
+      const saved=l.acc;
+      l.acc=frag.livingAcc??=livingAcc();
+      try { llmPlay(entries); } finally { l.acc=saved; }
+    }
+    const acc=frag.livingAcc,read=model ? !!part.reading : !!acc.sumW;
+    const v=model ? llmV(part.reading) : read ? acc.sumV/acc.sumW : 0;
+    const a=model ? llmA(part.reading) : read ? acc.sumA/acc.sumW : 0;
+    if (frag!==llm.closed) delete frag.livingAcc;
+    if (late && (!read || llm.queue.includes(frag))) return;
+    if (late && frag.livingRead) return livingRevise(id,v,a);
+    // An empty last fragment may get its first word after the paragraph closed.
+    if (late && frag.livingEnds && frag.livingPara<l.s.para) {
+      const last=l.rows.at(-1);
+      if (!last || last.para!==frag.livingPara) { l.missed++; return; }
+      last.ends=false; l.s=l.rows.reduce(livingFold,l.base);
+    }
+    frag.livingPara=l.s.para; frag.livingRead=read;
+    livingRead({source:'live',by:model?'model':'lexicon',id,index:-1,v,a,gap:part?.gap||0},read,part?.open);
+    if (frag.livingEnds) livingBoundary();
+  }
+  function livingLine(d) {
+    if (!livingOn()) return;
+    const l=living,index=article ? article.lineOf[d.line] : -1;
+    if (article && article.marks[index]) return;
+    const part=llm.script?.parts[d.scriptIndex[d.line]],acc=l.acc,own=article?.sentences[index];
+    l.source=article?'article':'demo'; l.by=own?.by || (part?'preset':'lexicon');
+    const row={source:l.source,by:l.by,id:++l.serial,index,v:own?.ownV??(part ? llmV(part.reading) : acc.sumV/(acc.sumW||1)),
+      a:own?.ownA??(part ? llmA(part.reading) : acc.sumA/(acc.sumW||1)),gap:own?.gap??part?.gap??0};
+    livingRead(row,own ? !!own.read : part ? !!part.reading : !!acc.n,own?.open??part?.open);
+    l.acc=livingAcc();
+    if (own?.ends) livingBoundary(index===article.sentences.length-1);
+  }
+  function livingMark(index) {
+    const {k,x,H,R,P,G,E,gap}=living.s,{v,turn}=bouquetMood();
+    const prev=article.marks[index-1]?.living?.k||0;
+    const extra=k-prev>1 ? clamp(living.rows.at(-2).v/2,-1,1) : null;
+    return {index,k,x,H,R,P,G,E,gap,light:clamp(v/2+turn,-1,1),turn,read:!!article.sentences[index].read,extra};
+  }
+  // Each ring keeps its unquantized motion. Only changed palette bins are repainted.
+  function livingPalette(values) {
+    let any=false;
+    for (let j=0;j<12;j++) {
+      const step=Math.round(values[j]*LIVING.steps);
+      if (step) any=true;
+      if (ringSteps[j]===step) continue;
+      ringSteps[j]=step;
+      const w=Math.abs(step)/LIVING.steps, paint=ringPaint[+(step>0)];
+      for (let i=0;i<PALETTE_SIZE;i++) {
+        const rgb=palette[WOOD*PALETTE_SIZE+i];
+        palette[(TABLE_RING+j)*PALETTE_SIZE+i]=step ? livingRGB(rgb,paint[i],w) : rgb;
+      }
+    }
+    tintedWood=any;
+  }
+  function livingRGB(rgb,paint,w) {
+    const a=1-w;
+    return Math.round((rgb&255)*a+(paint&255)*w) |
+      Math.round((rgb>>8&255)*a+(paint>>8&255)*w)<<8 | Math.round((rgb>>16&255)*a+(paint>>16&255)*w)<<16;
+  }
+  function livingArrange(view=null) {
+    const l=living,h=LIVING,t=l.target;
+    t.fill(0);
+    if (view) {
+      t[0]=view.G*h.core;
+      let k=0;
+      for (let i=0;i<=view.index;i++) {
+        const m=article.marks[i].living;
+        if (!m) continue;
+        if (m.extra!=null) { t.copyWithin(1,2); t[11]=m.extra*h.ring; }
+        if (m.k>k) { t.copyWithin(1,2); t[11]=m.x*h.ring; }
+        k=m.k;
+      }
+    } else {
+      t[0]=l.s.G*h.core;
+      for (let j=11,i=l.rows.length-1;j>0 && i>=0;j--,i--) t[j]=h.ring*clamp(l.rows[i].v/2,-1,1);
+    }
+    l.from=l.bands.slice(); l.ringAt=simTime;
+    l.deferred=false;
+    if (MOTION<1 || view) livingRings(view?'view':livingFocus(),1-smooth(clamp01((visualDry-.30)/.20)));
+  }
+  function livingRings(owner,dry) {
+    const l=living,h=LIVING,r=l.recall,view=owner==='view',hidden=owner==='care'||owner==='extreme';
+    const still=MOTION<1 || view;
+    if (still) { l.veil=+!hidden; l.dim=null; }
+    else if ((l.dim?.to??l.veil)!==+!hidden) l.dim=livingTween(l.veil,+!hidden,h.fade);
+    l.veil=livingValue(l.dim,l.veil);
+    if (l.ringAt!=null) {
+      if (!still && owner!=='free') {
+        if (!l.deferred) l.from=l.bands.slice();
+        l.deferred=true;
+      } else {
+        if (l.deferred) { l.ringAt=simTime; l.deferred=false; }
+        const t=still ? 1 : smooth(clamp01((simTime-l.ringAt+1e-7)/h.ringMs));
+        for (let i=0;i<12;i++) l.bands[i]=t===1 ? l.target[i] : l.from[i]+(l.target[i]-l.from[i])*t;
+        if (t===1) l.ringAt=null;
+      }
+    }
+    const gain=view ? 1 : l.veil*dry;
+    for (let j=0;j<12;j++) {
+      const w=l.bands[j];
+      l.shown[j]=gain*(j!==r.band ? w : w+(clamp(w*h.boost,-h.cap,h.cap)-w)*r.level);
+    }
+    livingPalette(l.shown);
+  }
+  function livingFocus() {
+    if (!livingOn()) return 'off';
+    if (ex.care.on) return 'care';
+    if (articleShot()) return 'view';
+    if (ex.phase) return 'extreme';
+    if (grandTime>=0) return 'grand';
+    if (visualDry>=.5) return 'dry';
+    if (drama.kind) return 'drama';
+    if (life.asleep || life.hold>.3 || life.choke>.3 || ecologySummary().biome==='weeds') return 'rest';
+    if (living.season===simTime || life.startle>.4 || mien.phase || (life.cue.arc==='高點' && life.cue.until>simTime)) return 'face';
+    return 'free';
+  }
+  function livingEnvelope(p,up,hold,down) {
+    if (p.exit) return livingValue(p.exit,0);
+    const t=simTime-p.at;
+    return t<up ? smooth(t/up) : 1-smooth(clamp01((t-up-hold)/down));
+  }
+  function livingGestures(free) {
+    const l=living,h=LIVING,phone=W<=620,r=l.recall;
+    if (!free) {
+      l.local=l.prep=null;
+      if (l.wait && simTime-l.wait.at>=h.wait-1e-6) l.wait=null;
+      r.band=-1; r.level=0;
+    }
+    if (l.local) {
+      const p=l.local,f=flowers.find(g=>g.slot===p.slot),t=simTime-p.at;
+      if (!f || f.born!==p.born || f.replacement || t>=h.localUp+h.localBack) l.local=null;
+      else p.value=t<h.localUp ? p.from+(p.to-p.from)*smooth(t/h.localUp) : p.to*(1-smooth((t-h.localUp)/h.localBack));
+    }
+    const pick=l.pick,p=l.local;
+    if (free && pick && (!p || (p.slot===pick.slot && p.born===pick.born && pick.at-p.at>=h.localLock)) &&
+        flowers.some(f=>f.slot===pick.slot && f.born===pick.born && !f.replacement)) {
+      const from=p?.value||0;
+      l.local={...pick,from,value:from+(pick.to-from)*smooth(clamp01((simTime-pick.at)/h.localUp))};
+    }
+    l.pick=null;
+    if (l.wait) {
+      const t=simTime-l.wait.at;
+      if (t>h.latest+1e-6) l.wait=null;
+      else if (t>=h.wait-1e-6 && l.beat) {
+        if (free && !l.local && !llm.queue.length && !llm.frag?.letters) {
+          l.prep={at:simTime,sign:l.wait.sign}; livingLog('prepare');
+        }
+        l.wait=null;
+      }
+    }
+    l.prepare=0;
+    if (l.prep) {
+      const a=l.prep;
+      l.prepare=livingEnvelope(a,h.rise,h.hold,h.fall)*(a.exit ? 1 : a.sign*(phone?h.preparePhone:h.prepare));
+      if (!l.prepare && (a.exit || simTime>a.at)) l.prep=null;
+    }
+    if (!r.done && quiet>=h.quiet-1e-8) {
+      r.done=true;
+      if (free && !recital && !article && !llm.queue.length && !llm.frag?.letters && l.s.k>=h.minimum && !l.prep) {
+        // A stretch that ran against where it stands now is the one worth going back to.
+        const strongest=other=>{ let band=-1,best=h.strong*h.ring; for (let i=1;i<=10;i++) { const w=l.target[i]; if ((!other || w*l.B<0) && Math.abs(w)>=best) { band=i; best=Math.abs(w); } } return band; };
+        r.band=strongest(true); if (r.band<0) r.band=strongest(false);
+        if (r.band>=0) {
+          r.at=simTime; r.k=l.s.k-11+r.band;
+          livingLog('recall',l.rows.at(r.band-12),{band:r.band,k:r.k});
+        }
+      }
+    }
+    if (r.band>=0) {
+      r.level=livingEnvelope(r,h.up,h.stay,h.down);
+      if (!r.level && simTime>r.at) r.band=-1;
+    }
+  }
+  function livingTick(dt=0) {
+    if (!livingOn()) return;
+    const l=living,h=LIVING,owner=livingFocus(),view=owner==='view' ? articleShot().living : null;
+    const prev=l.owner,dry=1-smooth(clamp01((visualDry-.30)/.20));
+    const hide=owner==='care'||owner==='grand'||owner==='extreme'||owner==='drama'||ecologySummary().biome==='weeds';
+    if (owner!==prev) { l.owner=owner; if (typed || l.s.k) livingLog('focus'); }
+    if (l.view!==(view?.index??null)) {
+      l.view=view?.index??null; l.recall=noRecall(true);
+      livingArrange(view);
+      l.bands=l.target.slice(); l.ringAt=null; l.deferred=false;
+    }
+    if (owner==='care') life.later=null;
+    if (view || owner==='care' || MOTION<1 || owner==='dry' || prev==='view') {
+      l.fade=null; l.visibility=view ? 1 : hide ? 0 : dry;
+    } else {
+      const to=hide ? 0 : 1;
+      if ((l.fade?.to??(prev==='care'?0:1))!==to) l.fade=livingTween(l.visibility,to,to?h.back:h.fade);
+      l.visibility=Math.min(dry,livingValue(l.fade,to));
+    }
+    if (l.final && grandTime>=0) {
+      if (!l.final.covered) l.final.from=l.B;
+      l.final.covered=true;
+    } else if (l.final?.covered) {
+      l.b=livingTween(l.final.from,l.s.H,l.final.ms); l.final=null;
+    }
+    // A line delivered inside update gets this step too, just like keyboard input.
+    if (dt && l.c?.at===simTime) l.c.at-=dt*1000;
+    l.C=view ? view.x : livingValue(l.c,l.C);
+    l.O=view ? view.x : livingValue(l.o,l.O);
+    l.B=view ? view.H : livingValue(l.b,l.B);
+    livingGestures(owner==='free' && MOTION===1);
+    livingRings(owner,dry);
+  }
+  const livingQ=slots.map(f=>smooth(clamp01((Math.hypot(f.wx/1.18,f.wz/.90)-.35)/.45))), livingBasis=new Float64Array(9);
+  const localAt = f => living.local?.slot===f.slot && living.local.born===f.born ? living.local.value : 0;
+  function livingAngle(f) {
+    const l=living,h=LIVING;
+    if (!livingOn() || !l.visibility || ex.care.on) return 0;
+    const q=livingQ[f.slot];
+    const r=l.recall,phone=W<=620,limit=phone?h.phoneLimit:h.limit;
+    const recall=r.level ? Math.sign(l.target[r.band])*r.level*(phone?h.recallPhone:h.recall) : 0;
+    const angle=(1-q)*(h.center*l.C+l.prepare)+q*(h.outer*l.O+h.memory*l.B+recall)+localAt(f);
+    return clamp(angle,-limit,limit)*(1-clamp01(brambleHooks[f.slot]))*l.visibility;
+  }
+  function livingHead(f) {
+    const angle=livingAngle(f),n=f.headBasis;
+    if (!angle) return n;
+    const r=Math.hypot(f.basis[6],f.basis[8])||1,ax=-f.basis[8]/r,az=f.basis[6]/r;
+    const c=Math.cos(angle),s=Math.sin(angle),out=livingBasis;
+    for (let i=0;i<9;i+=3) {
+      const x=n[i],y=n[i+1],z=n[i+2],dot=ax*x+az*z;
+      out[i]=x*c-az*y*s+ax*dot*(1-c);
+      out[i+1]=y*c+(az*x-ax*z)*s;
+      out[i+2]=z*c+ax*y*s+az*dot*(1-c);
+    }
+    return out;
+  }
+  function livingLight() {
+    const view=livingOn() && articleShot()?.living,{v,turn}=view||bouquetMood();
+    const light=view ? view.light : clamp(v/2+turn,-1,1);
+    const u=livingOn() ? Math.round(32*living.B*living.visibility)/32 : 0;
+    return {light,shade:u ? -turn*(1-Math.abs(u))+u : -turn,u};
+  }
+  const livingCold = () => !livingOn() || drama.kind || ex.phase || ex.care.on || articleShot() ? 0 : clamp01(-living.B*living.visibility);
+  const livingCut = (cut,base,cold=livingCold()) => cold ? Math.min(cut,Math.round(9000*base**-cold)) : cut;
+  const livingDecay = cold => LIVING.decay-LIVING.shorten*cold;
+  const weatherLevel = eco => Math.min(1.25, Math.max(eco.depth * .72, eco.flourish, eco.wilt) * (1 - .75 * visualDry) * (mode === 'solo' ? life.cue.weather * ex.mult.weather : 1));
+  const livingWeather = (eco,level=weatherLevel(eco)) => level<.10 || !livingOn() || MOTION<1 || drama.kind || ex.phase || ex.care.on || eco.biome==='weeds' ||
+    visualDry>=.92 || !BIOMES[eco.biome] || BIOMES[eco.biome].weather==='none' ? 0 : Math.round(32*living.B*living.visibility)/32;
+  const livingCopy = o => JSON.parse(JSON.stringify(o,(_,v)=>typeof v==='number' ? Math.round(v*1e6)/1e6 : v));
+  const livingAPI=Object.freeze({
+    enable(on) {
+      if (living.enabled===!!on) return;
+      living.enabled=!!on; livingReset();
+      if (article) for (const m of article.marks) delete m.living;
+      for (const f of llm.para) { delete f.livingAcc; delete f.livingId; delete f.livingRead; }
+      if (provisional) delete provisional.living;
+      reflectedShade=undefined;
+    },
+    state() {
+      const {enabled,source,by,s,rows,missed,owner,visibility,view,pending}=living;
+      const {k,para,i,R,P,G,H,H0,x,a,gap,E,surprise,D}=s;
+      return livingCopy({enabled,active:livingOn(),source,by,k,para,i,R,P,G,H,H0,x,a,gap,E,surprise,D,pending:+!!pending,rows:rows.length,missed,owner,visibility,view});
+    },
+    pose(slot) {
+      const f=flowers.find(g=>g.slot===slot);
+      if (!f) return null;
+      const {C,O,B,prepare}=living,cold=livingCold(),angle=livingAngle(f);
+      const q=livingQ[slot];
+      return livingCopy({C,O,B,q,local:localAt(f),prepare,angle,...livingLight(),weatherMix:LIVING.weather*Math.abs(livingWeather(ecologySummary())),
+        boxCutoff:livingCut(soundSpotParams(f.headX,f.headY,0).cutoff,LIVING.box,cold),boxDecay:livingDecay(cold),bedCutoff:livingCut(sc.bedCutoff,LIVING.bed,cold)});
+    },
+    rings() {
+      const {target,shown,deferred,recall}=living;
+      return livingCopy({target,shown,radii:ringRadii,deferred,recall});
+    },
+    constants:()=>({...LIVING}),
+    mark:index=>livingCopy(article?.marks[index]?.living??null),
+    log:(n=40)=>livingCopy(living.events.slice(Math.max(0,living.events.length-clamp(Math.floor(Number(n)||0),0,40)))),
+    sample(rows) { let s=livingEmpty(); return rows.map(row=>livingCopy(s=livingFold(s,row))); }
+  });
   function lifeReset() {
+    livingReset();
     life.flow = [];
     life.acc = freshAcc();
     life.heard.clear();
@@ -7772,7 +8258,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     life.sleep += ((life.asleep ? 1 : 0) - life.sleep) * Math.min(1, dt * .8);
     life.startle *= Math.exp(-dt * 2.2);
     if (life.cue.until && simTime >= life.cue.until) life.cue = freshCue();
+    const oldPhase=h.phase;
     h.phase = (h.phase + dt * Math.max(.5, .85 + .55 * h.a + life.cue.bpm / 60) * (1 - .3 * life.sleep)) % 1;
+    if (livingOn()) living.beat=oldPhase<.1 ? h.phase>=.1 : h.phase<oldPhase && h.phase>=.1;
     h.pulse = MOTION < 1 ? 0 : Math.exp(-(((h.phase - .1) / .055) ** 2)) + .55 * Math.exp(-(((h.phase - .3) / .07) ** 2));
     life.breath += dt * TAU * (.15 + .06 * h.a) * (1 - .45 * life.sleep);
     life.hold += ((llm.queue.some(frag => frag.state === 'pending') ? 1 : 0) - life.hold) * Math.min(1, dt * 5);
@@ -7793,6 +8281,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (eco.biome !== life.biome) {
       const from = life.biome;
       life.biome = eco.biome;
+      if (from && livingOn()) living.season=simTime;
       if (from && BIOME_LINES[eco.biome]) {
         // A change of season: a line, a gust of petals in the new colour, and a note of where it was left.
         whisper(lifePick(BIOME_LINES[eco.biome]));
@@ -8328,13 +8817,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       return;
     }
     const eco = ecologySummary();
-    if (!life.awake || articleShot() || (ex.phase && ex.phase !== 'build')) {
+    const blocked=livingOn() && (ex.care.on || articleShot());
+    if (blocked || !life.awake || articleShot() || (ex.phase && ex.phase !== 'build')) {
       mien.prevBiome = eco.biome;
       mien.prevStartle = life.startle;
       mien.prevAsleep = life.asleep;
       mien.prevGrand = life.grand;
       mien.prevLifeCount = life.count;
-      if (!life.awake || (ex.phase && ex.phase !== 'build')) { mien.shown = false; mien.phase = ''; mien.motes = []; mien.queued = null; }
+      if (blocked || !life.awake || (ex.phase && ex.phase !== 'build')) { mien.shown = false; mien.phase = ''; mien.motes = []; mien.queued = null; }
       return;
     }
     if (ex.phase === 'build' || drama.kind) mien.queued = null;
@@ -11040,7 +11530,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (last && serial <= last.to) {
       // A word that only finished after its fragment had gone out still belongs to that fragment.
       if (last.state === 'pending') last.shadow.push(entry);
-      else if (last.state === 'lexicon') llmPlay([entry]);
+      else if (last.state === 'lexicon') livingFragment(last,[entry],true);
       return;
     }
     (llm.frag ??= llmFresh()).shadow.push(entry);
@@ -11250,6 +11740,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
       if (old.part) old.part = {...old.part, reading, open: false};
       old.revised = (old.revised || 0) + 1;
+      if (livingOn() && old.dramaPara===frag.dramaPara && old.livingId) livingRevise(old.livingId,llmV(reading),llmA(reading));
     }
     life.startle = Math.max(life.startle, .7);
     shapeDirty = true;
@@ -11416,6 +11907,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (llm.context.length > 3) llm.context.shift();
     llm.para.push(frag);
     if (llm.para.length > 12) llm.para.shift();
+    if (llm.closed?.livingAcc) delete llm.closed.livingAcc;
     llm.closed = frag;
     llm.queue.push(frag);
     frag.sent = performance.now();
@@ -11495,8 +11987,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       llm.queue.shift();
       const shadow = frag.shadow;
       frag.shadow = [];
-      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); llmAfter(frag); }
-      else { llmPlay(shadow); flowSentence(); }
+      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); llmAfter(frag); livingFragment(frag); }
+      else { livingFragment(frag,shadow); flowSentence(); }
       if (frag.letters && !(frag.noise && !frag.known && frag.state === 'lexicon')) llmLine(frag);
     }
   }
@@ -11508,10 +12000,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     llm.frag = null;
     for (const frag of llm.queue.splice(0)) {
       if (!play) continue;
-      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); llmAfter(frag); }
-      else llmPlay(frag.shadow);
+      if (frag.state === 'model') { llmWordsDue(frag, true); llmSentence(frag); llmAfter(frag); livingFragment(frag); }
+      else livingFragment(frag,frag.shadow);
     }
-    if (play && open && open.script === null) llmPlay(open.shadow);
+    if (play && open && open.script === null) livingFragment(open,open.shadow);
+    if (play && livingOn() && !recital) { livingLex(); livingBoundary(); }
     llm.closed = null;
     llm.context = [];
     llm.para = [];
@@ -11593,6 +12086,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (boundary) {
       if (provisional) for (const word of provisional.discoveries) discover(word);
       if (provisional) for (const fed of provisional.fed) feedSolo(...fed);
+      if (livingOn() && provisional?.living) for (const word of provisional.living) livingConfirm(word);
       const weights = provisional?.weights;
       // An autosave during the pause kept the level from before the preview.
       if (provisional && provisional.bramble !== bramble) shapeDirty = true;
@@ -11814,12 +12308,26 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const c = part.segment ?? part;
       const letter = /^[A-Za-z]$/.test(c);
       if (!recitalOrigin) dramaChar(c);
+      livingInput(c);
       if (keyboard) rememberStroke(c);
       rhythmStroke(c);
       soloBoundary(c);
       const scene=plots.scenes[plots.focus];
       if (!recitalOrigin && !recital) extremeChar(c);
-      if (/[\r\n]/.test(c) && (!scene || recitalOrigin)) { if (llmLive()) llmChar(c, null); if (!recitalOrigin) lifeBreak(); continue; }
+      if (/[\r\n]/.test(c) && (!scene || recitalOrigin)) {
+        if (llmLive()) llmChar(c,null);
+        if (!recitalOrigin) {
+          lifeBreak();
+          if (livingOn() && column===undefined) {
+            if (llmLive() && llmCan() && llm.queue.length) llm.queue.at(-1).livingEnds=true;
+            else {
+              if (llmLive() && llmCan() && llm.closed) llm.closed.livingEnds=true;
+              livingLex(); livingBoundary();
+            }
+          }
+        }
+        continue;
+      }
       typed++;
       retainShape = shapeDirty = true;
       rateBins[rateSlot]++;
@@ -11864,7 +12372,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (!recitalOrigin && !llmLive() && !provisional && life.acc.n && /[.…—-]/.test(c)) drama.markAcc = {...life.acc};
       // Keys still held as possible zhuyin are not sentence marks yet.
       if (llmLive()) llmChar(c, source, !!soloReader.zy?.buf.length);
-      else if ((/[。！？!?；;…]/.test(c) || (c === '.' && !/\d/.test(recent.at(-1) || ''))) && !soloReader.zy?.buf.length) flowSentence();
+      if ((/[。！？!?；;…]/.test(c) || (c === '.' && !/\d/.test(recent.at(-1) || ''))) && !soloReader.zy?.buf.length) {
+        if (!llmLive()) flowSentence();
+        if (livingOn() && !recitalOrigin && !(llmLive() && llmCan())) livingLex();
+      }
       if (!recitalOrigin) dramaChar(c, true);
       recent.push(c);
       if (recent.length > 32) recent.shift();
@@ -12758,7 +13269,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (radius > 0.009)
         raster(
           posedHead(f, f.spread),
-          f.headBasis,
+          livingHead(f),
           f.wx * stem + f.waist[0] * inv,
           f.tipY * stem + f.waist[1] * inv,
           f.wz * stem + f.waist[2] * inv,
@@ -12871,7 +13382,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     hue = Math.round(hue/4)*4;
     const letter = Array.from(release.word).find(c=>c.trim()) || 'u';
     dye(REST_INK,hue,.55,.91);
-    release.restInk=palette.slice(REST_INK*PALETTE_SIZE);
+    release.restInk=palette.slice(REST_INK*PALETTE_SIZE,(REST_INK+1)*PALETTE_SIZE);
     release.hue = hue;
     release.image = petalStamp(hue,Math.round(sat/5)*5,Math.round(light*20)/20,kind,letter);
     release.labelColor = 'hsl('+hue+',54%,91%)';
@@ -13773,6 +14284,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const other=samples[sample]>>>24;
     return other>=OBJECT_FACE && other<OBJECT_FACE+6 && other!==face && depth[sample]>z+.002;
   }
+  // Table-plane radius under a cell's centre. Rows are ch tall, so the vertical scale carries ar (project() reports y in cw units).
+  function tableRadiusAt(x,y) {
+    const sy=(centreY-(y+.5)*SS)/(ar*unit);
+    const rz=(CP*TABLE_Y-sy*(1-SP*TABLE_Y/CAMERA))/(SP-sy*CP/CAMERA);
+    const rx=((x+.5)*SS-centreX)/unit*(1-(CP*rz+SP*TABLE_Y)/CAMERA);
+    return Math.sqrt(rx*rx+rz*rz);
+  }
   function shadeCells(x0,x1,y0,y1,hasFamilies) {
     const brightness = 1 - .075 * stillness;
     const hasWave = paintWordWaves(x0, x1, y0, y1);
@@ -13826,6 +14344,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           if (nearerProp(j-SS,face,z) || nearerProp(j+SS,face,z) ||
               nearerProp(j-step,face,z) || nearerProp(j+step,face,z)) shadow*=.25;
         }
+        const wood=tintedWood && surfaceCell[i]===TABLE_FACE ? ringTone[Math.round(r)] : -1;
         if (cool > 0) {
           const chill = (Math.min(1, cool, 8 - cool) * Math.max(r, g, blue)) / 720;
           r *= 1 - chill;
@@ -13855,6 +14374,19 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         const l = (54 * r + 183 * g + 19 * blue) / (256 * 255);
         lum[i] = l;
         if (l < BLACK) continue;
+        // Invert the table plane only for solid wood cells. Keep original glyph luminance.
+        if (wood>=0) {
+          const radius=tableRadiusAt(x,y);
+          if (radius>=ringRadii[0]) {
+            const j=Math.min(11,Math.floor((radius-.56)*12/(TABLE_RADIUS-.56)));
+            const base=palette[WOOD*PALETTE_SIZE+wood],color=palette[(TABLE_RING+j)*PALETTE_SIZE+wood];
+            if (color!==base) {
+              r=clamp(r+((color&255)-(base&255))*shadow,0,255);
+              g=clamp(g+((color>>8&255)-(base>>8&255))*shadow,0,255);
+              blue=clamp(blue+((color>>16&255)-(base>>16&255))*shadow,0,255);
+            }
+          }
+        }
         ink[i] = r | (g << 8) | (blue << 16);
       }
     }
@@ -14302,6 +14834,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
       if (llm.line.until && simTime >= llm.line.until) { llm.line.until = 0; llmShowLine(); }
       lifeTick(dt);
+      if (livingOn() && !recital && !composing && !provisional && living.acc.n && simTime-living.acc.at>=2600-1e-6) livingLex();
       if (plots.focus!==null && simTime-plots.focusAt>=20000) focusScene(null);
       if (mode === 'solo' && recital && (!paused || virtual)) updateRecital(dt);
     }
@@ -14322,9 +14855,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     // The flowers are changed here, before this frame is drawn, never in the middle of one.
     // An article ends in full bloom too, once the bouquet of every sentence, the last included, has been noted.
     if (article && !article.bloomed && articleReady(article)) { article.bloomed = true; setEnergy(1); }
-    if (article && article.wanted !== undefined && articleReady(article)) viewArticle(article.wanted);
+    if (article && article.wanted !== undefined && articleReady(article)) viewArticle(article.wanted,true);
     growth += (1 - Math.exp(-(articleShot()?.fed ?? fed) / 90) - growth) * Math.min(1, dt * 2);
     if (dustDirty) collectGrains();
+    livingTick(dt);
     drawScene(dt, paint);
     let keep = 0, watered = false;
     for (const f of fallers) {
@@ -15509,8 +16043,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       stopRecital();
       if (panel.open && !el('recitalMenu').hidden) panel.close();
     }
-    if (mode !== next) { clearPointerPhrase(); clearHeavy(); llmSettle(); }
-    mode = next;
+    if (mode !== next) {
+      clearPointerPhrase(); clearHeavy(); llmSettle();
+      mode=next; livingReset();
+    }
     judgeUI();
     syncDryConstants(next === 'solo' ? soloDryRate : roomDryRate);
     el('demo').hidden=next!=='solo';
@@ -15841,6 +16377,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy); ctx.stroke();
   }
   const normalWeather = {oldAlpha: 0, focus: 1, dens: 1};
+  // Fixed inks at the same 65 backlight levels. No colour strings built per mote.
+  const weatherInks=new Map();
+  for (const spec of Object.values(BIOMES)) {
+    const hex=spec.color||'#d8cbe8';
+    if (!weatherInks.has(hex)) weatherInks.set(hex,Array.from({length:65},(_,i)=>
+      '#'+livingRGB(parseInt(hex.slice(1),16),i<32?LIVING.cool:LIVING.warm,LIVING.weather*Math.abs(i-32)/32).toString(16).padStart(6,'0')));
+  }
   function drawEcology() {
     const eco = ecologySummary();
     if (drama.kind === 'turn' && drama.cancelAt === null && dramaLive() && drama.from !== 'seed') {
@@ -15862,7 +16405,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (MOTION < 1 || visualDry >= .92) return;
     const spec = BIOMES[eco.biome];
     if (!spec || spec.weather === 'none') return;
-    const level = Math.min(1.25, Math.max(eco.depth * .72, eco.flourish, eco.wilt) * (1 - .75 * visualDry) * (mode === 'solo' ? life.cue.weather * ex.mult.weather : 1));
+    const level = weatherLevel(eco);
     if (level < .10) return;
     const w = spec.weather, time = inRoom() ? roomClock / 1000 : simTime / 1000 + rhythmDrift + (mode === 'solo' ? drama.offset : 0);
     const spanX = Math.min(W * .78, H * .80), spanY = Math.min(H * .68, W * .72);
@@ -15874,6 +16417,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const sizeScale = 1 + (streak ? .4 : 1.5) * oldAlpha;
     const mote = weatherMotes[w];
     const trails = mote && shiftRate !== undefined && (drama.rate !== 0 || shiftRate !== 0);
+    const u=livingWeather(eco,level),mix=Math.abs(u),dual=w==='dawn'||w==='dusk';
+    const bin=32+32*u, tinted=u && weatherInks.get(dual?'#8fb6d8':spec.color||'#d8cbe8')[bin];
+    const odd=u && dual && weatherInks.get('#f0be8a')[bin];
+    const raised=streak || mien.phase ? 1 : 1+LIVING.size*mix, opacityScale=1+LIVING.alpha*mix;
     const glow = !mobile && oldAlpha > .05;
     const exSatW = mode === 'solo' ? ex.mult.sat : 1;
     const color = exTintHex(spec.color || '#d8cbe8', exSatW);
@@ -15891,8 +16438,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     }
     for (let i = 0; i < count; i++) {
-      const seed = moteSeeds[i], sz = seed.size * sizeScale;
-      const alpha = i < baseCount ? opacity : extraOpacity;
+      // Keep the gathering face on its original particle grid.
+      const dye=u && i%3===0,scale=dye ? raised : 1;
+      const seed = moteSeeds[i], sz = seed.size * sizeScale*scale;
+      const alpha = (i < baseCount ? opacity : extraOpacity)*(dye ? opacityScale : 1);
+      if (u && !dual && i%3!==2) {
+        if (streak) ctx.strokeStyle=dye?tinted:color;
+        else ctx.fillStyle=dye?tinted:color;
+      }
       if (chaff) {
         const phase = dramaPhase((time * seed.rate * (1.1 + 1.7 * weedHeat) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + 22 * Math.sin(TAU * phase * 2.3 + i) + 9 * Math.sin(time * 3.1 + i * 1.7);
@@ -15923,13 +16476,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       } else if (mote) {
         const phase = dramaPhase((time * seed.rate * mote.speed + (w === 'mist' ? seed.x : seed.y)) % 1);
         weatherPoint(weatherHead, w, phase, seed, i, spanX, spanY);
-        const width = (w === 'mist' ? seed.size * (1 + .5 * oldAlpha) : sz) * mote.width;
+        const width = (w === 'mist' ? seed.size * (1 + .5 * oldAlpha)*scale : sz) * mote.width;
         const height = sz * mote.height;
         let a = alpha * mote.alpha * level * Math.sin(Math.PI * phase);
         if (w === 'frost') a *= .65 + .35 * Math.sin(time * 3 + i);
         a = clamp01(a);
         let ink = color;
-        if (w === 'dawn' || w === 'dusk') ctx.fillStyle = ink = exTintHex((i & 1) ? '#f0be8a' : '#8fb6d8', exSatW);
+        if (dual) ctx.fillStyle = ink = dye ? (i&1?odd:tinted) : exTintHex((i & 1) ? '#f0be8a' : '#8fb6d8', exSatW);
         if (trails) {
           const v = seed.rate * mote.speed * drama.rate + shiftRate;
           const past = phase - v * .15;
@@ -15943,6 +16496,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         ctx.fillRect(weatherHead.x, weatherHead.y, width, height);
       }
     }
+    if (u) { ctx.fillStyle=dual ? (count%2 ? '#8fb6d8' : '#f0be8a') : color; ctx.strokeStyle=color; }
     if (trails) { ctx.strokeStyle = color; ctx.lineWidth = 1.05; }
     if (chaff) ctx.restore();
     const p = activePlots();
@@ -16648,6 +17202,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }));
   }
   window.__kf = Object.freeze({
+    living: livingAPI,
     version: BUILD_LABEL,
     tap, scene:placeScene, focus:focusScene, unscene:removeScene,
     saved: readShape,
