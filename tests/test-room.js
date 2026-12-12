@@ -192,9 +192,10 @@ function client(local = true, fast = true, options = {}) {
     const source=options.inspect ? script.replace('  window.__kf =', `
       window.inspectTable = {
         drama() { return {sents:drama.sents.map(p => ({...p, bases:p.bases.slice(), words:{...p.words}})), rgb:mien.rgb.slice(), old:{...drama.old}, starOffset:drama.starOffset, weatherTime:simTime / 1000 + rhythmDrift + drama.offset}; },
+        moteSeeds, drawEcology, drawEcologyWeather,
         ecologyLayers() {
           const calls = [], saved = drawEcologyWeather;
-          drawEcologyWeather = (eco,alpha = 1) => calls.push({eco:{...eco},alpha});
+          drawEcologyWeather = (eco,alpha = 1,{focus,dens} = normalWeather) => calls.push({eco:{...eco},alpha,focus,dens});
           try { drawEcology(); } finally { drawEcologyWeather = saved; }
           return calls;
         },
@@ -2450,6 +2451,16 @@ async function testSoundscape() {
 
   console.log('Passed soundscape: music box, petal touchdown depth/cutoff, keyword creak & snap, season crossfade & throttle, face gather/hold/scatter, startle/hold/sleep/wake, thorn, room resonance link, biome bed & ambient, 4/s density cap & fast-typing pause, determinism, and zero new storage or Math.random.');
 }
+function rainBeforeTurn(width, height, dpr) {
+  const x = client(false, false, {width,height,dpr,benchmark:true,inspect:true,deny:true});
+  x.k.reset(7); x.k.extreme.enable(false);
+  x.k.feed('雨水和淚水，好悲傷好孤單。'); x.k.advance(.7);
+  x.k.feed('河水冷雨，好難過好寂寞。'); x.k.advance(.7);
+  assert.equal(x.k.state().ecology.biome, 'rain');
+  assert.equal(x.k.drama.state().kind, '');
+  return x;
+}
+
 async function testDrama() {
   const beforeKeys = new Set(disk.keys());
   const c = client(false, false, {benchmark:true, inspect:true, deny:true}), {k, element} = c;
@@ -2505,12 +2516,84 @@ async function testDrama() {
   assert(layers[0].alpha > 0 && layers[0].alpha < .5, 'braking fades back to the old weather');
   assert.equal(layers[1].eco.biome,'blaze'); assert.equal(layers[0].alpha + layers[1].alpha,1);
   k.advance(.5); assert.equal(D().phase,'hang');
-  assert.deepEqual(c.inspect.ecologyLayers(),[{eco:coldEco,alpha:1}], 'hanging draws only old weather');
+  const full = [{eco:coldEco,alpha:1,focus:2.6,dens:3}];
+  assert.deepEqual(c.inspect.ecologyLayers(),full, 'hanging draws only old weather');
   k.advance(.6); assert.equal(D().phase,'rewind');
-  assert.deepEqual(c.inspect.ecologyLayers(),[{eco:coldEco,alpha:1}], 'rewinding draws only old weather');
+  assert.deepEqual(c.inspect.ecologyLayers(),full, 'rewinding draws only old weather');
   k.advance(1.8); assert.equal(D().phase,'release');
   const released = c.inspect.ecologyLayers(); assert.equal(released.length,2);
   assert(released[0].alpha < 1 && released[1].alpha > 0, 'release fades from old to current weather');
+  assert.equal(c.inspect.moteSeeds.length, 96);
+  assert.deepEqual(c.inspect.moteSeeds.slice(0,36), Array.from({length:36}, (_,i) => ({
+    x:((i+1)*.61803399)%1, y:((i+1)*.75487767)%1, size:.7+(i%4)*.24, rate:.017+.002*(i%5)
+  })));
+  for (const [width,height,dpr] of [[1280,760,2],[390,844,3]]) {
+    const x = rainBeforeTurn(width,height,dpr), ctx = x.element('view').getContext();
+    const {drawEcology,drawEcologyWeather,ecologyLayers} = x.inspect;
+    const mobile = width <= 620, cap = mobile ? 40 : 84;
+    let alpha = ctx.globalAlpha;
+    Object.defineProperty(ctx,'globalAlpha',{
+      get: () => alpha,
+      set(value) { assert(value >= 0 && value <= 1, 'invalid globalAlpha: ' + value); alpha = value; }
+    });
+    // Only count strokes with a line segment, excluding the ellipses around scenes.
+    function particles(draw = drawEcology) {
+      const calls = [], {fillRect,stroke,moveTo,lineTo} = ctx;
+      let start, length;
+      ctx.shadowBlur = 0;
+      ctx.fillRect = (x,y,w,h) => calls.push({w,h,alpha,blur:ctx.shadowBlur});
+      ctx.moveTo = (x,y) => { start = {x,y}; };
+      ctx.lineTo = (x,y) => { length = Math.hypot(x-start.x,y-start.y); };
+      ctx.stroke = () => {
+        if (length) calls.push({length,width:ctx.lineWidth,alpha,blur:ctx.shadowBlur,color:ctx.shadowColor});
+        length = 0;
+      };
+      try { draw(); } finally { Object.assign(ctx,{fillRect,stroke,moveTo,lineTo}); }
+      assert.equal(ctx.shadowBlur,0);
+      return calls;
+    }
+    const [idle] = ecologyLayers(), before = particles();
+    assert.equal(idle.dens,1); assert.equal(idle.focus,1);
+    assert(before.length > 0 && before.every(p => p.width === 1.05 && !p.blur));
+    x.k.feed('可是我好快樂，好幸福。');
+    for (let frame = 1; frame <= 253; frame++) {
+      x.k.advance(1/60);
+      const [old,current] = ecologyLayers();
+      if (frame === 1 || frame === 251) {
+        assert(current && old.dens > 1 && old.dens < 1.01, 'density eases in and out');
+        assert(particles().every(p => !p.blur));
+      }
+      if (current) {
+        assert.equal(current.dens,1); assert.equal(current.focus,1);
+        assert.equal(old.dens,1 + 2 * old.alpha);
+      }
+      if (frame === 42 || frame === 108) {
+        assert.equal(x.k.drama.state().phase,frame === 42 ? 'hang' : 'rewind');
+        assert(old.dens >= 2.9 && old.focus >= 2.5);
+        const held = particles();
+        assert(held.length >= 2.5 * before.length);
+        assert.equal(held.length,Math.min(cap,3 * before.length));
+        assert(held.every(p => p.width === 1.05 * 1.8 && p.blur === (mobile ? 0 : 8)));
+        assert(Math.abs(held[0].length / before[0].length - 1.4) < 1e-10);
+        if (!mobile) assert.equal(held[0].color,idle.eco.color);
+      }
+    }
+    assert.equal(x.k.drama.state().kind,'');
+    // At the maximum level, embers would exceed 1 without clamping.
+    const fire = {...idle.eco,biome:'blaze',flourish:1.25};
+    const plain = particles(() => drawEcologyWeather(fire));
+    const bright = particles(() => drawEcologyWeather(fire,1,{oldAlpha:1,focus:2.6,dens:3}));
+    assert.equal(bright.length,cap); assert(bright.some(p => p.alpha === 1));
+    assert.equal(bright[0].w,plain[0].w * 1.5);
+    // Compare identical phases below saturation. Only the extra motes get smooth(.25).
+    const dim = particles(() => drawEcologyWeather(fire,.25,{oldAlpha:.25,focus:1.4,dens:1.5}));
+    const reference = particles(() => drawEcologyWeather(fire,.25,{oldAlpha:1,focus:1.4,dens:3}));
+    assert(dim.length > plain.length);
+    dim.forEach((p,i) => {
+      const fade = i < plain.length ? 1 : .15625;
+      assert(Math.abs(p.alpha - reference[i].alpha * fade) < 1e-12);
+    });
+  }
   // 2. The small swing is +2/3,+2/3,-2/3: all |v| >= .6, but difference < 1.4.
   for (const list of [
     ['快樂幸福孤獨。', '快樂幸福孤獨。', '悲傷痛苦快樂。'],
@@ -2672,10 +2755,11 @@ async function testDrama() {
   assert(Math.abs(D().shift + .35) < .01); k.advance(2);
   assert.equal(c.inspect.drama().starOffset,-2.5, 'star pulse does not snap back');
   // 11. Reduced motion records and sounds the events, but never draws their word particles.
-  const reduced = client(false, false, {reduced:true, deny:true, benchmark:true});
+  const reduced = client(false, false, {reduced:true, deny:true, benchmark:true, inspect:true});
   const rk = reduced.k; rk.reset(71); rk.extreme.enable(false);
   for (const text of [warm, warm2, cold]) { rk.feed(text); rk.advance(1.3); }
   assert.equal(rk.drama.log()[0].kind, 'turn'); assert.equal(rk.drama.sounds().turn, 1);
+  assert.deepEqual(reduced.inspect.weatherInk(), []);
   assert.equal(reduced.element('faceLabel').textContent, '天氣倒轉了。'); assert.equal(rk.life.state().face.shown, false);
   rk.reset(71);
   for (const text of echoLines) { rk.feed(text); rk.advance(1.3); }
@@ -4241,6 +4325,24 @@ function sampleFrameTimes(c, beforeFrame) {
   return times.sort((a,b) => a-b);
 }
 
+function timeTurnWeather(width, height, dpr) {
+  const x = rainBeforeTurn(width,height,dpr);
+  // Freeze each phase. A normal 300-frame sample would run past the 0.5 s hang.
+  for (const phase of ['idle','hang']) {
+    if (phase === 'hang') { x.k.feed('可是我好快樂，好幸福。'); x.k.advance(.7); }
+    assert.equal(x.k.drama.state().phase || 'idle', phase);
+    const times = [];
+    for (let n = 0; n < 300; n++) {
+      const start = performance.now();
+      for (let i = 0; i < 50; i++) x.inspect.drawEcology();
+      if (n >= 60) times.push((performance.now() - start) / 50);
+    }
+    times.sort((a,b) => a-b);
+    console.log(width+'×'+height,'DPR',dpr,'rain',phase,'JS drawEcology median/p95',
+      times[120].toFixed(4),'/',times[228].toFixed(4),'ms');
+  }
+}
+
 function timeFlowerReadings(width, height, dpr) {
   const c = client(false, false, {benchmark:true, width, height, dpr});
   c.k.reset(42);
@@ -4779,6 +4881,8 @@ async function main() {
   }
 }
 const benchmarks = {
+  desktopTurn: () => timeTurnWeather(1280,760,2),
+  phoneTurn: () => timeTurnWeather(390,844,3),
   desktopObjects: () => timeTabletop(1280,760,2,23),
   phoneObjects: () => timeTabletop(390,844,3,38),
   desktopRepeats: () => timeTabletop(1280,760,2,38,true),

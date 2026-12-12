@@ -303,7 +303,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.10 · 2026-12-12</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v2.11 · 2026-12-12</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -340,7 +340,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v2.10 · 2026-12-12</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v2.11 · 2026-12-12</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -368,7 +368,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v2.10', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v2.11', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -9073,7 +9073,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           else continue;
         }
       }
-      ctx.globalAlpha = Math.min(IMAGERY_WEATHER_MAX_ALPHA, alpha);
+      ctx.globalAlpha = clamp01(Math.min(IMAGERY_WEATHER_MAX_ALPHA, alpha));
       ctx.fillText(ch, x, y);
       drawn++;
     }
@@ -15794,7 +15794,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     return false;
   }
-  const moteSeeds=Array.from({length:36},(_,i)=>({x:((i+1)*.61803399)%1,y:((i+1)*.75487767)%1,
+  const moteSeeds=Array.from({length:96},(_,i)=>({x:((i+1)*.61803399)%1,y:((i+1)*.75487767)%1,
     size:.7+(i%4)*.24,rate:.017+.002*(i%5)}));
   const linkStart={}, linkEnd={};
   let auraHue=-1,auraColor='',feelHold=0;
@@ -15803,17 +15803,19 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (mode === 'solo' && !inRoom() && drama.shift) value = (value + drama.shift) % 1;
     return value < 0 ? value + 1 : value;
   };
+  const normalWeather = {oldAlpha: 0, focus: 1, dens: 1};
   function drawEcology() {
     const eco = ecologySummary();
     if (drama.kind === 'turn' && drama.cancelAt === null && dramaLive() && drama.from !== 'seed') {
       const t = simTime - drama.at;
       const oldAlpha = t < 500 ? smooth(clamp01(t / 500)) : 1 - smooth(clamp01((t - 2600) / 1600));
-      // The weather being taken back is the focus of the moment: up to twice as strong (its brightest mote stays under alpha 1; chaff is already near it).
-      if (oldAlpha > 0) drawEcologyWeather(drama.old, oldAlpha, drama.from === 'weeds' ? 1 : 1 + oldAlpha);
+      if (oldAlpha > 0) drawEcologyWeather(drama.old, oldAlpha, {
+        oldAlpha, focus: 1 + (drama.from === 'weeds' ? .4 : 1.6) * oldAlpha, dens: 1 + 2 * oldAlpha
+      });
       if (oldAlpha < 1) drawEcologyWeather(eco, 1 - oldAlpha);
     } else drawEcologyWeather(eco);
   }
-  function drawEcologyWeather(eco, opacity = 1, focus = 1) {
+  function drawEcologyWeather(eco, opacity = 1, {oldAlpha, focus, dens} = normalWeather) {
     opacity *= focus;
     imagery.ambient.c = 0;
     imagery.ambient.count = 0;
@@ -15824,10 +15826,20 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (level < .10) return;
     const w = spec.weather, time = inRoom() ? roomClock / 1000 : simTime / 1000 + rhythmDrift + (mode === 'solo' ? drama.offset : 0);
     const spanX = Math.min(W * .78, H * .80), spanY = Math.min(H * .68, W * .72);
-    const count = Math.round(level * (W <= 620 ? 15 : 28));
+    const mobile = W <= 620;
+    const baseCount = Math.round(level * (mobile ? 15 : 28));
+    const count = Math.min(mobile ? 40 : 84, Math.round(baseCount * dens));
+    const extraOpacity = opacity * smooth(oldAlpha);
+    const streak = w === 'rain' || w === 'storm';
+    const sizeScale = 1 + (streak ? .4 : .5) * oldAlpha;
+    const glow = !mobile && oldAlpha > .05;
     const exSatW = mode === 'solo' ? ex.mult.sat : 1;
     ctx.fillStyle = ctx.strokeStyle = exTintHex(spec.color || '#d8cbe8', exSatW);
-    ctx.lineWidth = w === 'storm' ? 1.35 : 1.05;
+    ctx.lineWidth = (w === 'storm' ? 1.35 : 1.05) * (streak ? 1 + .8 * oldAlpha : 1);
+    if (glow) {
+      ctx.shadowBlur = 8 * oldAlpha;
+      ctx.shadowColor = spec.color;
+    }
     // What was mashed blows about as chaff: the very letters that meant nothing.
     const chaff = w === 'chaff' ? Array.from(weedState().chaff || "/\\|,;'`") : null;
     if (chaff) {
@@ -15836,12 +15848,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     }
     for (let i = 0; i < count; i++) {
-      const seed = moteSeeds[i], sz = seed.size;
+      const seed = moteSeeds[i], sz = seed.size * sizeScale;
+      const alpha = i < baseCount ? opacity : extraOpacity;
       if (chaff) {
         const phase = dramaPhase((time * seed.rate * (1.1 + 1.7 * weedHeat) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + 22 * Math.sin(TAU * phase * 2.3 + i) + 9 * Math.sin(time * 3.1 + i * 1.7);
         const y = H * .70 - spanY * .78 * phase + 10 * Math.sin(TAU * phase * 3.7 + seed.x * 9);
-        ctx.globalAlpha = opacity * Math.min(1, .95 * level * Math.sin(Math.PI * phase));
+        ctx.globalAlpha = clamp01(alpha * Math.min(1, .95 * level * Math.sin(Math.PI * phase)));
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(TAU * phase * (i & 1 ? 1.6 : -1.2) + i);
@@ -15850,61 +15863,61 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       } else if (w === 'rain') {
         const phase = dramaPhase((time * (.42 + seed.rate * 7) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) - phase * 26, y = H * .20 + spanY * phase;
-        ctx.globalAlpha = opacity * .28 * level * Math.sin(Math.PI * phase);
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3.2, y + 9.5 * sz); ctx.stroke();
+        ctx.globalAlpha = clamp01(alpha * .28 * level * Math.sin(Math.PI * phase));
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3.2 * sizeScale, y + 9.5 * sz); ctx.stroke();
       } else if (w === 'storm') {
         const phase = dramaPhase((time * (.65 + seed.rate * 10) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + (phase - .5) * 90, y = H * .26 + spanY * .85 * phase;
-        ctx.globalAlpha = opacity * .30 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = clamp01(alpha * .30 * level * Math.sin(Math.PI * phase));
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8.5 * sz, y + 3.6 * sz); ctx.stroke();
       } else if (w === 'frost') {
         const phase = dramaPhase((time * seed.rate * .45 + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + 4 * Math.sin(TAU * phase + i), y = H * .24 + spanY * phase;
-        ctx.globalAlpha = opacity * .34 * level * Math.sin(Math.PI * phase) * (.65 + .35 * Math.sin(time * 3 + i));
+        ctx.globalAlpha = clamp01(alpha * .34 * level * Math.sin(Math.PI * phase) * (.65 + .35 * Math.sin(time * 3 + i)));
         ctx.fillRect(x, y, sz * 1.8, sz * 1.8);
       } else if (w === 'leaf') {
         const phase = dramaPhase((time * seed.rate * .78 + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + 16 * Math.sin(TAU * phase * 1.4 + seed.y * 9);
         const y = H * .26 + spanY * phase;
-        ctx.globalAlpha = opacity * .32 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = clamp01(alpha * .32 * level * Math.sin(Math.PI * phase));
         ctx.fillRect(x, y, sz * 2.3, sz * 1.15);
       } else if (w === 'mist') {
         const phase = dramaPhase((time * seed.rate * .55 + seed.x) % 1);
         const x = W * .5 + spanX * (phase - .5), y = H * (.40 + .34 * seed.y) + 5 * Math.sin(TAU * phase + i);
-        ctx.globalAlpha = opacity * .20 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = clamp01(alpha * .20 * level * Math.sin(Math.PI * phase));
         ctx.fillRect(x, y, sz * 4.2, sz * .95);
       } else if (w === 'star') {
         const starTime = time + (mode === 'solo' && !inRoom() ? drama.starOffset : 0);
         const pulse = .5 + .5 * Math.sin(starTime * (1.8 + (i % 4) * .45) + i * 2.3);
         const x = W * .5 + spanX * (seed.x - .5) + 4 * Math.cos(time * .4 + i);
         const y = H * (.22 + .54 * seed.y) + 4 * Math.sin(time * .35 + i);
-        ctx.globalAlpha = opacity * .38 * level * pulse * pulse;
+        ctx.globalAlpha = clamp01(alpha * .38 * level * pulse * pulse);
         ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
       } else if (w === 'ember') {
         const phase = dramaPhase((time * seed.rate * 1.75 + seed.y) % 1);
         const x = W * .5 + spanX * .82 * (seed.x - .5) + 11 * Math.sin(TAU * phase * 1.6 + i);
         const y = H * .62 - spanY * phase;
-        ctx.globalAlpha = opacity * .38 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = clamp01(alpha * .38 * level * Math.sin(Math.PI * phase));
         ctx.fillRect(x, y, sz * 2.0, sz * 2.2);
       } else if (w === 'thorn') {
         const phase = dramaPhase((time * seed.rate * .70 + seed.y) % 1);
         const x = W * .5 + spanX * .72 * (seed.x - .5) + 8 * Math.cos(TAU * phase + i);
         const y = H * .34 + spanY * .78 * phase;
-        ctx.globalAlpha = opacity * .28 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = clamp01(alpha * .28 * level * Math.sin(Math.PI * phase));
         ctx.fillRect(x, y, sz * 1.7, sz * 1.7);
       } else if (w === 'dawn' || w === 'dusk') {
         const rising = w === 'dawn', phase = dramaPhase((time * seed.rate * (rising ? 1.1 : .75) + seed.y) % 1);
         ctx.fillStyle = exTintHex((i & 1) ? '#f0be8a' : '#8fb6d8', exSatW);
         const x = W * .5 + spanX * (seed.x - .5) + 8 * Math.sin(TAU * phase + i);
         const y = rising ? H * .58 - spanY * phase : H * .28 + spanY * phase;
-        ctx.globalAlpha = opacity * .32 * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = clamp01(alpha * .32 * level * Math.sin(Math.PI * phase));
         ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
       } else {
         // 'pollen' (spring) or 'dust' (study / breeze)
         const rising = w === 'pollen', phase = dramaPhase((time * seed.rate * (rising ? 1.1 : .52) + seed.y) % 1);
         const x = W * .5 + spanX * (seed.x - .5) + (rising ? 9 : 13) * Math.sin(TAU * phase + seed.y * 9);
         const y = rising ? H * .56 - spanY * (phase - .12) : H * (.28 + .46 * seed.y) + 8 * Math.cos(TAU * phase + i);
-        ctx.globalAlpha = opacity * (rising ? .34 : .24) * level * Math.sin(Math.PI * phase);
+        ctx.globalAlpha = clamp01(alpha * (rising ? .34 : .24) * level * Math.sin(Math.PI * phase));
         ctx.fillRect(x, y, sz * 1.9, sz * 1.9);
       }
     }
@@ -15917,13 +15930,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         const s = p.scenes[i];
         if (!s || !places[i].screen.x) continue;
         const pulse = .5 + .5 * Math.sin(time * (eco.flourish >= eco.wilt ? 2.1 : 1.2) + i * 1.7);
-        ctx.globalAlpha = opacity * .14 * level * pulse * (s.seed ? .6 : 1);
+        ctx.globalAlpha = clamp01(opacity * .14 * level * pulse * (s.seed ? .6 : 1));
         ctx.beginPath();
         ctx.ellipse(places[i].screen.x, places[i].screen.y + 2, 16 + 8 * pulse, 6 + 3 * pulse, 0, 0, TAU);
         ctx.stroke();
       }
     }
     drawImageryWeather(eco, spec, level, time, spanX, spanY, opacity);
+    if (glow) ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
   }
   function drawResonance() {
