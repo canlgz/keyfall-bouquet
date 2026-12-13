@@ -22,6 +22,7 @@ class NodeElement {
     this.style = { setProperty() {} };
     this.handlers = {};
     this.attributes = {};
+    this.value = '';
   }
   addEventListener(name, fn) {
     this.handlers[name] = fn;
@@ -64,6 +65,8 @@ class NodeElement {
   setPointerCapture() {}
   focus() {}
   blur() {}
+  select() { this.selected = true; }
+  scrollIntoView() {}
 }
 function client(local = true, fast = true, options = {}) {
   const listeners = new Map(), drawn = [];
@@ -81,7 +84,9 @@ function client(local = true, fast = true, options = {}) {
   const clientView = { filter: (r) => r };
   let inLock = false;
   const platform = {
-    location: { search: '?' + (local ? 'transport=local&lag=15&' : '') + (fast ? 'dry=fast' : '') + (options.glow === false ? '&glow=0' : ''), hash: '#r-test', protocol: 'https:' },
+    location: { search: '?' + (local ? 'transport=local&lag=15&' : '') + (fast ? 'dry=fast' : '') + (options.glow === false ? '&glow=0' : ''), hash: options.hash ?? '#r-test', protocol: 'https:', origin:'https://example.org',
+      href:'https://example.org/flowers/?dry=fast'+(options.hash ?? '#r-test'),
+      reload() { options.nav.reload = (options.nav.reload || 0)+1; } },
     Date: class extends Date {
       static now() {
         return clock;
@@ -90,15 +95,22 @@ function client(local = true, fast = true, options = {}) {
     KEYFALL_DRY: options.globalDry,
     devicePixelRatio: options.dpr || 1,
     crypto: webcrypto,
+    history: {state:options.returnState, replaceState(state, _, url) { if (options.nav) Object.assign(options.nav,{state,url}); }},
+    TextEncoder, TextDecoder, Blob, atob, btoa,
+    ...(!options.noStreams && {CompressionStream, DecompressionStream}),
+    ...(options.network && {KEYFALL_FIREBASE:{projectId:'test'}, firebase:{initializeApp(){options.network.push('firebase');}},
+      fetch(url) { options.network.push(String(url)); throw Error('offline'); }}),
     console,
     performance,
-    URLSearchParams,
+    URL, URLSearchParams,
     setTimeout,
     clearTimeout,
     setInterval(fn, ms) {
       intervals.push({ fn, ms, next: clock + ms });
     },
     navigator: {
+      ...options.sender,
+      ...(options.network && {serviceWorker:{register(){options.network.push("sw");}}}),
       locks: {
         request(name, fn) {
           const next = (locks.get(name) || Promise.resolve()).then(() => {
@@ -137,16 +149,20 @@ function client(local = true, fast = true, options = {}) {
           ? JSON.stringify(clientView.filter(JSON.parse(value)))
           : value || null;
       },
-      setItem(k, v) { if (options.deny) throw Error('Storage unavailable'); disk.set(k, v); },
-      removeItem: (k) => disk.delete(k)
+      setItem(k, v) { options.mutations?.push(k); if (options.deny) throw Error('Storage unavailable'); disk.set(k, v); },
+      removeItem(k) { options.mutations?.push(k); disk.delete(k); }
     },
     HTMLButtonElement: NodeElement,
     innerHeight: 260,
     document: {
       getElementById: element,
       documentElement: {},
-      createElement: () => new NodeElement(),
-      querySelector: () => null
+      createElement: tagName => {
+        if (tagName === 'script' || tagName === 'img') options.network?.push(tagName);
+        return Object.assign(new NodeElement(), {tagName});
+      },
+      querySelector: () => options.network ? {} : null,
+      baseURI:'https://example.org/flowers/'
     },
     matchMedia: query => ({ matches: !!options.reduced && query.includes('reduced-motion'), addEventListener() {} }),
     getComputedStyle: () => ({ getPropertyValue: () => 'monospace' }),
@@ -164,8 +180,9 @@ function client(local = true, fast = true, options = {}) {
     context.canvas = element('view');
     context.fillText = options.trace ? (ch, x, y) => drawn.push({ch, x, y, alpha: context.globalAlpha}) : () => {};
     element('view').getContext = () => context;
-    platform.document.createElement = () => {
-      const n = new NodeElement(), ctx = n.getContext();
+    const create = platform.document.createElement;
+    platform.document.createElement = tag => {
+      const n = create(tag), ctx = n.getContext();
       ctx.canvas = n;
       if (options.benchmark) ctx.measureText = ch => {
         const size=parseFloat(String(ctx.font).match(/([\d.]+)px/)?.[1] || 10);
@@ -1286,6 +1303,208 @@ function testArticle() {
 const judgeWord = (t, f, v, a, c = '無') => ({t, f, v, a, c});
 const judgePart = (f, v, a, c, ...words) => ({words, f, v, a, c});
 const judgeReply = (...parts) => ({parts, whole: {f: parts.at(-1).f, v: parts.at(-1).v, a: parts.at(-1).a, c: parts.at(-1).c}, echo: ''});
+async function testShare() {
+  const head = html.split('<script type="text/javascript">')[1].split('</script>')[0];
+  const additions = [];
+  for (const hash of ['#s=test', '#r-test']) {
+    vm.runInNewContext(head, {location:{hash}, document:{createElement:tag=>({tag}),head:{append:n=>additions.push(n)}}});
+  }
+  // The share view adds its policy, and both views load the same font so the flowers look alike.
+  assert.deepEqual(additions.map(n=>n.tag),['meta','link','link']);
+  assert.match(additions[0].content,/default-src 'none'/);
+  assert.match(additions[0].content,/font-src https:\/\/fonts\.gstatic\.com/);
+  assert.doesNotMatch(additions[0].content,/connect-src|script-src[^;]*https/);
+  assert.equal(additions[1].href, additions[2].href);
+  assert(html.indexOf(head)<html.indexOf('src="./firebase-config.js"'));
+  const saved = new Map(disk);
+  disk.clear();
+  const plain = value => JSON.parse(JSON.stringify(value));
+  const raw = data => 'u' + Buffer.from(JSON.stringify(data)).toString('base64url');
+  const deflate = (text, options) => 'd' + require('node:zlib').deflateRawSync(text, options).toString('base64url');
+  const finish = k => {
+    for (let i = 0; i < 60 && !k.state().article.ready; i++) k.advance(1);
+    assert(k.state().article.ready);
+    k.advance(6);
+  };
+  const writing = client(false, false, {benchmark:true}), {k, element} = writing;
+  const {encode, decode} = k.share;
+  const old = client(false, false, {noStreams:true}).k.share;
+  const base = {v:1, t:'花開了。', seed:0, quick:false};
+  for (const t of [base.t, 'A quiet, sunny day. Again!', '  天晴了！  Hello 👩‍🌾\n\n🍃 風來了。', '花'.repeat(1500)]) {
+    const data = {...base, t, ...(t !== base.t && {by:'春 🌷',seed:4294967295,quick:true})};
+    const compressed = await encode(data), fallback = await old.encode(data);
+    assert.match(compressed, /^d[\w-]+$/);
+    assert.equal(fallback, raw(data));
+    for (const code of [compressed, fallback]) {
+      assert.deepEqual(plain(await decode(code)), data);
+      assert.deepEqual(plain(await old.decode(code)), data);
+    }
+  }
+  const prose = '今天好開心，陽光好溫暖！\n\n可是我好難過。  我害怕。\n雨停了。朋友笑了。';
+  const long = {...base, t:prose.repeat(30)};
+  for (const level of [0, 1, 9]) assert.deepEqual(plain(await old.decode(deflate(JSON.stringify(long), {level}))), long);
+  assert.equal((await decode(raw({...base, t:'好。'+'花'.repeat(1500)}))).t, '好。');
+  assert.equal((await decode(raw({...base, extra:123}))).extra, undefined);
+  const url = () => element('shareUrl').value;
+  element('articleText').value = prose;
+  element('shareDraft').onclick();
+  assert.match(element('shareHint').textContent, /先讀一遍/);
+  element('shareBy').value = '秋'.repeat(17);
+  await element('shareMake').onclick();
+  assert(!url());
+  element('shareBy').value = '小春';
+  await element('shareMake').onclick();
+  assert.match(url(), /^https:\/\/example.org\/flowers\/#s=d/);
+  assert.equal((await decode(url().split('#s=')[1])).by, '小春');
+  await element('shareSend').onclick();
+  assert.equal(element('shareUrl').hidden, false);
+  assert(element('shareUrl').selected);
+  element('shareClose').onclick();
+
+  const sent = [], copied = [];
+  const sender = client(false,false,{noStreams:true, sender:{
+    share: ({url})=>sent.push(url), clipboard:{writeText:url=>copied.push(url)}
+  }}).element;
+  sender('articleText').value = '🌷'.repeat(1500);
+  sender('shareDraft').onclick();
+  await sender('shareMake').onclick();
+  assert.match(sender('shareStatus').textContent,/截斷/);
+  await sender('shareSend').onclick();
+  assert.deepEqual(sent,[sender('shareUrl').value]);
+  assert.deepEqual(copied,[]);
+  const clip = client(false,false,{sender:{clipboard:{writeText:url=>copied.push(url)}}}).element;
+  clip('articleText').value = prose;
+  clip('shareDraft').onclick();
+  await clip('shareMake').onclick();
+  await clip('shareSend').onclick();
+  assert.deepEqual(copied,[clip('shareUrl').value]);
+
+  const summary = k => plain({data:k.share.state().article, curve:k.judge.read(), path:k.state().article.path,
+    marks:k.judge.read().map((_, i) => k.living.mark(i)), words:k.judge.state().words});
+  const record = async () => {
+    finish(k);
+    assert.equal(element('shareArticle').hidden, false);
+    element('shareArticle').onclick();
+    await element('shareMake').onclick();
+    const code = url().split('#s=')[1], original = summary(k);
+    assert.deepEqual(plain(await decode(code)), {...original.data, by:'小春'});
+    element('shareClose').onclick();
+    return {code, original};
+  };
+  k.article(prose, true);
+  const local = await record();
+  assert(local.original.path.includes('→'));
+  k.judge.mode('llm');
+  k.judge.oracle(req => ({
+    parts:req.parts.map((t,i) => ({
+      ...judgePart(i ? '哀' : '喜', i ? -82 : 74, 63, '時間', {...judgeWord(t.slice(0,2),'靜',30,18),role:'象'}),
+      surface:{f:'靜',v:12}, gap:2, blend:'靜', arc:i ? '轉折' : '鋪陳', tempo:'緩', open:true
+    })),
+    para:{f:'哀', v:-52, a:74, c:'時間', turn:2}, echo:'我聽見了。'
+  }));
+  assert(await k.judge.article(prose, true));
+  const model = await record();
+  const rows = model.original.data.judged;
+  assert(rows.some(r => r.whole && r.echo) && rows.some(r => r.turn));
+  assert.notDeepEqual(model.original.curve, local.original.curve);
+  const wire = JSON.parse(require('node:zlib').inflateRawSync(Buffer.from(model.code.slice(1),'base64url')));
+  assert.equal((await decode(raw({...wire, j:wire.j.slice(1)}))).judged, undefined);
+  wire.j[0][0][0] = -100;
+  assert.equal((await decode(raw(wire))).judged, undefined);
+
+  const mutations = [], network = [], nav = {};
+  const open = async (code, opts = {}) => {
+    const c = client(false, false, {benchmark:true, hash:'#s='+code, nav, mutations, ...opts});
+    for (let i=0; i<100 && !c.k.share.state().data && !c.k.share.state().error; i++) await sleep(2);
+    return c;
+  };
+  const replay = async ({code, original}, opts) => {
+    const c = await open(code, opts), {k, element} = c;
+    assert(k.share.state().viewing && !k.share.state().error && !k.state().article);
+    assert.equal(element('sharePreview').textContent, prose);
+    assert.match(element('shareTitle').textContent, /小春/);
+    assert.equal(k.judge.state().can,false);
+    assert.equal(k.state().mp.mode, 'solo');
+    for (const start of ['shareStart','shareReplay']) {
+      element(start).onclick();
+      if (start==='shareStart') element('shareToggle').onclick();
+      assert.equal(element('shareText').children.map(n => n.textContent).join(''), prose);
+      k.advance(1.5);
+      c.dispatch('keydown', {key:'a'});
+      c.dispatch('paste', {clipboardData:{getData:()=>'接手'}});
+      assert(k.state().article);
+      assert.equal(element('shareText').children[0].getAttribute('aria-current'),'true');
+      finish(k);
+      assert.deepEqual(summary(k), original);
+      assert(element('sharePath').textContent.includes(original.path));
+      assert.equal(element('shareReplay').hidden,false);
+      for (const [i, row] of original.curve.entries()) {
+        const node = element('shareText').children[i];
+        node.onclick();
+        assert.equal(k.state().article.view, i);
+        assert.equal(k.state().ecology.biome, row.biome);
+        assert.equal(k.state().ecology.label, row.label);
+        assert.equal(node.getAttribute('aria-current'),'true');
+      }
+      k.arcView(0);
+      assert.equal(element('shareText').children[0].getAttribute('aria-current'),'true');
+    }
+    element('shareReplay').onclick();
+    c.dispatch('keydown',{key:'Escape'});
+    assert(!k.state().article);
+    assert.equal(k.judge.state().calls,0);
+    c.dispatch('pagehide');
+    element('shareWrite').onclick();
+    assert.equal(nav.url.includes('#'), false);
+    assert.equal(nav.state.keyfallReturn,'write');
+    assert(nav.reload);
+    return c;
+  };
+  disk.clear();
+  await replay(model); // 無金鑰、無 oracle、無 fetch。
+  const owner = client(false,false,{benchmark:true});
+  owner.k.reset(45); owner.k.feed('我的花，溫暖的陽光。'); owner.k.advance(4); owner.dispatch('pagehide');
+  assert(disk.has('keyfall.shape.v1'));
+  disk.set('keyfall.memory',JSON.stringify({b:'spring',t:clock-3600000}));
+  disk.set('keyfall.judge','llm'); disk.set('keyfall.llmKey','do-not-use'); disk.set('keyfall.voice','0');
+  const before = [...disk];
+  const c = await replay(local,{network,width:390,height:844});
+  await replay(model,{network});
+  assert.deepEqual(network,[]);
+  assert.deepEqual(mutations,[]);
+  assert.deepEqual([...disk],before);
+  const restored = client(false,false,{hash:'', returnState:nav.state});
+  assert.equal(restored.k.state().typed,owner.k.state().typed);
+  assert(restored.k.state().overlay && !restored.element('articleForm').hidden);
+  const reloads = nav.reload;
+  c.dispatch('hashchange');
+  assert.equal(nav.reload, reloads+1);
+  const htmlText = '<img src=x onerror=alert(1)>。\nHello!';
+  const safe = await open(raw({...base,t:htmlText,by:'<b>貓</b>'}),{network,benchmark:false});
+  assert.equal(safe.element('sharePreview').textContent,htmlText);
+  safe.element('shareStart').onclick();
+  assert(safe.element('shareText').children.every(n=>n.tagName==='span' && !n.innerHTML));
+  assert.deepEqual(network,[]);
+  const bomb = deflate(JSON.stringify({...base, extra:' '.repeat(65536)}));
+  assert.equal(await old.decode(bomb),null);
+  for (const code of [local.code.slice(0,-5), 'd**', '', ...[{v:2},{seed:-1},{seed:4294967296},{quick:1},{t:''},{t:'  '},{by:'字'.repeat(17)}].map(x=>raw({...base,...x})), 'u'+'a'.repeat(48000),bomb]) {
+    const bad = await open(code,{network});
+    assert(bad.k.share.state().error && !bad.k.state().article);
+    assert.match(bad.element('shareTitle').textContent,/讀不出來/);
+    bad.element('shareBack').onclick();
+    assert.equal(nav.state.keyfallReturn,'solo');
+    assert(!nav.url.includes('#'));
+  }
+  assert.deepEqual(network,[]); assert.deepEqual(mutations,[]); assert.deepEqual([...disk],before);
+  const room = client(true,false,{hash:'#r-test'});
+  assert.equal(room.k.state().mp.room,'r-test');
+  assert.equal(room.k.state().mp.mode,'lobby');
+  assert(!room.k.share.state().viewing);
+  await room.k.solo();
+  disk.clear(); for (const [key,value] of saved) disk.set(key,value);
+  console.log('Passed share: compressed and plain links, seeded article and model replay, sentence review, storage and network isolation, invalid links and rooms.');
+}
+
 async function testJudge() {
   const {k, element} = client(false, true, {benchmark: true});
   const J = () => k.judge.state(), text = id => element(id).textContent;
@@ -5462,6 +5681,7 @@ async function main() {
   await testExtreme();
   await testDrama();
   await testLiving();
+  await testShare();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -5489,7 +5709,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
+  const only = {share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {

@@ -11,7 +11,20 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>鍵落成花</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<script type="text/javascript">
+// 在建置器插入房間設定之前，分享頁就只允許頁內的程式與樣式。
+if (location.hash.startsWith('#s=')) {
+  const policy = document.createElement('meta');
+  policy.httpEquiv = 'Content-Security-Policy';
+  // 字型照常載入，對方看到的花才和寫的人一樣；字型請求不帶 # 後面的內容。
+  policy.content = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com";
+  document.head.append(policy);
+}
+const font = document.createElement('link');
+font.rel = 'stylesheet';
+font.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap';
+document.head.append(font);
+</script>
 <style>
 /* 版面：整個畫面是一張字元畫布，花束在正中央；資訊只放在上下兩條極細的邊列。單一深色主題（終端機世界）。 */
 :root{
@@ -244,6 +257,39 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 .scale i.lex{box-shadow:0 -4px 0 -1px #8fc3e6}
 #cardJudge{margin-top:7px;font-size:11px;color:#b2a5bc}
 #cardJudge i{display:inline-block;width:.9em;height:5px;margin:0 .35em 1px .2em;border-radius:1px;vertical-align:middle}
+#shareDialog{width:min(440px,92vw)}
+#shareDialog p{color:#cfc2d9}
+#shareBy,#shareUrl{box-sizing:border-box;padding:9px;border:1px solid #504557;border-radius:4px;color:inherit;background:#0d0a13;font:inherit;font-size:16px}
+#shareBy{width:13em;max-width:100%}
+#shareUrl{width:100%;margin-top:12px;font-size:14px}
+#shareDialog .choice{margin-top:14px}
+#shareDialog #shareStatus,#sharePath{color:#f0bfda}
+#shareArticle,#shareStart,#shareSend{border-color:#965483;color:#ffc9ec;background:#2b1529}
+#shareArticle{font-size:13px;margin-top:4px}
+#sharePath{font-size:13px;line-height:1.6;text-wrap:balance}
+#stage.viewing{cursor:default}
+.viewing :is(#demo,#keyboard,#more,#secondary,#hint,#kb,#compassWrap,#sVersion){display:none!important}
+.viewing #arcNote{color:#d5c6df}
+#shareCard,#sharePanel{position:absolute;z-index:3;border-radius:10px;border:1px solid #59435e;background:#100b17f5;box-shadow:0 14px 64px #0009}
+#shareCard{top:50%;left:50%;transform:translate(-50%,-50%);width:min(490px,92%);max-height:90%;overflow:auto;padding:clamp(18px,4vw,32px)}
+#shareTitle{font-size:18px;line-height:1.6;margin:0 0 16px;color:#ffcaec;overflow-wrap:anywhere}
+#sharePreview,#shareText{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;font:16px/1.9 system-ui,sans-serif;letter-spacing:.03em}
+#sharePreview{max-height:45dvh;margin:0 0 20px;padding-right:8px}
+#sharePanel{right:16px;top:calc(66px + env(safe-area-inset-top,0px));width:min(350px,32%);padding:12px 16px}
+#sharePanel .dialog-head{margin-bottom:6px;font-size:13px;color:#eec6e1}
+#shareText{max-height:54dvh}
+#shareText [aria-current=true]{color:#ffcfed;background:#582848;border-radius:3px}
+#shareText.canView span{cursor:pointer}
+#shareText.canView span:hover,#shareText span:focus-visible{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:980px){
+  .viewing #topBar{gap:2px;padding-inline:8px}
+  .viewing #topBar .brand{display:none}
+  .viewing .actions{width:100%;justify-content:center}
+  .viewing .actions button{font-size:12px;letter-spacing:0;padding:6px}
+  #sharePanel{width:calc(100% - 24px);right:12px;padding:6px 12px 12px}
+  #shareText{max-height:23dvh}
+  .viewing #arc{height:56px}
+}
 </style>
 
 <script src="./firebase-config.js"></script>
@@ -258,7 +304,27 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="recitalPrevious" aria-live="polite" aria-atomic="true"></div>
     <div id="recitalCurrent" aria-hidden="true"><span id="recitalInk"></span><span id="recitalGlyph"></span><i id="recitalCaret"></i></div>
   </div>
-  <div id="arcWrap" hidden><canvas id="arc" tabindex="0" role="img" aria-label="文章的情感曲線"></canvas><div id="arcNote" aria-live="polite"></div></div>
+  <div id="arcWrap" hidden><canvas id="arc" tabindex="0" role="img" aria-label="文章的情感曲線"></canvas><div id="arcNote" aria-live="polite"></div>
+    <button id="shareArticle" hidden>分享這段</button><div id="sharePath" hidden></div>
+  </div>
+  <dialog id="shareDialog" aria-labelledby="shareHeading">
+    <div class="dialog-head"><h2 id="shareHeading">分享這段</h2><button id="shareClose">關閉</button></div>
+    <p id="shareHint"></p>
+    <label>署名　<input id="shareBy" placeholder="可不填，最多十六字" autocomplete="off"></label>
+    <p>知道這條連結的人都能看到整段文字。文字就寫在連結裡，沒有存到任何伺服器，也無法收回。</p>
+    <div class="choice"><button id="shareMake">產生連結</button><button id="shareSend" hidden>送出連結</button></div>
+    <p role="status" id="shareStatus"></p>
+    <textarea id="shareUrl" rows="3" aria-label="分享連結" readonly hidden></textarea>
+  </dialog>
+  <section id="shareCard" aria-labelledby="shareTitle" hidden>
+    <h1 id="shareTitle">正在打開這段話……</h1>
+    <div id="sharePreview" tabindex="0"></div>
+    <div class="choice"><button id="shareStart" hidden>開始</button><button id="shareBack">回到花束</button></div>
+  </section>
+  <aside id="sharePanel" aria-label="整段文字" hidden>
+    <div class="dialog-head">整段文字<button id="shareFold">收起</button></div>
+    <div id="shareText" tabindex="0"></div>
+  </aside>
   <span id="netStatus" role="status" hidden></span>
   <section id="lobby" hidden role="dialog" aria-modal="true" aria-labelledby="tableTitle"><div class="table-card">
     <h1 id="tableTitle">一起澆花</h1>
@@ -272,6 +338,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   <div class="bar top" id="topBar">
     <span class="brand">鍵落成花</span>
     <div class="actions">
+      <button id="shareToggle" aria-expanded="false" aria-controls="sharePanel" hidden>整段文字</button>
+      <button id="shareReplay" hidden>再看一次</button><button id="shareWrite" hidden>我也來寫一段</button>
       <button id="demo">示範</button><button id="sound" aria-pressed="true">聲音開</button><button id="keyboard">鍵盤</button>
       <button id="more" aria-label="更多操作" aria-controls="secondary" aria-expanded="false">⋯</button>
       <div id="secondary">
@@ -303,12 +371,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.0 · 2026-12-12</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.1 · 2026-12-13</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
     <div class="dialog-head"><h2 id="panelTitle">示範</h2><button id="close" autofocus>關閉</button></div>
-    <div id="recitalMenu" hidden><div id="articleBox"><button id="articleOpen" data-eco="逐句讀出文字與節奏的起伏，花隨之生長與枯萎">讀我的文章 · 貼上一段文字</button><div id="articleForm" hidden><textarea id="articleText" aria-label="要讀的文章" placeholder="把文章貼在這裡，或直接打字。中文、英文都可以。" spellcheck="false"></textarea><div id="articleRow"><button id="articlePick">選文字檔</button><input type="file" id="articleFile" accept=".txt,text/plain" hidden><button id="articleSpeed" aria-pressed="false">速度：一般</button><span id="articleCount">0 / 1500</span><button id="articleStart">開始</button></div><p id="articleNote">文章只留在這一頁，不存檔也不上傳；重新整理就消失。</p></div></div><div id="recitalChoices"></div><p>收錄十篇中英文經典文學原典，呈現不同文化語氣在花樹上孕育出的枯榮生態與伴生器物；最後三段是亂打：沒有意義的按鍵會在桌上長成亂草，等到開始好好說話，草才慢慢退去。停筆時時間會快轉；途中你一打字就由你接手。</p></div>
+    <div id="recitalMenu" hidden><div id="articleBox"><button id="articleOpen" data-eco="逐句讀出文字與節奏的起伏，花隨之生長與枯萎">讀我的文章 · 貼上一段文字</button><div id="articleForm" hidden><textarea id="articleText" aria-label="要讀的文章" placeholder="把文章貼在這裡，或直接打字。中文、英文都可以。" spellcheck="false"></textarea><div id="articleRow"><button id="articlePick">選文字檔</button><input type="file" id="articleFile" accept=".txt,text/plain" hidden><button id="articleSpeed" aria-pressed="false">速度：一般</button><span id="articleCount">0 / 1500</span><button id="shareDraft">分享這段</button><button id="articleStart">開始</button></div><p id="articleNote">文章不存檔。選模型判讀會送到 OpenAI，分享會把全文放進連結。</p></div></div><div id="recitalChoices"></div><p>收錄十篇中英文經典文學原典，呈現不同文化語氣在花樹上孕育出的枯榮生態與伴生器物；最後三段是亂打：沒有意義的按鍵會在桌上長成亂草，等到開始好好說話，草才慢慢退去。停筆時時間會快轉；途中你一打字就由你接手。</p></div>
     <section id="legend" hidden>
       <h3>生態怎麼定義：五個維度 → 十二種花樹棲地</h3>
       <p>花不只看單一字的正負，而是從整段文章累積五個維度：<b>① 冷暖極性</b>（正負情感與跨句轉折重心）、<b>② 情緒張力</b>（平靜低語或激昂衝突，含！？…語氣）、<b>③ 七大語意意象</b>（水、光火、草木、風空、人心、時間、失去）、<b>④ 情緒轉折</b>（由暗轉亮或由亮轉暗）、<b>⑤ 荊棘度</b>（重度負面詞累積的帶刺藤蔓）。</p>
@@ -340,7 +408,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v3.0 · 2026-12-12</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v3.1 · 2026-12-13</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -368,10 +436,17 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v3.0', BUILD_DATE = '2026-12-12', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v3.1', BUILD_DATE = '2026-12-13', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
+  const viewing = location.hash.startsWith('#s=');
+  const returning = !viewing && window.history?.state?.keyfallReturn;
+  // An entire page lifetime belongs to one mode, including pagehide and pending decoders.
+  addEventListener('hashchange', () => {
+    if (viewing && !location.hash) return leaveShare('solo');
+    if (viewing || location.hash.startsWith('#s=')) location.reload();
+  });
   const STEPS = 11,
     STEP_TIME = 0.6,
     TRAVEL = 0.78,
@@ -2711,27 +2786,28 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   const ARTICLE_LIMIT = 1500;
   const articleWide = c => /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/.test(c);
   const articleChars = text => segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
-  function articleSentences(text) {
+  function articleSentences(text, ends) {
     const chars = articleChars(text), out = [];
     let cur = '';
-    const push = () => {
+    const push = end => {
       const t = cur.trim();
       cur = '';
       if (!t) return;
       // A line of nothing but marks belongs to the sentence before it.
       if (!/[\p{L}\p{N}]/u.test(t) && out.length) out[out.length - 1] += t; else out.push(t);
+      if (ends) ends[out.length - 1] = end;
     };
     for (let i = 0; i < chars.length; i++) {
       const c = chars[i];
-      if (/[\r\n]/.test(c)) { push(); continue; }
+      if (/[\r\n]/.test(c)) { push(i); continue; }
       if (/\s/.test(c)) { if (cur && !cur.endsWith(' ')) cur += ' '; continue; }
       cur += c;
       const stop = /[。！？!?；;…]/.test(c) || (c === '.' && (i + 1 === chars.length || /[\s"'”’）)」』]/.test(chars[i + 1])));
       if (!stop) continue;
       while (i + 1 < chars.length && /[。！？!?…."'”’）)」』]/.test(chars[i + 1])) cur += chars[++i];
-      push();
+      push(i + 1);
     }
-    push();
+    push(chars.length);
     return out;
   }
   function articleLines(sentence, max) {
@@ -2797,7 +2873,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return {kind, beats, head: heads[0] || '', clauses: sizes.length};
   }
   function articleTexts(source) {
-    const all = articleSentences(String(source || '').replace(/\r\n?/g, '\n')), texts = [];
+    const raw = String(source || '').replace(/\r\n?/g, '\n'), ends = [];
+    const all = articleSentences(raw, ends), texts = [];
     let used = 0, truncated = false;
     for (const sentence of all) {
       const n = articleChars(sentence).length;
@@ -2809,7 +2886,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       texts.push(sentence);
       used += n;
     }
-    return {texts, truncated};
+    // Keep the original spacing for the reader, but never put an unread suffix in the URL.
+    const t = !truncated ? raw : texts[0] !== all[0] ? texts[0] : articleChars(raw).slice(0, ends[texts.length - 1]).join('').trimEnd();
+    return {texts, truncated, t};
   }
   // Which paragraph each sentence stands in: blank lines part them; where a text has none,
   // every line of prose is one. Verse and unbroken text fall back to runs of six sentences.
@@ -2827,7 +2906,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return same ? para.slice(0, texts.length) : texts.map((_, i) => Math.floor(i / 6));
   }
   function analyzeArticle(source, judged = null) {
-    const {texts, truncated} = articleTexts(source);
+    const {texts, truncated, t} = articleTexts(source);
     const joined = texts.join('');
     const lang = (joined.match(/\p{Script=Han}/gu) || []).length * 3 >= (joined.match(/[A-Za-z]/g) || []).length ? 'zh-Hant' : 'en';
     const max = lang === 'en' ? 50 : 42;
@@ -2853,7 +2932,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       now.prosody = Math.min(1.2, now.prosody + (mark === '!' ? .28 : .08));
       if (mark === '…') now.cats[6] += .25; else if (mark === '?') now.cats[4] += .18;
     };
-    const sentences = [], lines = [], lineOf = [], joins = [], lineStart = [], para = articleParagraphs(source, texts);
+    const sentences = [], lines = [], lineOf = [], joins = [], lineStart = [], para = articleParagraphs(t, texts);
     let win = {v: 0, a: 0, w: 0, cats: Array(8).fill(0)}, total = {v: 0, a: 0, w: 0}, scored = 0, words = 0, blank = 0;
     let before = 0, rhythm = null, beatSum = 0;
     texts.forEach((text, index) => {
@@ -2940,7 +3019,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const path = stops.map(x => x.eco.label).filter((label, i, list) => label !== list[i - 1]).join(' → ');
     let swing = 0;
     for (let i = 1; i < sentences.length; i++) swing += Math.abs(sentences[i].feel - sentences[i - 1].feel);
-    return {sentences, lines, lineOf, joins, lineStart, lang, truncated, path, judged: sentences.filter(x => x.by === 'model').length,
+    return {sentences, lines, lineOf, joins, lineStart, lang, truncated, t, path, judged: sentences.filter(x => x.by === 'model').length,
       swing: milli(sentences.length > 1 ? swing / (sentences.length - 1) : 0),
       peak: sentences.reduce((most, x) => Math.max(most, Math.abs(x.feel)), 0)};
   }
@@ -4956,10 +5035,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   // The model reads an article a paragraph at a time, before any of it is written out.
   let articleAsk = 0;
   function startArticleJudged(text, quick = false, note = () => {}) {
-    if (mode !== 'solo') return Promise.resolve(false);
-    const {texts} = articleTexts(text);
+    if (viewing || mode !== 'solo') return Promise.resolve(false);
+    const {texts, t} = articleTexts(text);
     if (!texts.length) return Promise.resolve(false);
-    const para = articleParagraphs(text, texts), batches = [], judged = Array(texts.length).fill(null), token = ++articleAsk;
+    const para = articleParagraphs(t, texts), batches = [], judged = Array(texts.length).fill(null), token = ++articleAsk;
     for (let i = 0; i < texts.length; i++) {
       const last = batches.at(-1);
       if (last && para[last.from] === para[i] && i - last.from < 8) last.to = i + 1; else batches.push({from: i, to: i + 1});
@@ -4998,20 +5077,21 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       for (let k = 0; k < 4; k++) run();
     });
   }
-  function startArticle(text, quick = false, judged = null) {
+  const articleSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+  function startArticle(text, quick = false, judged = null, seedValue = articleSeed()) {
     if (mode !== 'solo') return false;
     const read = analyzeArticle(text, judged);
     if (!read.sentences.length) return false;
     const count = read.sentences.length;
-    beginRecital({id: 'article', title: '你的文章', author: count + ' 句', lang: read.lang, kind: '文章', article: true, lines: read.lines});
+    beginRecital({id: 'article', title: viewing ? '給你的話' : '你的文章', author: count + ' 句', lang: read.lang, kind: '文章', article: true, lines: read.lines}, seedValue);
     const speed = quick ? .42 : 1;
     recital.paces = read.lineOf.map(i => read.sentences[i].pace * speed);
     recital.afters = read.lineOf.map((i, line) => read.joins[line] ? 0 : read.sentences[i].after * speed);
     recital.joins = read.joins;
     recital.wait = quick ? .8 : 1.6;
-    article = {...read, at: -1, view: null, cursor: -1, progress: 0, since: 0, from: null, mix: null, mixKey: -1, done: false, quick,
+    article = {...read, seed: seedValue, readings: read.judged ? judged : null, at: -1, view: null, cursor: -1, progress: 0, since: 0, from: null, mix: null, mixKey: -1, done: false, quick,
       marks: [], unsettled: [], live: null};
-    if (read.judged && llmLive()) llm.script = {parts: judged.map(x => x && x.part), echoes: judged.map(x => x ? x.echo : '')};
+    if (read.judged) llm.script = {parts: judged.map(x => x && x.part), echoes: judged.map(x => x ? x.echo : '')};
     el('arcWrap').hidden = false;
     layoutArc();
     drawArc();
@@ -5023,7 +5103,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     a.progress = index + written / sentence.chars;
     if (a.cursor !== index) {
       a.cursor = index;
-      el('recitalCaption').textContent = '〈你的文章〉 第 ' + (index + 1) + '／' + a.sentences.length + ' 句 · ' + sentence.name;
+      el('recitalCaption').textContent = '〈' + d.piece.title + '〉 第 ' + (index + 1) + '／' + a.sentences.length + ' 句 · ' + sentence.name;
     }
     // The table answers once most of the sentence has been written.
     if (index > a.at && written >= sentence.chars * .6) {
@@ -5055,6 +5135,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       const x = a.sentences[Math.max(0, a.cursor)];
       return '第 ' + (Math.max(0, a.cursor) + 1) + '／' + n + ' 句 · ' + x.name + (a.at >= 0 && a.sentences[a.at].eco.label ? ' · ' + a.sentences[a.at].eco.label : '');
     }
+    if (viewing) return '起伏 ' + a.swing.toFixed(2) + (articleReady(a) ? ' · 點曲線或原文回看' : '');
     return (a.truncated ? '只讀了前 ' + ARTICLE_LIMIT + ' 字 · ' : '') + '起伏 ' + a.swing.toFixed(2) + (a.path ? ' · ' + a.path : '') + (articleReady(a) ? ' · 點曲線回看' : '');
   }
   function layoutArc() {
@@ -5129,6 +5210,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (mode !== 'solo') return closeArticle();
     const c = el('arc'), g = c.getContext && c.getContext('2d');
     el('arcNote').textContent = articleNote();
+    el('shareArticle').hidden = viewing || !articleReady(article);
+    if (viewing) syncSharedText();
     layoutArc();
     if (!g) return;
     const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.max(120, Math.round(c.getBoundingClientRect().width)), h = 72;
@@ -5173,17 +5256,22 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     el('hint').hidden = false;
   }
   function startRecital(id) {
-    if (mode !== 'solo') return;
+    if (viewing || mode !== 'solo') return;
     if (id === null) return stopRecital();
     const piece = RECITALS.find(p => p.id === id);
     if (!piece) return;
     beginRecital(piece);
     if (llmLive()) llm.script = llmPreset(piece);
   }
-  function beginRecital(piece) {
+  function beginRecital(piece, seedValue) {
     const id = piece.id;
     if (panel.open) panel.close();
-    requestReset();
+    if (piece.article) {
+      life.awake = false;
+      rhythmDrift = life.turn = life.breath = 0;
+      life.heart = {v: 0, a: 0, phase: 0, pulse: 0};
+    }
+    requestReset(seedValue);
     optedSolo = true;
     pointer = null;
     const lines = piece.lines.map(item => typeof item !== 'string' ? item :
@@ -7278,7 +7366,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     cache: new Map(), context: [], para: [], prior: '', script: null, calls: 0, failed: 0, used: {input: 0, cached: 0, output: 0}, error: '',
     line: {text: '', mark: '', state: '', until: 0}, told: false};
   let llmReplaying = null, llmWordAt = null;
-  try {
+  if (!viewing) try {
     llm.on = localStorage.getItem('keyfall.judge') === 'llm';
     llm.key = String(localStorage.getItem('keyfall.llmKey') || '').trim();
   } catch {}
@@ -7327,7 +7415,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     awake: false, greeted: false, drawnAt: -1e9, memory: null, turn: 0, count: 0, paraFrom: 0, paraDue: false, origin: null, endAt: 0, strong: null,
     later: null, piece: '', startle: 0, asleep: false, sleep: 0, letterOpen: false, letterAsk: 0,
     cue: freshCue(), choke: 0, hushUntil: 0};
-  try {
+  if (!viewing) try {
     life.voice = localStorage.getItem('keyfall.voice') !== '0';
     life.compass = localStorage.getItem('keyfall.compass') !== '0';
     life.face = localStorage.getItem('keyfall.face') !== '0';
@@ -8300,7 +8388,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         // A change of season: a line, a gust of petals in the new colour, and a note of where it was left.
         whisper(lifePick(BIOME_LINES[eco.biome]));
         if (from !== 'seed') seasonWind(eco.color);
-        if (!recital) try { localStorage.setItem('keyfall.memory', JSON.stringify({b: eco.biome, t: Date.now()})); } catch {}
+        if (!viewing && !recital) try { localStorage.setItem('keyfall.memory', JSON.stringify({b: eco.biome, t: Date.now()})); } catch {}
       }
     }
     const thorns = brambleNow() >= BRAMBLE_SHOWS;
@@ -8472,6 +8560,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('faceToggle').setAttribute('aria-pressed', String(life.face));
   }
   function setLife(name, on) {
+    if (viewing) return;
     life[name] = !!on;
     try { localStorage.setItem('keyfall.' + name, on ? '1' : '0'); } catch {}
     if (name === 'voice' && !on) life.said.until = 0;
@@ -11477,8 +11566,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
     };
   }
-  const llmLive = () => llm.on && mode === 'solo';
-  const llmCan = () => !!(llm.oracle || llm.key);
+  const llmLive = () => (viewing ? !!llm.script : llm.on) && mode === 'solo';
+  const llmCan = () => !viewing && !!(llm.oracle || llm.key);
   const llmUserText = req => '〔前文〕\n' + (req.context || '（無）') +
     '\n\n〔本段先前〕\n' + (req.earlier && req.earlier.length ? req.earlier.map((text, i) => 'p' + (i + 1) + '. ' + text).join('\n') : '（無）') +
     '\n\n〔花束〕\n' + (req.state || '（剛醒來，還沒有記憶）') +
@@ -11845,6 +11934,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       .finally(() => clearTimeout(timer));
   }
   function llmAsk(req, ms, settle) {
+    if (viewing) return settle(null, '分享觀看中');
     llm.calls++;
     if (!llm.oracle) return llmFetch(req, ms, settle);
     let out;
@@ -12027,6 +12117,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     llmShowLine();
   }
   function setJudge(next, announce = false) {
+    if (viewing) return;
     const on = next === 'llm';
     if (on !== llm.on) {
       llmSettle();
@@ -12037,6 +12128,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (announce) toast(!on ? '辭典判讀 · 字不離開這一頁' : llmCan() ? '模型判讀 · 寫下的句子會送往 OpenAI' : '模型判讀 · 還沒有金鑰，示範文學以外先由辭典代讀');
   }
   function setLlmKey(key) {
+    if (viewing) return;
     llm.key = String(key || '').trim();
     try {
       if (llm.key) localStorage.setItem('keyfall.llmKey', llm.key); else localStorage.removeItem('keyfall.llmKey');
@@ -12310,7 +12402,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     tooLong = false;
   }
   function drop(text, column, recitalOrigin, origin) {
-    if ((!recitalOrigin && panel.open) || el('confirmReset').open || !text) return;
+    if ((!recitalOrigin && (viewing || panel.open || el('shareDialog').open)) || el('confirmReset').open || !text) return;
     if (cardFlower || headPress) closeCard();
     if (life.letterOpen && !recitalOrigin) closeLetter();
     if (!recitalOrigin) { stopRecital(); closeArticle(); }
@@ -12403,7 +12495,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(7);
     } catch {}
   }
-  addEventListener('pointerdown', unlock, { capture: true });
+  if (!viewing) addEventListener('pointerdown', unlock, { capture: true });
   const more = el('more'), secondary = el('secondary');
   const menuOpen = () => more.getAttribute('aria-expanded') === 'true';
   function closeMenu(returnFocus = false) {
@@ -12420,6 +12512,15 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   matchMedia('(max-width:620px)').addEventListener('change', () => closeMenu());
   addEventListener('keydown', (e) => {
+    if (el('shareDialog').open) return;
+    if (viewing) {
+      if (recital && e.key === 'Escape' && !e.isComposing) {
+        stopRecital();
+        if (!article) el('shareReplay').hidden = false;
+        syncSharedText();
+      }
+      return;
+    }
     unlock();
     if (mode === 'lobby' || el('confirmReset').open || e.target === el('seatName')) return;
     if (recital && e.key === 'Escape' && !e.isComposing) {
@@ -12459,6 +12560,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
   });
   addEventListener('paste', (e) => {
+    if (viewing || el('shareDialog').open) return;
     if (panel.open || composing || mode === 'lobby' || mode === 'watch' || el('confirmReset').open) return;
     const text = e.clipboardData?.getData('text/plain');
     if (text) {
@@ -12713,6 +12815,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     lastDrag = performance.now();
   }
   function canvasDown(e, capture = true) {
+    if (viewing) return;
     if (e.button !== 0 || !e.isPrimary || panel.open || el('confirmReset').open || mode === 'lobby') return;
     e.preventDefault();
     if (menuOpen()) closeMenu();
@@ -14685,7 +14788,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   // typed for the bouquet would press it again: after 重新播種 that wiped the flowers and their turn.
   // A button reached with the keyboard keeps the focus and still answers to space.
   let pointerPress = false;
-  const typingFocus = () => matchMedia('(pointer:fine)').matches && (mode === 'solo' || mode === 'seat');
+  const typingFocus = () => !viewing && matchMedia('(pointer:fine)').matches && (mode === 'solo' || mode === 'seat');
   addEventListener('click', e => {
     pointerPress = e.detail > 0 && !!e.target?.closest?.('.bar button');
   }, true);
@@ -14734,12 +14837,334 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (recital) stopRecital();
     else openPanel('demo');
   };
+  // ---- 公開連結。只帶這次閱讀的文字、種子、速度與已經讀好的數字。 ----
+  const SHARE_LIMIT = 48000, SHARE_BYTES = 65536;
+  function articleData(a) {
+    return {v: 1, t: a.t, seed: a.seed, quick: a.quick, ...(a.readings && {judged: a.readings})};
+  }
+  function packJudged(rows) {
+    const pack = r => r && [r.v, r.a, r.c, r.f, ...(r.fv === undefined ? [] : [r.fv, r.fa])];
+    return rows.map(row => {
+      if (!row) return null;
+      const p = row.part;
+      return [pack(p.reading), p.words.map(w => [w.t, pack(w.reading), LLM_ROLE.indexOf(w.role)]),
+        p.said ? pack(p.surface) : 0, p.blend, p.gap, LLM_ARC.indexOf(p.arc), LLM_TEMPO.indexOf(p.tempo),
+        +p.open, pack(row.whole), +row.turn, row.echo];
+    });
+  }
+  function requireShare(ok) { if (!ok) throw Error('連結內容有誤'); }
+  function unpackJudged(rows, count) {
+    const int = (x, lo, hi) => {
+      requireShare(Number.isInteger(x) && x >= lo && x <= hi);
+      return x;
+    };
+    const unpack = r => {
+      if (r === null) return null;
+      requireShare(Array.isArray(r) && (r.length === 4 || r.length === 6));
+      const read = {v: int(r[0], -2, 2), a: int(r[1], 0, 2), c: int(r[2], 0, 7), f: int(r[3], 0, 10)};
+      if (r.length === 6) {
+        requireShare(Number.isFinite(r[4]) && Math.abs(r[4]) <= 2 && Number.isFinite(r[5]) && r[5] >= 0 && r[5] <= 2);
+        read.fv = r[4]; read.fa = r[5];
+      }
+      return read;
+    };
+    const choice = (names, i) => names[int(i, -1, names.length - 1)] || '';
+    try {
+      requireShare(Array.isArray(rows) && rows.length === count);
+      return rows.map(row => {
+        if (row === null) return null; // 某一段模型沒有回應，原來就用辭典讀。
+        requireShare(Array.isArray(row) && row.length === 11 && Array.isArray(row[1]) && row[1].length <= 8);
+        const reading = unpack(row[0]), said = row[2] !== 0;
+        const words = row[1].map(w => {
+          requireShare(Array.isArray(w) && w.length === 3 && typeof w[0] === 'string' && w[0].trim() && w[0].length <= 40 && w[1] !== null);
+          return {t: w[0], reading: unpack(w[1]), role: LLM_ROLE[int(w[2], 0, LLM_ROLE.length - 1)]};
+        });
+        const part = {reading, words, surface: said ? unpack(row[2]) : reading, said,
+          blend: int(row[3], 0, 10), gap: int(row[4], 0, 3), arc: choice(LLM_ARC, row[5]),
+          tempo: choice(LLM_TEMPO, row[6]), open: !!int(row[7], 0, 1)};
+        requireShare(typeof row[10] === 'string' && row[10].length <= 512);
+        return {part, whole: unpack(row[8]), turn: !!int(row[9], 0, 1), echo: row[10]};
+      });
+    } catch { return null; }
+  }
+  function shareBase64(bytes) {
+    let binary = '';
+    for (const b of bytes) binary += String.fromCharCode(b);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  async function shareStream(bytes, transform, max) {
+    const stream = new Blob([bytes]).stream().pipeThrough(transform).getReader();
+    const result = new Uint8Array(max);
+    let used = 0;
+    for (;;) {
+      const {value, done} = await stream.read();
+      if (done) return result.subarray(0, used);
+      if (used + value.length > max) {
+        await stream.cancel();
+        throw Error('連結太長了');
+      }
+      result.set(value, used);
+      used += value.length;
+    }
+  }
+  async function encodeShare({v, t, seed, quick, by, judged}) {
+    const data = {v, t, seed, quick};
+    if (by) data.by = by;
+    if (judged) {
+      data.j = packJudged(judged);
+      requireShare(unpackJudged(data.j, articleTexts(t).texts.length));
+    }
+    let bytes = new TextEncoder().encode(JSON.stringify(data));
+    requireShare(bytes.length <= SHARE_BYTES);
+    let compressor;
+    try { compressor = new CompressionStream('deflate-raw'); } catch {}
+    if (compressor) bytes = await shareStream(bytes, compressor, SHARE_LIMIT);
+    const payload = (compressor ? 'd' : 'u') + shareBase64(bytes);
+    requireShare(payload.length <= SHARE_LIMIT);
+    return payload;
+  }
+  async function decodeShare(payload) {
+    try {
+      requireShare(typeof payload === 'string' && payload.length <= SHARE_LIMIT && /^[du][\w-]+$/.test(payload));
+      const body = payload.slice(1);
+      let bytes = Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      requireShare(shareBase64(bytes) === body);
+      if (payload[0] === 'd') {
+        let decoder;
+        try { decoder = new DecompressionStream('deflate-raw'); } catch {}
+        bytes = decoder ? await shareStream(bytes, decoder, SHARE_BYTES) : inflateShare(bytes);
+      }
+      const {v, t, seed, quick, by, j} = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+      requireShare(v === 1 && typeof t === 'string' && t.trim() && typeof quick === 'boolean');
+      requireShare(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff);
+      requireShare(by === undefined || (typeof by === 'string' && articleChars(by).length <= 16));
+      const read = articleTexts(t), data = {v, t: read.t, seed, quick};
+      requireShare(read.texts.length);
+      if (by?.trim()) data.by = by;
+      const judged = j && unpackJudged(j, read.texts.length);
+      if (judged) data.judged = judged;
+      return data;
+    } catch { return null; }
+  }
+
+  // Older browsers may support gzip only. Decode raw DEFLATE into one fixed-size buffer.
+  function inflateShare(input) {
+    const out = new Uint8Array(SHARE_BYTES);
+    let pos = 0, used = 0;
+    function bits(n) {
+      requireShare(pos + n <= input.length * 8);
+      let x = 0;
+      for (let i = 0; i < n; i++, pos++) x |= ((input[pos >> 3] >> (pos & 7)) & 1) << i;
+      return x;
+    }
+    function tree(lengths) {
+      const codes = new Map();
+      let next = 0;
+      for (let n = 1; n <= 15; n++) {
+        next *= 2;
+        lengths.forEach((len, symbol) => { if (len === n) codes.set((1 << n) + next++, symbol); });
+        requireShare(next <= 1 << n);
+      }
+      return () => {
+        let code = 1;
+        for (let i = 0; i < 15; i++) {
+          code = code * 2 + bits(1);
+          if (codes.has(code)) return codes.get(code);
+        }
+        throw Error('讀不到編碼');
+      };
+    }
+    function put(b) { requireShare(used < out.length); out[used++] = b; }
+    let last;
+    do {
+      last = bits(1);
+      const type = bits(2);
+      requireShare(type !== 3);
+      if (!type) {
+        pos = (pos + 7) & ~7;
+        const n = bits(16);
+        requireShare((n ^ bits(16)) === 65535);
+        for (let i = 0; i < n; i++) put(bits(8));
+        continue;
+      }
+      let literal, distance;
+      if (type === 1) {
+        literal = tree(Array.from({length: 288}, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8));
+        distance = tree(Array(32).fill(5));
+      } else {
+        const nl = 257 + bits(5), nd = 1 + bits(5), nc = 4 + bits(4);
+        const order = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15], lens = Array(19).fill(0);
+        for (let i = 0; i < nc; i++) lens[order[i]] = bits(3);
+        const symbol = tree(lens), lengths = [];
+        while (lengths.length < nl + nd) {
+          const s = symbol();
+          if (s < 16) lengths.push(s);
+          else {
+            requireShare(s !== 16 || lengths.length);
+            const count = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7);
+            lengths.push(...Array(count).fill(s === 16 ? lengths.at(-1) : 0));
+          }
+        }
+        requireShare(nl <= 286 && lengths.length === nl + nd && lengths[256]);
+        literal = tree(lengths.slice(0, nl));
+        distance = tree(lengths.slice(nl));
+      }
+      for (;;) {
+        const s = literal();
+        if (s === 256) break;
+        if (s < 256) { put(s); continue; }
+        requireShare(s <= 285);
+        const extra = Math.max(0, ((s - 257) >> 2) - 1);
+        const length = s === 285 ? 258 : [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227][s - 257] + bits(extra);
+        const d = distance(), shift = (d >> 1) - 1;
+        requireShare(d < 30);
+        const back = d < 4 ? d + 1 : 1 + ((2 + (d & 1)) << shift) + bits(shift);
+        requireShare(back <= used);
+        for (let i = 0; i < length; i++) put(out[used - back]);
+      }
+    } while (!last);
+    requireShare(Math.ceil(pos / 8) === input.length);
+    return out.subarray(0, used);
+  }
+
+  let shareData = null, shareError = false, shareSource = null;
+  const shareDialog = el('shareDialog'), shareStatus = el('shareStatus'), shareUrl = el('shareUrl');
+  function clearShareLink() {
+    shareUrl.hidden = el('shareSend').hidden = true;
+    shareUrl.value = shareStatus.textContent = '';
+  }
+  function offerShare(a) {
+    if (viewing || mode !== 'solo') return;
+    const read = !a && articleTexts(el('articleText').value);
+    if (read && !read.texts.length) {
+      el('articleNote').textContent = '先貼上或打一段文字。';
+      el('articleText').focus();
+      return;
+    }
+    shareSource = a ? articleData(a) : {v: 1, t: read.t, seed: articleSeed(), quick: articleQuick};
+    el('shareHint').textContent = ((a || read).truncated ? '只分享讀到的部分。' : '') +
+      (a ? '對方會看到剛才這一遍。' : '這次用辭典讀。先讀一遍就能看到對方會看到的樣子。');
+    clearShareLink();
+    shareDialog.showModal();
+  }
+  el('shareArticle').onclick = () => offerShare(article);
+  el('shareDraft').onclick = () => {
+    const text = el('articleText').value;
+    offerShare(article && articleReady(article) && text === article.t && articleQuick === article.quick ? article : null);
+  };
+  el('shareClose').onclick = () => shareDialog.close();
+  shareDialog.addEventListener('close', () => { shareSource = null; clearShareLink(); });
+  el('shareBy').oninput = clearShareLink;
+  el('shareMake').onclick = async () => {
+    clearShareLink();
+    const by = el('shareBy').value.trim(), source = shareSource;
+    if (articleChars(by).length > 16) { shareStatus.textContent = '署名最多十六字。'; return; }
+    try {
+      const payload = await encodeShare({...source, by});
+      if (source !== shareSource || by !== el('shareBy').value.trim()) return;
+      const url = location.href.split(/[?#]/)[0] + '#s=' + payload;
+      shareUrl.value = url;
+      shareStatus.textContent = '連結共 ' + url.length + ' 個字元。' + (url.length > 8000 ? '有些聊天軟體可能會截斷，請確認對方收到完整連結。' : '');
+      el('shareSend').hidden = false;
+    } catch { shareStatus.textContent = '這段話或讀數太長，請縮短文章再試。'; }
+  };
+  el('shareSend').onclick = async () => {
+    const url = shareUrl.value;
+    if (!url) return;
+    if (navigator.share) {
+      try { await navigator.share({title: '鍵落成花', url}); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      shareStatus.textContent = '已複製連結，共 ' + url.length + ' 個字元。';
+    } catch {
+      shareUrl.hidden = false;
+      shareUrl.focus();
+      shareUrl.select();
+    }
+  };
+
+  // 開場先給完整原文。逐句的位置沿用文章的分句規則，空白與換行留在原處。
+  let sharedLines = [], highlighted = -1;
+  function setSharePanel(open) {
+    el('sharePanel').hidden = !open;
+    el('shareToggle').setAttribute('aria-expanded', String(open));
+    if (open) revealSentence();
+  }
+  function revealSentence() {
+    const node = sharedLines[highlighted];
+    if (node && !el('sharePanel').hidden) node.scrollIntoView({block: 'nearest'});
+  }
+  function syncSharedText() {
+    const ready = article && articleReady(article);
+    const index = article ? article.view ?? article.cursor : -1;
+    if (highlighted !== index) {
+      sharedLines[highlighted]?.setAttribute('aria-current', 'false');
+      highlighted = index;
+      sharedLines[index]?.setAttribute('aria-current', 'true');
+      revealSentence();
+    }
+    if (ready && el('sharePath').hidden) {
+      el('shareReplay').hidden = el('sharePath').hidden = false;
+      el('sharePath').textContent = '這篇走過的路　' + (article.path || '還沒換季');
+      el('shareText').classList.add('canView');
+      for (const node of sharedLines) { node.tabIndex = 0; node.setAttribute('role', 'button'); }
+    }
+  }
+  function playSharedArticle() {
+    if (!shareData) return;
+    unlock();
+    const {t, seed, quick, judged} = shareData;
+    el('shareCard').hidden = el('shareReplay').hidden = el('sharePath').hidden = true;
+    el('sharePath').textContent = '';
+    el('shareToggle').hidden = el('shareWrite').hidden = false;
+    el('shareText').classList.remove('canView');
+    const ends = [], chars = articleChars(t);
+    articleSentences(t, ends);
+    sharedLines = ends.map((end, i) => {
+      const node = document.createElement('span');
+      node.textContent = chars.slice(ends[i - 1] || 0, i === ends.length - 1 ? chars.length : end).join('');
+      node.onclick = () => viewArticle(i);
+      node.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); viewArticle(i); }
+      });
+      return node;
+    });
+    highlighted = -1;
+    el('shareText').replaceChildren(...sharedLines);
+    el('shareText').scrollTop = 0;
+    startArticle(t, quick, judged, seed);
+  }
+  async function openSharedArticle() {
+    el('shareCard').hidden = false;
+    shareData = await decodeShare(location.hash.slice(3));
+    if (!shareData) {
+      shareError = true;
+      el('shareTitle').textContent = '這條連結讀不出來，請確認有沒有複製完整。';
+      el('sharePreview').hidden = true;
+      return;
+    }
+    el('shareTitle').textContent = (shareData.by || '有人') + '寫了一段話給你';
+    el('sharePreview').textContent = shareData.t;
+    el('shareStart').hidden = false;
+  }
+  function leaveShare(next) {
+    window.history.replaceState({keyfallReturn: next}, '', location.href.split('#')[0]);
+    location.reload();
+  }
+  el('shareStart').onclick = el('shareReplay').onclick = playSharedArticle;
+  el('shareWrite').onclick = () => leaveShare('write');
+  el('shareBack').onclick = () => leaveShare('solo');
+  el('shareToggle').onclick = () => setSharePanel(el('sharePanel').hidden);
+  el('shareFold').onclick = () => { setSharePanel(false); el('shareToggle').focus(); };
+
   let articleQuick = false;
   function articleCount() {
     const n = articleChars(el('articleText').value.replace(/\s/g, '')).length, node = el('articleCount');
     node.textContent = n + ' / ' + ARTICLE_LIMIT;
     node.classList.toggle('over', n > ARTICLE_LIMIT);
-    el('articleNote').textContent = n > ARTICLE_LIMIT ? '超過 ' + ARTICLE_LIMIT + ' 字的部分不會讀；會在最後一個完整的句子停下。' : '文章只留在這一頁，不存檔也不上傳；重新整理就消失。';
+    el('articleNote').textContent = n > ARTICLE_LIMIT ? '超過 ' + ARTICLE_LIMIT + ' 字的部分不會讀；會在最後一個完整的句子停下。' : '文章不存檔。選模型判讀會送到 OpenAI，分享會把全文放進連結。';
   }
   el('articleOpen').onclick = () => {
     const form = el('articleForm');
@@ -14767,9 +15192,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const text = el('articleText').value, empty = () => { el('articleNote').textContent = '先貼上或打一段文字。'; el('articleText').focus(); };
     if (!(llmLive() && llmCan())) { if (!startArticle(text, articleQuick)) empty(); return; }
     if (el('articleStart').disabled) return;
-    el('articleStart').disabled = true;
+    el('shareDraft').disabled = el('articleStart').disabled = true;
     const started = await startArticleJudged(text, articleQuick, (done, all) => { el('articleNote').textContent = '模型判讀中 ' + done + '／' + all + ' 段 · 關閉面板就取消'; });
-    el('articleStart').disabled = false;
+    el('shareDraft').disabled = el('articleStart').disabled = false;
     if (!started && panel.open) { if (articleChars(text.replace(/\s/g, '')).length) articleCount(); else empty(); }
   };
   el('meaning').onclick = () => openPanel('meaning');
@@ -14987,6 +15412,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const SHAPE_KEY = 'keyfall.shape.v1';
   const shapeKinds = BASE_KINDS;
   function readShape() {
+    if (viewing) return;
     try {
       const s = JSON.parse(localStorage.getItem(SHAPE_KEY));
       const nat = Number.isSafeInteger;
@@ -15009,7 +15435,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     } catch { return null; }
   }
   function saveShape(flush = false) {
-    if (mode !== 'solo' || !(shapeDirty || (flush && retainShape))) return;
+    if (viewing || mode !== 'solo' || !(shapeDirty || (flush && retainShape))) return;
     // A bouquet being looked back at is not the one to keep.
     if (article && article.live) return;
     // Only committed, planted geometry can outlive a visit. All leaf values are numbers.
@@ -15640,12 +16066,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const localRoom = window.KEYFALL_TRANSPORT === 'local' || params.get('transport') === 'local';
   const roomName = /^#r-[a-z0-9-]{1,24}$/.test(location.hash) ? location.hash.slice(1) : 'main';
   const roomKey=roomName+'~'+ROOM_VERSION;
-  const available =
+  const available = !viewing && (
     localRoom ||
     ((window.KEYFALL_FIREBASE?.databaseURL || window.KEYFALL_FIREBASE?.projectId) &&
       /^https?:$/.test(location.protocol) &&
       window.origin !== 'null' &&
-      navigator.onLine !== false);
+      navigator.onLine !== false));
   const session = available
     ? Array.from(crypto.getRandomValues(new Uint8Array(12)), (v) => v.toString(16).padStart(2, '0')).join('')
     : '';
@@ -16907,7 +17333,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (token === membership) busy = false;
     }
   }
-  let optedSolo = false,
+  let optedSolo = !!returning,
     wasOnline = false,
     myName = '';
   function startNetwork() {
@@ -17133,7 +17559,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function requestReset(seedValue) {
     if (mode === 'solo') {
-      try { localStorage.removeItem(SHAPE_KEY); localStorage.removeItem('keyfall.memory'); } catch {}
+      if (!viewing) try { localStorage.removeItem(SHAPE_KEY); localStorage.removeItem('keyfall.memory'); } catch {}
       life.memory = null;
       resetScene(seedValue);
     }
@@ -17190,9 +17616,15 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     new ResizeObserver(()=>{measureFloor(); layoutPlots();}).observe(el('bottomBar'));
     new ResizeObserver(()=>{measureRecital(); layoutPlots();}).observe(el('topBar'));
   }
-  resetScene(undefined, true);
+  el('stage').classList.toggle('viewing', viewing);
+  resetScene(undefined, !viewing);
   initRoom();
-  if (mode==='solo' && matchMedia('(pointer:fine)').matches) kb.focus({ preventScroll: true });
+  if (viewing) openSharedArticle();
+  else {
+    if (returning) window.history.replaceState(null, '');
+    if (returning === 'write') { openPanel('demo'); el('articleForm').hidden = false; articleCount(); el('articleText').focus(); }
+    else if (mode==='solo' && matchMedia('(pointer:fine)').matches) kb.focus({ preventScroll: true });
+  }
   if (document.fonts?.ready) document.fonts.ready.then(() => {
     cacheGlyphs();
     inscriptionMasks.clear();
@@ -17216,6 +17648,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }));
   }
   window.__kf = Object.freeze({
+    share: Object.freeze({
+      encode: encodeShare, decode: decodeShare,
+      state: () => ({viewing, error: shareError, data: shareData && copy(shareData),
+        article: article && copy(articleData(article))})
+    }),
     living: livingAPI,
     version: BUILD_LABEL,
     tap, scene:placeScene, focus:focusScene, unscene:removeScene,
@@ -17426,7 +17863,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   (async () => {
     try {
       if (
-        !/^https?:$/.test(location.protocol) ||
+        viewing || !/^https?:$/.test(location.protocol) ||
         window.origin === 'null' ||
         !document.querySelector('link[rel="manifest"][href="./manifest.webmanifest"]') ||
         !('serviceWorker' in navigator)
