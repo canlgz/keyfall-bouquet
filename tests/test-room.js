@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const disk = new Map(),
   channels = new Set(),
   locks = new Map();
-const roomKey = 'keyfall.room.r-test~11';
+const roomKey = 'keyfall.room.r-test~12';
 const intervals = [];
 let clock = 1770000000000;
 
@@ -102,7 +102,7 @@ function client(local = true, fast = true, options = {}) {
     },
     KEYFALL_DRY: options.globalDry,
     devicePixelRatio: options.dpr || 1,
-    crypto: webcrypto,
+    crypto: options.sessionByte ? {getRandomValues:buf=>buf.fill(options.sessionByte)} : webcrypto,
     history: {state:options.returnState, replaceState(state, _, url) { if (options.nav) Object.assign(options.nav,{state,url}); }},
     TextEncoder, TextDecoder, Blob, atob, btoa,
     ...(!options.noStreams && {CompressionStream, DecompressionStream}),
@@ -164,6 +164,7 @@ function client(local = true, fast = true, options = {}) {
     HTMLButtonElement: NodeElement,
     innerHeight: 260,
     document: {
+      head:{append(node) { options.policies?.push(node.content); }},
       get title() { return element('pageTitle').textContent; },
       getElementById: element,
       documentElement: {},
@@ -486,7 +487,7 @@ function client(local = true, fast = true, options = {}) {
               lines.push([ctx.strokeStyle,ctx.globalAlpha]);
           };
           try { render(); } finally { ctx.stroke=saved; }
-          return ribbonHits.map(({flower:f,x,y,half})=>({slot:f.slot,born:f.born,x,y,half,lines:lines.splice(0,ribbonColors(f).length)}));
+          return ribbonHits.map(({flower:f,x,y,half})=>({slot:f.slot,born:f.roomBorn??f.born,x,y,half,lines:lines.splice(0,f.roomColors?.length??ribbonColors(f).length)}));
         },
         hiddenHeads(before) {
           return samples.some((c,i)=>before[i] && (c>>>24)>=OBJECT_FACE && (c>>>24)<OBJECT_FACE+6);
@@ -523,7 +524,12 @@ function client(local = true, fast = true, options = {}) {
 const read = () => JSON.parse(disk.get(roomKey) || '{}');
 const state = (c) => c.k.state();
 const hash = (c) => state(c).mp.hash;
+function roomBooks(c) {
+  const r = c.k.room;
+  return JSON.stringify([r.heads(),r.accounts(),r.heads().map(h=>r.history(h.slot,h.born))]);
+}
 function agree(clients) {
+  assert.equal(new Set(clients.map(roomBooks)).size,1,'identical room poses, histories and seat totals');
   assert.equal(new Set(clients.map(hash)).size, 1, 'logic hashes');
   assert.equal(new Set(clients.map(c => state(c).dry)).size, 1, 'projected dryness');
   assert.equal(new Set(clients.map(c => state(c).plea)).size, 1, 'bouquet voice');
@@ -1757,6 +1763,67 @@ async function testShare() {
   assert.deepEqual(result.turns.slice(0,2),normal2.k.share.state().turns);
   assert.deepEqual(result.records,normal3.k.share.state().records);
   assert.deepEqual(result.records.slice(0,2),normal2.k.share.state().records);
+  const waitRecap = async c=>{
+    const limit=performance.now()+15000;
+    while (!c.k.share.recap().active && performance.now()<limit) await sleep(5);
+    assert(c.k.share.recap().active);
+  };
+  const recapClock = c=>JSON.stringify([c.k.share.state(),c.k.share.accounts(),state(c).flowers,state(c).typed,c.platform.draws]);
+  const recapClient=await open(raw(chain),{network});
+  launch(recapClient);
+  await waitRecap(recapClient);
+  const recap=recapClient.k.share.recap();
+  assert.equal(recap.frames.length,2);
+  assert.equal(recap.ms,1200);
+  assert.match(recap.frames[0].label,/第 1 封 · 小春 · 2026 年 12 月 13 日/);
+  assert.equal(recap.frames[1].biome,result.turns[1].sentences.at(-1).eco.biomeName);
+  assert.equal(recap.frames[1].color,'#70e2dc');
+  assert.equal(recapClient.focus,'shareRecapSkip');
+  const held=recapClock(recapClient);
+  recapClient.k.advance(5);
+  assert.equal(recapClock(recapClient),held);
+  escape(recapClient);
+  assert.equal(recapClient.k.share.state().phase,'reading');
+  recapClient.k.advance(30);
+  const frozenRecap=recapClock(recapClient);
+  recapClient.element('shareAgain').onclick();
+  assert(recapClient.k.share.recap().replay);
+  recapClient.k.advance(3);
+  recapClient.element('shareRecapSkip').onclick();
+  assert.equal(recapClock(recapClient),frozenRecap);
+  assert.equal(recapClient.focus,'shareAgain');
+  assert.deepEqual(recapClient.k.share.state().records,result.records);
+  const many={...chain,turns:Array.from({length:20},(_,i)=>({a:i%2,t:i===9?'痛苦難過！':i===10?'溫暖開心！':'一。',quick:true}))};
+  const longRecap=await open(raw(many),{network});
+  launch(longRecap); await waitRecap(longRecap);
+  const selection=longRecap.k.share.recap();
+  assert.equal(selection.frames.length,16);
+  assert.equal(selection.ms,500);
+  assert.equal(selection.skipped,3);
+  assert.match(longRecap.element('shareCaption').textContent,/略過 3 封/);
+  for (const i of [0,9,10,18]) assert(selection.frames.some(f=>f.i===i));
+  longRecap.element('shareRecapSkip').onclick();
+  assert.equal(longRecap.k.share.state().phase,'reading');
+  const quietRecap=await open(raw(many),{network,reduced:true});
+  launch(quietRecap); await rebuilt(quietRecap);
+  assert.equal(quietRecap.k.share.recap().ms,0);
+  assert.equal(quietRecap.element('shareSummary').children.length,19);
+  assert.equal(quietRecap.k.share.recap().active,false);
+  quietRecap.k.advance(30);
+  quietRecap.element('shareAgain').onclick();
+  assert.equal(quietRecap.element('shareCaption').children.length,19);
+  escape(quietRecap);
+  assert.equal(quietRecap.k.share.state().phase,'letter');
+  const twelve=await open(raw({...chain,turns:Array.from({length:12},(_,i)=>({
+    a:i%2,t:'春天好溫暖，朋友們來到花園看花，大家坐在樹下笑得好開心。'.repeat(5),quick:false}))}),{network});
+  const start12=performance.now();
+  launch(twelve); await waitRecap(twelve);
+  const timing12=twelve.k.share.state(), rec12=twelve.k.share.recap();
+  assert.equal(rec12.frames.length,11);
+  assert.equal(Math.round(rec12.ms*11),8000);
+  console.log('v3.4 12 letters:',timing12.turns.at(-1).endState.typed,'prior glyphs,',Math.round(timing12.rebuildMs),'ms simulation,',Math.round(performance.now()-start12),'ms through first frame.');
+  twelve.element('shareRecapSkip').onclick();
+  console.log('Passed v3.4 recap: real end frames, time cap, extremes, skip, Esc, text list and replay without ticks or draws.');
   const soloB = await play({...chain,turns:[chain.turns[1]]},true);
   const alone = soloB.k.share.state().turns[0].sentences[0], continued = result.turns[1].sentences[0];
   assert.notEqual(continued.feel,alone.feel);
@@ -1767,22 +1834,41 @@ async function testShare() {
   assert.equal(same.steps,same.delivered-1);
   const story = received.k.share.history(first.slot,first.born);
   const partial = await play({...chain,turns:['好難過。','我好難過！','天。'].map((t,i)=>({a:i%2,t,quick:true}))},true);
-  const bent = partial.k.share.history(0,-5), [one,two,upward] = bent.events;
-  assert(one.delta>0 && two.delta>0 && upward.delta<0 && bent.wilt>0);
+  const bent = partial.k.share.history(0,-5), [one,two] = bent.events;
+  const upward = partial.k.share.state().records.at(-1).moves.find(m=>m.slot===0);
+  assert(one.delta>0 && two.delta>0 && upward.delta===-.072 && bent.wilt===.26);
+  assert.equal(upward.a,null); // 天。 still has a positive drive from the preceding sentences.
+  assert.equal(partial.k.share.accounts()[0].up,0);
+  assert.equal(bent.events.length,2);
+  assert(Math.abs(bent.balance[0]+bent.balance[1]-bent.wilt)<1e-9);
   assert(Math.abs(bent.balance[0]/bent.balance[1]-one.delta/two.delta)<1e-9);
-  assert.match(bent.text,/開始低垂。.*垂得更深。.*抬起頭。/);
+  assert.match(bent.text,/開始低垂。.*垂得更深。/);
+  assert.doesNotMatch(bent.text,/抬起頭/);
   assert.match(story.text,/小春種下（第 1 封第 1 句）。.*阿明的「我很難過。」讓它開始低垂。.*小春的「開心！」讓它抬起頭。/);
   assert.deepEqual(story.colors,[0,1]);
   assert(Math.abs(story.balance.reduce((s,n)=>s+n,0)-story.wilt)<1e-9);
   assert.match(received.k.share.history(0,-5).text,/原本就在/);
   assert.match(received.element('sharePath').textContent,/小春.*阿明.*走進/);
-  const accounts = received.k.share.accounts();
-  for (const a of [0,1]) {
-    const own = result.records.filter(r=>r.a===a);
-    const count = sign=>new Set(own.flatMap(r=>r.moves.filter(m=>m.delta*sign>0).map(m=>[m.slot,m.born].join('/')))).size;
-    assert.deepEqual(accounts[a],{a,planted:own.flatMap(r=>r.planted).length,steps:own.flatMap(r=>r.growth).reduce((s,e)=>s+e.steps,0),
-      down:count(1),up:count(-1)});
+  function checkThreadAccounts({records,turns},accounts) {
+    const sentences=turns.flatMap(t=>t.sentences);
+    for (const {a} of accounts) {
+      const own=records.filter(r=>r.a===a), down=new Set(), up=new Set();
+      for (const r of own) {
+        const {ownV,eco}=sentences[r.index];
+        for (const m of r.moves) {
+          const pose=r.poses.find(p=>p.slot===m.slot && p.born===m.born);
+          const drive=pose.weight*(-.35*ownV-.25*eco.vitality);
+          const credit=Math.sign(drive)===Math.sign(m.delta);
+          assert.equal(m.a,credit ? a : null);
+          if (credit) (drive>0 ? down : up).add(m.slot+'/'+m.born);
+        }
+      }
+      assert.deepEqual(accounts[a],{a,planted:own.flatMap(r=>r.planted).length,steps:own.flatMap(r=>r.growth).reduce((s,e)=>s+e.steps,0),
+        down:down.size,up:up.size});
+    }
   }
+  const accounts = received.k.share.accounts();
+  checkThreadAccounts(result,accounts);
   assert.equal(ends[2].fed,ends[2].typed);
   assert.equal(accounts[0].steps+accounts[1].steps,ends[2].fed-accounts[0].planted-accounts[1].planted);
   // Keep the three turns at eleven heads through the cold sentence and the reply.
@@ -1795,6 +1881,10 @@ async function testShare() {
   let fixedNow;
   const garden = await play(letters,false,{width:800,height:600,inspect:true,performance:{now:()=>fixedNow ?? performance.now()}});
   const log = garden.k.share, view = garden.platform.inspectTable, snapshot = log.state();
+  // Computed from the installed page at 1ab2f3d using this same three-letter fixture.
+  const golden33 = [snapshot.turns,snapshot.records,log.accounts(),snapshot.heads.map(h=>log.history(h.slot,h.born))];
+  assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(golden33)).digest('hex'),
+    'd3d17bd1bdc20569a00e356fafaa05d91e858e5235cf2b56347d015acb1760cc');
   const slow = await open(raw(letters),{network,reduced:true});
   slow.k.share.playAll();
   for (let i=0;i<3;i++) slow.k.advance(30);
@@ -1840,7 +1930,7 @@ async function testShare() {
       const bend = Math.round(.52*stem*free*250)/250, delta = round(bend-prev.bend);
       assert.equal(wilt,bend);
       assert.equal(Math.max(0,heads.find(h=>h.slot===slot && h.born===born).bend),bend);
-      if (Math.abs(delta)>.048) expected.push({slot,born,index:r.index,a:r.a,from:prev.bend,to:bend,delta});
+      if (Math.abs(delta)>.048) expected.push({slot,born,index:r.index,a:weight*drive*delta>0 ? r.a : null,from:prev.bend,to:bend,delta});
       prior.set(key,{cold:climate.wilt,bend});
     }
     assert.deepEqual(r.moves,expected);
@@ -1902,6 +1992,24 @@ async function testShare() {
     assert.equal(html.split('id="'+id+'"').length,2);
   }
   console.log('Passed v3.3 local poses: 11 heads, 6 down, 3 up, threshold, replay, legend ink, Esc, excerpts, growth and labels.');
+  // At 1ab2f3d the cold reply landed on 28 but got credit for lifting 1, 2 and 28.
+  const reply = await play({...letters,turns:[localTurns[0],
+    {a:1,t:'難過。難過。好難過。孤單。害怕。痛苦。',quick:false},
+    {a:0,t:'夜裡一個人好痛苦。',quick:true}]});
+  const replyLog=reply.k.share, settled=replyLog.state(), last=settled.records.at(-1);
+  const poses33=[settled.turns,settled.records.map(({moves,...r})=>r)];
+  assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(poses33)).digest('hex'),
+    '84d01992d473d62b49f1d325f7a39554a374a8e6d37a77cc11f53e404a4694db');
+  assert.deepEqual(last.landings.map(h=>h.slot),[28]);
+  assert.deepEqual(last.moves.map(m=>[m.slot,m.delta,m.a]),[[1,-.08,null],[2,-.096,null],[28,-.172,null]]);
+  for (const m of last.moves) {
+    const h=replyLog.history(m.slot,m.born);
+    assert.doesNotMatch(h.text,/抬起頭/);
+    if (m.slot!==28) assert(!h.colors.includes(0));
+  }
+  checkThreadAccounts(settled,replyLog.accounts());
+  assert.equal(replyLog.accounts()[0].up,0);
+  console.log('Passed v2 cold reply: 3 uncredited recoveries, unchanged 1ab2f3d poses and recomputed accounts.');
   const rEl = received.element, idle = state(received);
   received.k.advance(30); received.k.tap(); received.k.feed('不能接手');
   received.dispatch('paste',{clipboardData:{getData:()=> '不能貼上'}});
@@ -2015,6 +2123,103 @@ async function testShare() {
   assert.deepEqual(filled.k.share.state(),unchanged);
   assert(fEl('shareReply').open);
 
+  const archive=k.share.archive;
+  const fileJSON = data=>JSON.stringify({fileVersion:1,...data});
+  for (const data of [chain,{...chain,turns:[datedModel]},full]) {
+    assert.deepEqual(plain(archive.decode(archive.encode(data))),data);
+    assert.deepEqual(JSON.parse(archive.encode(data)),{fileVersion:1,...data});
+  }
+  for (const patch of invalid) assert.throws(()=>archive.decode(fileJSON({...chain,...patch})));
+  for (const bad of ['null','[]','<img>','{',JSON.stringify(chain),fileJSON({...chain,fileVersion:'1'})])
+    assert.throws(()=>archive.decode(bad));
+  const longFile = {...chain,turns:Array(8).fill({a:1,t:'花'.repeat(1500),quick:false})};
+  assert.deepEqual(plain(archive.decode(archive.encode(longFile))),longFile);
+  assert.throws(()=>archive.decode(fileJSON({...longFile,turns:longFile.turns.concat(chain.turns[0])})),/12,000/);
+  assert.throws(()=>archive.decode(fileJSON({...chain,turns:Array(33).fill(chain.turns[0])})),/32/);
+  assert.throws(()=>archive.decode('花'.repeat(90000)),/256 KiB/);
+  const readDownload=async list=>{
+    const [file,url]=list.at(-1);
+    assert.match(file,/\.keyfall\.json$/);
+    const blob=require('node:buffer').resolveObjectURL(url);
+    assert.equal(blob.type,'application/json');
+    return plain(archive.decode(await blob.text()));
+  };
+  assert(!fEl('shareOverflow').hidden);
+  fEl('shareDownloadReply').onclick();
+  const overflow=await readDownload(downloads);
+  assert.deepEqual(overflow.turns[0],full.turns[0]);
+  assert.equal(overflow.turns[1].t,'春'.repeat(1500));
+  await assert.rejects(encode(overflow));
+  const importFile=async (c,content)=>{
+    const input=c.element('shareFile');
+    input.files=[typeof content==='string' ? new Blob([content]) : content];
+    await input.onchange({target:input});
+    assert.equal(input.value,'');
+  };
+  const broken=await open('oops',{network,reduced:true});
+  assert(!broken.element('shareOpenFile').hidden);
+  await importFile(broken,'not json');
+  assert.match(broken.element('shareFileError').textContent,/讀不出來/);
+  await importFile(broken,{size:archive.bytes+1,arrayBuffer(){throw Error('must reject before reading');}});
+  assert.match(broken.element('shareFileError').textContent,/256 KiB/);
+  await importFile(broken,archive.encode(full));
+  assert(!broken.k.share.state().error && broken.k.share.state().fromArchive);
+  launch(broken); for (let i=0;i<5;i++) broken.k.advance(30);
+  const br=broken.element;
+  br('shareWrite').onclick();
+  br('shareDraftText').value='春'.repeat(1500);
+  br('shareQuick').checked=true;
+  await br('sharePreviewReply').onclick();
+  assert(!br('shareReply').open);
+  for(let n=0;n<12 && broken.k.share.state().phase!=='letter';n++) broken.k.advance(30);
+  await br('shareConfirm').onclick();
+  assert.equal(broken.focus,'shareDownload');
+  assert(br('shareSend').hidden && !br('shareUrl').value);
+  br('shareDownload').onclick();
+  assert.deepEqual(await readDownload(downloads),plain(broken.k.share.state().thread));
+  const accesses=[], policies=[], fileNav={};
+  const imported=client(true,false,{benchmark:true,ritual:true,reduced:true,nav:fileNav,hash:'',
+    reads:accesses,mutations:accesses,network:accesses,policies,downloads});
+  await imported.k.solo();
+  const imp=imported.element;
+  imported.k.judge.oracle(()=>accesses.push('model'));
+  imp('demo').onclick();
+  imp('articleText').value='原文。';
+  imp('shareDraft').onclick(); imp('shareBy').value='署名';
+  await imp('shareMake').onclick();
+  imp('shareDownload').onclick();
+  const single=await readDownload(downloads);
+  assert.equal(single.people[0].n,'署名');
+  assert.equal(single.turns[0].t,'原文。');
+  assert.equal(single.seed,(await decode(imp('shareUrl').value.split('#s=')[1])).seed);
+  imp('shareClose').onclick();
+  accesses.length=0; // Only ordinary solo startup has access to the personal settings.
+  await importFile(imported,archive.encode(chain));
+  assert.equal(imported.focus,'shareStart');
+  assert.equal(imported.k.saved(),undefined);
+  assert.equal(imported.k.judge.state().can,false);
+  assert.match(policies.at(-1),/default-src 'none'/);
+  assert.deepEqual(plain(imported.k.share.state().data),chain);
+  assert.equal(state(imported).typed,0);
+  imported.k.feed('字'); imported.dispatch('paste',{clipboardData:{getData:()=>htmlText}});
+  assert.equal(state(imported).typed,0);
+  launch(imported); await rebuilt(imported);
+  imported.k.advance(30);
+  assert.deepEqual(imported.k.share.state().records,result.records);
+  imp('shareWrite').onclick(); imp('shareDraftText').value=htmlText;
+  await imp('sharePreviewReply').onclick(); imported.k.advance(30);
+  await imp('shareConfirm').onclick();
+  assert(!imp('shareSend').hidden);
+  imp('shareDownload').onclick();
+  assert.deepEqual(await readDownload(downloads),plain(await decode(imp('shareUrl').value.split('#s=')[1])));
+  imported.dispatch('pagehide');
+  assert.deepEqual(fileNav,{});
+  assert.deepEqual(accesses,[]);
+  assert.equal(imported.k.judge.state().calls,0);
+  const fresh=client(false,false,{hash:''});
+  assert(!fresh.k.share.state().viewing && !fresh.k.share.state().data);
+  assert.equal(state(fresh).typed,state(owner).typed);
+  console.log('Passed v3.4 archive: JSON round trip, limits, validation, local downloads, overflow reply, isolated import, reload and zero model calls.');
   const paragraph = '春天好溫暖，朋友們來到花園看花，大家坐在樹下笑得好開心。';
   const big = paragraph.slice(0,-1).padEnd(29,'呀')+'。';
   assert.equal(big.length,30);
@@ -5757,6 +5962,164 @@ function timeTabletop(width,height,dpr,count,weighted=false) {
   c.k.reset();
 }
 
+async function benchRoom() {
+  const table=[1,2,3].map(sessionByte=>client(true,true,{sessionByte,benchmark:true,width:800,height:600,dpr:1}));
+  for (const [i,x] of table.entries()) assert(await x.k.join(i,'席'+i));
+  for (const x of table) await type(x,'x'.repeat(140));
+  await advance(table,1400);
+  const a=table[0];
+  assert.equal(state(a).flowers.length,38);
+  a.k.advance(3);
+  const times=[];
+  for (let i=0;i<9;i++) {
+    const start=performance.now();
+    for (let j=0;j<60;j++) a.k.advance(1/60);
+    times.push((performance.now()-start)/60);
+  }
+  console.log(a.k.version,'38 heads median ms/frame',times.sort((x,y)=>x-y)[4].toFixed(3));
+  for (const x of table) await x.k.solo();
+}
+async function testRoomDirection() {
+  const table=[client(),client(),client(true,true,{reduced:true})], names=['小春','阿明','阿綠'];
+  for (const [i,c] of table.entries()) assert(await c.k.join(i,names[i]));
+  // Replay a fixed delivery order and fixed keys (the keys also choose the slots).
+  const room=read(), warm='開心 溫暖 。';
+  const words=[warm,'難過 孤單 害怕 哭 冷 。夜裡一個人好痛苦。',warm];
+  room.events=Object.fromEntries(['letter0-9','letter1-49','letter2-2'].map((key,s)=>
+    [key,{s,t:clock+s,c:words[s],m:room.seats[s].id+'|'+names[s]}]));
+  disk.set(roomKey,JSON.stringify(room));
+  for (const channel of channels) channel.onmessage?.();
+  await advance(table,1400);
+  agree(table);
+  const r=table[0].k.room, books=r.heads().map(h=>r.history(h.slot,h.born));
+  const direct=r.history(7,9), neighbor=r.history(0,-5);
+  const cold=h=>h.moves.find(m=>m.word==='冷');
+  assert.equal(cold(direct).localDrive,.35+.1*(5/7));
+  const release=cold(neighbor);
+  assert.equal(release.localDrive,cold(direct).localDrive*.591);
+  assert.deepEqual([release.from,release.to,release.delta],[.428,.324,-.104]);
+  assert.equal(release.authors.length,0);
+  assert.equal(release.names.length,0);
+  assert.doesNotMatch(neighbor.text,/抬起頭/);
+  assert.equal(neighbor.up,0);
+  assert.equal(r.accounts()[1].up,0);
+  assert.equal(r.accounts()[2].up,3);
+  // This short trace fits in each book. Recount each head once per seat and direction.
+  assert(books.every(h=>!h.omitted));
+  for (const h of books) for (const m of h.moves) {
+    assert.equal(m.authors.length>0,Math.sign(m.delta)===Math.sign(m.localDrive));
+    assert.equal(m.names.length,m.authors.length);
+  }
+  for (const {a} of r.accounts()) {
+    const steps=books.flatMap(h=>h.growth).filter(g=>g.a===a).reduce((n,g)=>n+g.steps,0);
+    const count=sign=>books.filter(h=>h.moves.some(m=>m.authors.includes(a) && sign*m.localDrive>0)).length;
+    assert.deepEqual({...r.accounts()[a]},{a,planted:books.filter(h=>h.who===a).length,steps,down:count(1),up:count(-1)});
+  }
+  await advance(table,6100);
+  assert.equal(JSON.parse(read().state.d).hash,hash(table[0]));
+  assert.equal(Object.keys(read().events || {}).length,0);
+  const watcher=client();
+  assert(await watcher.k.watch());
+  await advance([...table,watcher],0);
+  agree([...table,watcher]);
+  for (const c of [...table,watcher]) await c.k.solo();
+  console.log('Passed v3.4 cold word: neighbor recovery uncredited, accounts recomputed, three seats and late watcher agree.');
+}
+async function testRoomAttribution() {
+  const a=client(true,true,{benchmark:true,inspect:true,width:800,height:600,sessionByte:1});
+  const b=client(true,true,{sessionByte:2}), c=client(true,true,{reduced:true,sessionByte:3});
+  const table=[a,b,c], names=['小春','阿明','阿綠'];
+  const previousKey='keyfall.room.r-test~11', legacy=JSON.stringify({seats:{0:{name:'舊頁',id:'old-seat-id',t:clock}}});
+  disk.set(previousKey,legacy);
+  for (const [i,x] of table.entries()) assert(await x.k.join(i,names[i]));
+  assert.equal(state(a).mp.key,'r-test~12');
+  assert.equal(disk.get(previousKey),legacy);
+  disk.delete(previousKey);
+  const r=a.k.room, stories=()=>r.heads().map(h=>r.history(h.slot,h.born));
+  assert(stories().every(h=>h.who===null && h.text.includes('原本就在')));
+  for (const x of table) await type(x,'難過 開心 。一二三四五六七八九十。');
+  await advance(table,1400);
+  agree(table);
+  const down=[0,1,2].map(i=>stories().filter(h=>h.down & (1<<i)).map(h=>h.slot).join());
+  assert(down.every(Boolean) && new Set(down).size===3,JSON.stringify(down));
+  assert(r.accounts().every(t=>t.down>0 && t.up>0 && t.steps>0 && t.planted>0));
+  assert(stories().some(h=>h.text.includes('小春的「難過」') && h.text.includes('抬起頭')));
+  assert(stories().every(h=>h.moves.every(m=>Math.abs(m.delta)>.048)));
+  for (const x of table) x.k.advance(1);
+  assert.equal(new Set(table.map(x=>JSON.stringify(x.k.room.poses()))).size,1);
+  for (const h of r.heads()) {
+    const pose=r.poses().find(p=>p.slot===h.slot && p.born===h.born);
+    assert.equal(Math.max(0,pose.bend),h.wilt);
+  }
+  const before=roomBooks(a), unchanged=hash(a);
+  a.element('person0').onclick();
+  assert.equal(r.focus(),0);
+  assert.equal(a.element('person0').getAttribute('aria-pressed'),'true');
+  const bands=a.inspect.bands();
+  assert(bands.length>=5);
+  for (const band of bands) {
+    const h=r.history(band.slot,band.born);
+    assert.equal(band.lines.length,h.colors.length);
+    assert(band.lines.every(([,alpha])=>alpha===(h.colors.includes(0)?1:.17)));
+  }
+  a.dispatch('keydown',{key:'Escape',preventDefault(){}});
+  assert.equal(r.focus(),null);
+  a.element('person1').onclick();
+  assert.equal(a.element('shareLive').textContent,'只亮阿明種下或影響過的花');
+  a.element('person1').onclick();
+  assert.equal(a.element('shareLive').textContent,'顯示全部的花');
+  assert.equal(r.focus(),null);
+  assert.equal(roomBooks(a),before);
+  assert.equal(hash(a),unchanged);
+  a.element('roomInspect').onclick();
+  assert(a.element('shareHistory').open);
+  a.element('shareHistoryClose').onclick();
+  // A delayed cold word changes a real bend. Rewind first, then repair
+  // solely from the checkpoint while the missing event remains withheld.
+  for (const repair of [false,true]) {
+    await advance(table,6100);
+    const missing=repair ? '痛苦 ' : '悲傷 ';
+    c.filter=room=>{
+      for (const [key,e] of Object.entries(room.events || {})) if (e.c===missing) delete room.events[key];
+      return room;
+    };
+    await type(a,missing); await type(b,'開心 ');
+    await advance(table,1300);
+    assert.notEqual(roomBooks(a),roomBooks(c));
+    if (repair) {
+      await advance(table,6100);
+      assert.equal(Object.keys(read().events || {}).length,0);
+    }
+    c.filter=r=>r;
+    if (!repair) await type(b,'。');
+    await advance(table,1400);
+    agree(table);
+    assert.equal(new Set(table.map(x=>JSON.stringify(x.k.room.poses()))).size,1);
+  }
+  const old=stories().find(h=>h.who!==null);
+  for (const x of table) await type(x,'難過 開心 '.repeat(32));
+  await advance(table,1350); await advance(table,6100);
+  agree(table);
+  assert.equal(r.heads().length,38);
+  assert.equal(r.history(old.slot,old.born),null);
+  const replacement=stories().find(h=>h.slot===old.slot);
+  assert(replacement.born>old.born);
+  assert(!replacement.moves.some(e=>e.word==='痛苦' || e.word==='悲傷'));
+  assert(stories().some(h=>h.omitted>0));
+  assert(stories().every(h=>h.moves.length<=6));
+  const snap=read().state;
+  assert.equal(snap.k,state(a).mp.cursor);
+  assert.equal(JSON.parse(snap.d).hash,hash(a));
+  assert.equal(Object.keys(read().events || {}).length,0);
+  assert(snap.d.length<200000);
+  const watcher=client();
+  assert(await watcher.k.watch());
+  await advance([...table,watcher],0);
+  agree([...table,watcher]);
+  assert.equal(new Set([...table,watcher].map(x=>JSON.stringify(x.k.room.poses()))).size,1);
+  console.log('Passed v3.4 room attribution, replacements, filters, 38 heads and late watcher. Snapshot:',snap.d.length,'chars /',Buffer.byteLength(snap.d),'bytes.');
+  for (const x of [...table,watcher]) await x.k.solo();
+}
 async function testSharedMeaning() {
   const a=client(), b=client(true,true,{reduced:true});
   const watcher=client(true,true,{width:1280,height:760,dpr:2,benchmark:true,inspect:true}), group=[a,b,watcher];
@@ -5771,6 +6134,7 @@ async function testSharedMeaning() {
     assert.deepEqual(Array.from(st.petalWords),Array.from(state(a).petalWords),'writers and watcher see the same readings shed');
     assert.equal(st.wordPetals,x===b ? 0 : 6*st.petalWords.length);
     assert(st.flowers.some(f=>f.shared>0));
+    assert(x.k.room.heads().some(h=>x.k.room.history(h.slot,h.born).text.includes('阿明和小芸同感「not happy」「難過」，一起讓它開得更滿')));
     assert.equal(st.moods[0].v,-a.k.sem('happy').v);
     assert.equal(st.moods[1].n,1);
     assert(st.res.level>=.23);
@@ -5800,7 +6164,7 @@ async function testSharedMeaning() {
   for (const c of [b,watcher]) assert.equal(JSON.stringify(state(c).rested),JSON.stringify(state(a).rested),
     'both seats and the watcher see the same touchdown ages and table coordinates');
   const checkpoint=JSON.parse(read().state.d);
-  assert.equal(checkpoint.v,11); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
+  assert.equal(checkpoint.v,12); assert.equal(checkpoint.bouquet.scenes[3].text.join(''),'海wave ');
   const old=client();
   old.filter=r=>{
     if (r.state) {
@@ -6033,7 +6397,8 @@ async function main() {
       state: { d: 'bad' }
     })
   );
-  const [a, b, c] = [client(), client(), client()],
+  // Stable session IDs fix the tie order and slot selection in the size fixture.
+  const [a, b, c] = [1,2,3].map(sessionByte=>client(true,true,{sessionByte})),
     table = [a, b, c];
   const race = await Promise.all([a.k.join(0, '阿明'), b.k.join(0, '小芸')]);
   assert.deepEqual(race, [true, false]);
@@ -6136,10 +6501,22 @@ async function main() {
       .some((f) => f.materialCount > 0)
   );
   agree(table);
-  const peakBytes = Buffer.byteLength(read().state.d);
+  // Eight 5 s bursts can leave the 6 s checkpoint one burst behind.
+  await advance(table,6100);
+  agree(table);
+  const full=read(), saved=JSON.parse(full.state.d);
+  assert.equal(saved.bouquet.flowers.length,38);
+  assert.equal(saved.bouquet.total,720);
+  assert.equal(saved.bouquet.total,state(a).typed);
+  assert.equal(saved.cursor.key,state(a).mp.cursor);
+  assert.equal(full.state.k,saved.cursor.key);
+  assert.equal(saved.hash,hash(a));
+  assert.equal(Object.keys(full.events || {}).length,0);
+  const peakBytes = Buffer.byteLength(full.state.d);
+  assert(peakBytes < 8192, `snapshot ${peakBytes} bytes`);
   // Inspect a durable checkpoint and compare independently projected droughts.
   const priorSolo = JSON.stringify(offline.k.saved());
-  await advance(table, 21000);
+  await advance(table, 14900);
   agree(table);
   assert(table.every(x => state(x).dry === 1 && state(x).mound === 220 && state(x).plea === state(a).plea));
   await advance(table, 6100);
@@ -6195,7 +6572,6 @@ async function main() {
   await advance(table, 1400);
   assert.equal(state(a).typed, before + 18);
   agree(table);
-  assert(peakBytes < 12288, `snapshot ${peakBytes} bytes`);
   await b.k.leave();
   await c.k.leave();
   await a.k.leave();
@@ -6204,6 +6580,8 @@ async function main() {
   await a.k.solo();
   a.k.feed('x');
   assert.equal(state(a).typed, offline.k.saved().typed + 1, 'own solo shape resumes after leaving the room');
+  await testRoomAttribution();
+  await testRoomDirection();
   await testSharedMeaning();
   await testRoomPour();
   await testQuietRoomPetal();
@@ -6250,7 +6628,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
+  const only = {roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {

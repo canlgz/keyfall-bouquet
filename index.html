@@ -199,10 +199,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 #joinForm{display:flex;align-items:stretch;gap:8px;margin:14px 0}
 #seatName{min-width:0;flex:1;background:var(--bg);color:var(--fg);border:1px solid #5b4d65;border-radius:2px;padding:10px;font:inherit;font-size:16px}
 .table-card p{line-height:1.7;color:#bcb0c6;font-size:12px}
-#roster{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));inset-inline:16px;pointer-events:none;font-size:12px}
-#roster span{color:var(--seat);opacity:.76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .3s,text-shadow .3s}
-#roster span:nth-child(2){text-align:center}
-#roster span:last-child{text-align:right}
+#roster{position:absolute;top:var(--roster-top,calc(58px + env(safe-area-inset-top,0px)));inset-inline:16px;pointer-events:none;font-size:12px}
+#roster button{pointer-events:auto;background:transparent;border:1px solid transparent;padding:5px 3px;min-width:0;font:inherit;text-align:left;color:var(--seat);opacity:.76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .3s,text-shadow .3s}
+#roster button:nth-child(2){text-align:center}
+#roster button:last-child{text-align:right}
+#roster button[aria-pressed=true]{opacity:1;border-color:var(--seat);background:#100817db}
+#roomHistory{line-height:1.7;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#roster button{transition:none}}
 #roster .moodDot{display:inline-block;width:6px;height:6px;margin-left:5px;border-radius:50%;vertical-align:middle;pointer-events:auto}
 #roster .vacant{color:var(--dim);opacity:.5}
 #roster .typing{opacity:1;text-shadow:0 0 10px var(--seat)}
@@ -272,6 +275,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 #shareProgress,#shareCancel{position:absolute;z-index:3;bottom:8%;background:#150e1eef}
 #shareProgress{left:50%;transform:translateX(-50%);width:min(86%,480px);padding:10px;bottom:18%;text-align:center;overflow-wrap:anywhere}
 #shareCancel{right:16px}
+#shareRecap{width:100vw;height:100dvh;max-width:100%;max-height:100%;padding:0;border:0;background:#06040a;overflow:hidden}
+#shareRecap[open]{display:grid;place-items:center}
+#shareFrame{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+#shareCaption,#shareSummary{overflow-wrap:anywhere;line-height:1.7;background:#160d1df2;padding:10px 16px;overflow:auto}
+#shareCaption{position:relative;align-self:end;margin-bottom:calc(82px + env(safe-area-inset-bottom,0px));max-height:60dvh;max-width:90vw;text-align:center;border-top:2px solid}
+#shareSummary{position:absolute;z-index:2;left:10px;top:26%;font-size:13px;max-height:24dvh;max-width:80vw}
+#shareRecapSkip{position:absolute;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 .viewing[data-share=rebuild] :is(#recital,#bottomBar,#arcWrap,#whisper,#readLine,#toast){visibility:hidden}
 #shareKey,#shareTotals{font:13px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
 #shareKey{margin:4px 0}
@@ -421,7 +431,7 @@ if (!location.hash.startsWith('#s=')) {
 <div id="stage">
   <canvas id="view" aria-label="會隨按鍵綻放的旋轉字元花束"></canvas>
   <canvas id="blend" hidden aria-hidden="true"></canvas>
-  <div id="roster" hidden><span id="person0"></span><span id="person1"></span><span id="person2"></span></div>
+  <div id="roster" hidden><button id="person0" aria-pressed="false"></button><button id="person1" aria-pressed="false"></button><button id="person2" aria-pressed="false"></button></div>
   <div id="recital">
     <div id="recitalCaption" aria-hidden="true"></div>
     <div id="recitalPrevious" aria-live="polite" aria-atomic="true"></div>
@@ -439,9 +449,9 @@ if (!location.hash.startsWith('#s=')) {
     <p id="shareHint"></p>
     <label id="shareByLabel">署名　<input id="shareBy" placeholder="可不填，最多十六字" autocomplete="off"></label>
     <label id="shareDateLabel" class="dateChoice"><input type="checkbox" id="shareDate" checked> 附上日期</label>
-    <p>知道這條連結的人都能看到整段文字。文字就寫在連結裡，沒有存到任何伺服器，也無法收回。</p>
+    <p>檔案和連結都含全部信件。拿到的人都能讀、修改、轉傳，署名未經驗證。下載只在本機產生檔案。</p>
     <p id="shareNotice" hidden>這條連結包含你們歷次的全部信件，任何拿到的人都能閱讀、改寫與轉傳，署名未經驗證。</p>
-    <div class="choice"><button id="shareMake">產生連結</button><button id="shareSend" hidden>送出連結</button></div>
+    <div class="choice"><button id="shareMake">產生連結</button><button id="shareSend" hidden>送出連結</button><button id="shareDownload">下載往返檔</button></div>
     <p role="status" id="shareStatus"></p>
     <textarea id="shareUrl" rows="3" aria-label="分享連結" readonly hidden></textarea>
   </dialog>
@@ -454,14 +464,24 @@ if (!location.hash.startsWith('#s=')) {
     <p>只用辭典讀。草稿只留在這一頁，關掉就會消失。</p>
     <p id="shareReplyStatus" role="status"></p>
     <button id="sharePreviewReply">預覽回信</button>
+    <div id="shareOverflow" hidden>
+      <p>檔案和連結都含全部信件。拿到的人都能讀、修改、轉傳，署名未經驗證。</p>
+      <button id="shareDownloadReply">下載往返檔</button>
+    </div>
   </dialog>
   <dialog id="shareHistory" aria-labelledby="shareHistoryTitle">
     <div class="dialog-head"><h2 id="shareHistoryTitle">花的履歷</h2><button id="shareHistoryClose">關閉</button></div>
     <p id="shareHistoryText" tabindex="0" aria-live="polite"></p>
     <div class="choice"><button id="sharePrev">上一朵</button><button id="shareNext">下一朵</button></div>
   </dialog>
+  <dialog id="shareRecap" aria-label="這束花怎麼來的">
+    <canvas id="shareFrame" aria-hidden="true"></canvas>
+    <div id="shareCaption" tabindex="0" aria-live="polite" aria-atomic="true"></div>
+    <button id="shareRecapSkip">略過</button>
+  </dialog>
+  <div id="shareSummary" tabindex="0" aria-label="前信回顧" aria-live="polite" hidden></div>
   <div id="shareProgress" role="status" hidden></div>
-  <button id="shareCancel" hidden>取消回顧</button>
+  <button id="shareCancel" hidden>取消重建</button>
   <div id="shareVeil" aria-hidden="true" hidden></div>
   <section id="shareCard" aria-labelledby="shareTitle" hidden>
     <h1 id="shareTitle" aria-live="polite">正在打開這段話……</h1>
@@ -471,8 +491,11 @@ if (!location.hash.startsWith('#s=')) {
     <button id="shareStart" aria-describedby="shareTitle shareMeta shareQuiet" hidden>拆開</button>
     <button id="shareRead" aria-controls="sharePreview" aria-expanded="false" hidden>先讀全文</button>
     <div id="sharePreview" tabindex="0" hidden></div>
+    <button id="shareOpenFile" hidden>打開往返檔</button>
+    <p id="shareFileError" role="status"></p>
     <button id="shareBack" hidden>回到花束</button>
   </section>
+  <input type="file" id="shareFile" name="archive" aria-label="打開往返檔" accept=".json,application/json" autocomplete="off" hidden>
   <button id="shareSkip" hidden>略過</button>
   <div id="shareEnd" hidden>
     <section id="shareLetter" aria-label="攤開的信" hidden>
@@ -487,6 +510,7 @@ if (!location.hash.startsWith('#s=')) {
     </section>
     <div id="shareActions" hidden>
       <button id="shareSave">收下這束花</button>
+      <button id="shareAgain" hidden>看這束花怎麼來的</button>
       <button id="shareReplay">再看一次</button>
       <button id="shareInspect" hidden>花的履歷</button>
       <button id="shareWrite">我也來寫一段</button>
@@ -519,7 +543,7 @@ if (!location.hash.startsWith('#s=')) {
       <div id="secondary">
         <button id="scenery" aria-controls="plotPalette">造景</button><button id="meaning">花語</button><button id="judge" aria-pressed="false">判讀：辭典</button>
         <i class="sep" aria-hidden="true"></i>
-        <button id="pace" aria-pressed="false">速度：一般</button><button id="export">存圖</button><button id="reset">重新播種</button><button id="leave" hidden>離席</button>
+        <button id="pace" aria-pressed="false">速度：一般</button><button id="export">存圖</button><button id="reset">重新播種</button><button id="roomInspect" hidden>花的履歷</button><button id="leave" hidden>離席</button>
       </div>
     </div>
   </div>
@@ -537,6 +561,7 @@ if (!location.hash.startsWith('#s=')) {
   <aside id="letterCard" hidden aria-labelledby="letterTitle"><h2 id="letterTitle">花的回信<button id="letterClose" type="button" aria-label="關上回信">×</button></h2><p id="letterText" role="status"></p><small id="letterBy"></small></aside>
   <aside id="flowerCard" hidden aria-labelledby="cardTitle">
     <h2 id="cardTitle">這朵花讀到的字</h2>
+    <div id="roomHistory" hidden aria-live="polite"></div>
     <div id="cardWords"></div>
     <div class="reading">冷暖<small>偏冷</small><span class="scale" id="warmth"></span><small>偏暖</small></div>
     <div class="reading">張力<small>平靜</small><span class="scale" id="tension"></span><small>激烈</small></div>
@@ -545,12 +570,12 @@ if (!location.hash.startsWith('#s=')) {
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.3 · 2026-12-14</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.4 · 2026-12-14</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
     <div class="dialog-head"><h2 id="panelTitle">示範</h2><button id="close" autofocus>關閉</button></div>
-    <div id="recitalMenu" hidden><div id="articleBox"><button id="articleOpen" data-eco="逐句讀出文字與節奏的起伏，花隨之生長與枯萎">讀我的文章 · 貼上一段文字</button><div id="articleForm" hidden><textarea id="articleText" aria-label="要讀的文章" placeholder="把文章貼在這裡，或直接打字。中文、英文都可以。" spellcheck="false"></textarea><div id="articleRow"><button id="articlePick">選文字檔</button><input type="file" id="articleFile" accept=".txt,text/plain" hidden><button id="articleSpeed" aria-pressed="false">速度：一般</button><span id="articleCount">0 / 1500</span><button id="shareDraft">分享這段</button><button id="articleStart">開始</button></div><p id="articleNote">文章不存檔。選模型判讀會送到 OpenAI，分享會把全文放進連結。</p></div></div><div id="recitalChoices"></div><p>收錄十篇中英文經典文學原典，呈現不同文化語氣在花樹上孕育出的枯榮生態與伴生器物；最後三段是亂打：沒有意義的按鍵會在桌上長成亂草，等到開始好好說話，草才慢慢退去。停筆時時間會快轉；途中你一打字就由你接手。</p></div>
+    <div id="recitalMenu" hidden><div id="articleBox"><button id="articleOpen" data-eco="逐句讀出文字與節奏的起伏，花隨之生長與枯萎">讀我的文章 · 貼上一段文字</button><div id="articleForm" hidden><textarea id="articleText" aria-label="要讀的文章" placeholder="把文章貼在這裡，或直接打字。中文、英文都可以。" spellcheck="false"></textarea><div id="articleRow"><button id="articlePick">選文字檔</button><button id="articleArchive">打開往返檔</button><input type="file" id="articleFile" accept=".txt,text/plain" hidden><button id="articleSpeed" aria-pressed="false">速度：一般</button><span id="articleCount">0 / 1500</span><button id="shareDraft">分享這段</button><button id="articleStart">開始</button></div><p id="articleFileError" role="status"></p><p id="articleNote">文章不存檔。選模型判讀會送到 OpenAI，分享會把全文放進連結。</p></div></div><div id="recitalChoices"></div><p>收錄十篇中英文經典文學原典，呈現不同文化語氣在花樹上孕育出的枯榮生態與伴生器物；最後三段是亂打：沒有意義的按鍵會在桌上長成亂草，等到開始好好說話，草才慢慢退去。停筆時時間會快轉；途中你一打字就由你接手。</p></div>
     <section id="legend" hidden>
       <h3>生態怎麼定義：五個維度 → 十二種花樹棲地</h3>
       <p>花不只看單一字的正負，而是從整段文章累積五個維度：<b>① 冷暖極性</b>（正負情感與跨句轉折重心）、<b>② 情緒張力</b>（平靜低語或激昂衝突，含！？…語氣）、<b>③ 七大語意意象</b>（水、光火、草木、風空、人心、時間、失去）、<b>④ 情緒轉折</b>（由暗轉亮或由亮轉暗）、<b>⑤ 荊棘度</b>（重度負面詞累積的帶刺藤蔓）。</p>
@@ -582,7 +607,7 @@ if (!location.hash.startsWith('#s=')) {
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v3.3 · 2026-12-14</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v3.4 · 2026-12-14</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -610,14 +635,14 @@ if (!location.hash.startsWith('#s=')) {
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v3.3', BUILD_DATE = '2026-12-14', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v3.4', BUILD_DATE = '2026-12-14', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
-  const viewing = location.hash.startsWith('#s=');
+  let viewing = location.hash.startsWith('#s='), fromArchive = false;
   let thread = null; // The active v2 simulation. shareData always keeps the received letter.
   const returning = !viewing && window.history?.state?.keyfallReturn;
-  // An entire page lifetime belongs to one mode, including pagehide and pending decoders.
+  // After opening a file, stay isolated until the page itself is reloaded.
   addEventListener('hashchange', () => {
     if (viewing && !location.hash) return leaveShare('solo');
     if (viewing || location.hash.startsWith('#s=')) location.reload();
@@ -1257,7 +1282,7 @@ if (!location.hash.startsWith('#s=')) {
   }
 
   function posedHead(f, spread) {
-    const eco = thread ? f.climate : ecologySummary(), hold = brambleHooks[f.slot];
+    const eco = thread ? f.climate : f.roomClimate || ecologySummary(), hold = brambleHooks[f.slot];
     const wiltCurl = eco.wilt && !hold ? Math.round(eco.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5)) * 100) / 100 : 0;
     const flourish = thread && sharePhase === 'bloom' ? Math.sin(Math.PI * shareElapsed / 6) ** 2 : 0;
     const spreadAtRest = thread && article?.bloomed ? f.goal : f.open;
@@ -12164,9 +12189,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('readMark').textContent = line.mark;
     el('readText').style.color = line.hue === null || line.hue === undefined ? '' : 'hsl(' + Math.round(line.hue) + ',62%,80%)';
   }
+  const modelRequests = new Set();
   function llmFetch(req, ms, settle) {
     if (typeof fetch !== 'function') return settle(null, '這個瀏覽器不能連線');
     const stop = typeof AbortController === 'function' ? new AbortController() : null;
+    if (stop) modelRequests.add(stop);
     const timer = setTimeout(() => stop && stop.abort(), ms);
     const body = req.letter ? {model: LLM_MODEL, reasoning: {effort: 'none'}, store: false, instructions: LETTER_SYSTEM, input: req.letter,
       max_output_tokens: 500, text: {format: {type: 'json_schema', name: 'letter', strict: true, schema: LETTER_SCHEMA}}} :
@@ -12185,7 +12212,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         settle(JSON.parse(text));
       })
       .catch(error => settle(null, error?.name === 'AbortError' ? '逾時' : error instanceof SyntaxError ? '回應不完整' : error?.message === 'Failed to fetch' ? '連不上' : String(error?.message || error)))
-      .finally(() => clearTimeout(timer));
+      .finally(() => { modelRequests.delete(stop); clearTimeout(timer); });
   }
   function llmAsk(req, ms, settle) {
     if (viewing) return settle(null, '分享觀看中');
@@ -12778,6 +12805,15 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   matchMedia('(max-width:620px)').addEventListener('change', () => closeMenu());
   addEventListener('keydown', (e) => {
     if (el('shareDialog').open) return;
+    if (inRoom() && historyDialog.open) {
+      if (e.key==='Escape') { e.preventDefault(); el('shareHistoryClose').onclick(); }
+      return;
+    }
+    if (inRoom() && !cardFlower && writerFocus!==undefined && e.key==='Escape' && !e.isComposing && !panel.open && !el('confirmReset').open) {
+      e.preventDefault();
+      focusSeat();
+      return;
+    }
     if (viewing) {
       if (e.key === 'Escape' && !e.isComposing && !e.repeat) {
         e.preventDefault();
@@ -12824,7 +12860,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
   });
   addEventListener('paste', (e) => {
-    if (viewing || el('shareDialog').open) return;
+    if (viewing || el('shareDialog').open || historyDialog.open) return;
     if (panel.open || composing || mode === 'lobby' || mode === 'watch' || el('confirmReset').open) return;
     const text = e.clipboardData?.getData('text/plain');
     if (text) {
@@ -12845,7 +12881,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (r.w>0) return {scene,x:r.x+r.w*.5,y:r.y+r.h+5,row:r.h};
     }
     const bar = el('topBar').getBoundingClientRect();
-    const top = (bar.height > 0 ? bar.height : 44) + (el('roster').hidden ? 0 : 30) + 22;
+    const top = (bar.height > 0 ? bar.height : 44) + (el('roster').hidden ? 0 : 40) + 22;
     return { scene: null, x: W / 2, y: Math.min(top, H * .3) };
   }
   function layoutIme(text) {
@@ -12960,7 +12996,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }));
   }
   function drawCard(f) {
-    const eco = ecologySummary(), hold = brambleHooks[f.slot];
+    const eco = f.roomClimate || ecologySummary(), hold = brambleHooks[f.slot];
     const stateLabel = hold > 0 ? ' · 荊棘扣持' : !f.sem.n ? '' : f.sem.v >= .55 ? (eco.flourish >= .3 ? ' · 繁茂盛放' : ' · 暖意舒展') :
       f.sem.v <= -.55 ? (eco.wilt >= .3 ? ' · 黯然微凋' : ' · 清冷低垂') : ' · 靜氣含芳';
     el('cardTitle').textContent = '這朵花讀到的字' + stateLabel;
@@ -12987,6 +13023,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('cardKind').replaceChildren(...(f.special ? [textSpan('彩蛋花 ' + f.special)] : type ?
       [textSpan(type.flower), textSpan(' · ' + type.name + (second ? '，帶一點' + FEELINGS[second].name : ''), 'dim')] :
       [textSpan(f.sem.n ? '保持原本的花形' : '還沒讀出情感，保持原本的花形', 'dim')]));
+    el('roomHistory').hidden = !inRoom();
+    if (inRoom()) el('roomHistory').textContent = roomFlowerHistory(f.slot,f.roomBorn)?.text || '';
     cardHistory = f.words;
     cardWidth = 0;
   }
@@ -13032,7 +13070,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const rect = cv.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - (rect.top || 0);
     // A band can sit in front of another head. Pick the band as painted.
-    if (thread) {
+    if (thread || inRoom()) {
       const band = ribbonHits.findLast(p=>Math.abs(x-p.x)<=p.half+3 && Math.abs(y-p.y+1.5)<=6);
       if (band) return band.flower;
     }
@@ -13407,7 +13445,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const hook=brambleHooks[f.slot];
     // A held cup stays open and strains slowly against its cane.
     const strain=hook && MOTION===1 ? .018*Math.sin(TAU*(inRoom() ? roomClock : simTime)/5000+f.slot) : 0;
-    const eco = thread ? (f.climate = headClimate(f)) : ecologySummary();
+    const eco = thread ? (f.climate = headClimate(f)) : f.roomClimate || ecologySummary();
     const gain = eco.gain || 1, base = eco.gain ? .78 : .55;
     const localWilt = stemWilt(eco,f.sem);
     const localLush = eco.flourish ? Math.round(eco.flourish * gain * (base + (1 - base) * clamp01(f.sem.v / 1.5)) * 200) / 200 : 0;
@@ -13442,7 +13480,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function poseSway(f, dt) {
     f.headBasis = f.posedBasis;
     f.spread = 1 + .05*(f.shared || 0);
-    const eco = thread ? f.climate : ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
+    const eco = thread ? f.climate : f.roomClimate || ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
     if (f.sem.n) f.spread += .1 * (f.sem.a / 2);
     const gain = eco.gain || 1, least = eco.gain ? .75 : .5;
     if (eco.flourish) f.spread *= 1 + .08 * eco.flourish * gain * (least + (1 - least) * clamp01(f.sem.v / 2));
@@ -15018,7 +15056,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const y0 = Math.max(0, (topRow >> 1) - 1),
       y1 = Math.min(rows - 1, (bottom >> 1) + 1);
     const hasFamilies = flowers.some(f => f.cat || f.turned < 64);
-    const ribbons = thread && article && flowers.map(ribbonColors);
+    const ribbons = inRoom() ? flowers.map(f=>f.roomColors || []) : thread && article && flowers.map(ribbonColors);
     const lit = ribbons && writerFocus!==undefined && ribbons.map(colors=>colors.includes(writerFocus));
     shadeCells(x0,x1,y0,y1,hasFamilies,lit);
     chooseGlyphs(x0,x1,y0,y1,hasFamilies);
@@ -15197,7 +15235,50 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   };
   // ---- 公開連結。只帶這次閱讀的文字、種子、速度與已經讀好的數字。 ----
   const SHARE_LIMIT = 48000, SHARE_BYTES = 65536, SHARE_ECO = 1;
-  const THREAD_FULL = '這束花已經裝滿了。請縮短這封信，或另起一束。';
+  const THREAD_FULL = '這束花已經裝滿了，連結放不下。';
+  const ARCHIVE_BYTES = 262144, ARCHIVE_TURNS = 32, ARCHIVE_CHARS = 12000;
+  const FILE_ERROR = '這份往返檔讀不出來。請確認是完整的 .keyfall.json 檔。';
+  class ArchiveLimit extends Error {}
+  function checkFileSize(size) {
+    if (size>ARCHIVE_BYTES) throw new ArchiveLimit('往返檔最多 256 KiB（262,144 位元組）。');
+  }
+  function checkArchive(data) {
+    requireShare(Array.isArray(data?.turns));
+    if (data.turns.length>ARCHIVE_TURNS) throw new ArchiveLimit('往返檔最多 32 封信。');
+    let count = 0;
+    for (const t of data.turns) {
+      requireShare(typeof t?.t==='string');
+      count += articleChars(t.t).length;
+      if (count>ARCHIVE_CHARS) throw new ArchiveLimit('往返檔的原文合計最多 12,000 字，包含空白。');
+    }
+    return checkThread(data);
+  }
+  function encodeArchive(data) {
+    const file = {fileVersion:1,...checkArchive(data)};
+    let json = JSON.stringify(file,null,2);
+    if (new TextEncoder().encode(json).length>ARCHIVE_BYTES) json = JSON.stringify(file);
+    checkFileSize(new TextEncoder().encode(json).length);
+    return json;
+  }
+  function decodeArchive(json) {
+    requireShare(typeof json==='string');
+    checkFileSize(new TextEncoder().encode(json).length);
+    const {fileVersion,...data} = JSON.parse(json);
+    requireShare(fileVersion===1);
+    return checkArchive(data);
+  }
+  function downloadArchive(data,status) {
+    try {
+      const blob = new Blob([encodeArchive(data)],{type:'application/json'});
+      const link = document.createElement('a');
+      link.download = '鍵落成花.keyfall.json';
+      link.href = URL.createObjectURL(blob);
+      try { link.click(); } finally { setTimeout(()=>URL.revokeObjectURL(link.href),1000); }
+      status.textContent = '已準備好 '+data.turns.length+' 封信的往返檔，請查看下載項目。';
+    } catch (error) {
+      status.textContent = error instanceof ArchiveLimit ? error.message : '這次無法下載往返檔，請檢查內容。';
+    }
+  }
   function checkThread(data) {
     const fields = (x, keys) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).every(k => keys.includes(k));
     requireShare(fields(data, ['v','eco','seed','people','turns']) && data.v === 2);
@@ -15468,6 +15549,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   el('shareClose').onclick = () => shareDialog.close();
   shareDialog.addEventListener('close', () => { shareSource = null; clearShareLink(); });
   el('shareBy').oninput = el('shareDate').onchange = clearShareLink;
+  el('shareDownload').onclick = () => {
+    if (draftThread) return downloadArchive(draftThread,shareStatus);
+    if (!shareSource) return;
+    const by = el('shareBy').value.trim();
+    if (articleChars(by).length>16) { shareStatus.textContent = '署名最多十六字。'; return; }
+    downloadArchive(asThread({...shareSource,by,d:el('shareDate').checked ? localDate() : null}),shareStatus);
+  };
   el('shareMake').onclick = async () => {
     clearShareLink();
     const by = el('shareBy').value.trim(), source = shareSource;
@@ -15477,7 +15565,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const payload = await encodeShare({...source, by, d: dated ? localDate() : undefined});
       if (dated !== el('shareDate').checked || source !== shareSource || by !== el('shareBy').value.trim()) return;
       showShareLink(payload);
-    } catch { shareStatus.textContent = '這段話或讀數太長，請縮短文章再試。'; }
+    } catch { shareStatus.textContent = '連結放不下這段話或讀數。可下載往返檔，或縮短文章再試。'; }
   };
   function showShareLink(payload) {
     const url = location.href.split(/[?#]/)[0] + '#s=' + payload;
@@ -15526,10 +15614,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   // A sentence fixes its own targets before the next one starts. Its letters can
   // finish travelling later. Neither screen projection nor camera speed enters here.
   const MOVE_THRESHOLD = .048;
+  // Positive drive bends down. A weaker push can release an old bend,
+  // so the observed motion alone cannot identify a writer's contribution.
+  const drivenMove = (delta,localDrive) => delta*localDrive>0;
+  const sentenceDrive = ({ownV,eco}) => -.35*ownV - .25*eco.vitality;
   const stillClimate = {wilt:0,flourish:0};
   function markPoses(mark,index) {
-    const record = thread.records[index], {eco,ownV} = article.sentences[index];
-    const drive = -.35*ownV - .25*eco.vitality;
+    const record = thread.records[index], {eco} = article.sentences[index];
+    const drive = sentenceDrive(article.sentences[index]);
     const previous = thread.records[index-1]?.poses;
     record.poses = mark.rows.map(({shot:{slot},born,sem},i)=>{
       const p = slots[slot];
@@ -15570,22 +15662,25 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function settleSentence(mark,index) {
     const record = thread.records[index], {a} = record, {eco} = article.sentences[index];
+    const drive = sentenceDrive(article.sentences[index]);
     record.dry = mark.dry;
     if (eco.biome !== thread.biome) {
       thread.biome = eco.biome;
       if (eco.label) record.season = eco.biomeName || eco.label;
     }
     for (const row of mark.rows) delete row.f;
-    for (const {slot,born,wilt} of record.poses) {
+    for (const {slot,born,wilt,weight} of record.poses) {
       const head = thread.heads.get(headKey(slot,born));
       const from = head.wilt, delta = milli(wilt-from);
       head.wilt = wilt;
       if (delta<0) head.balance = head.balance.map(value=>value*(wilt/from));
       if (Math.abs(delta)<=MOVE_THRESHOLD) continue;
-      const event = {slot,born,index,a,delta,from,to:wilt};
+      const credited = drivenMove(delta,weight*drive);
+      const event = {slot,born,index,a:credited ? a : null,delta,from,to:wilt};
+      record.moves.push(event);
+      if (!credited) continue;
       if (delta>0) head.balance[a] += delta;
       if (!head.colors.includes(a)) head.colors.push(a);
-      record.moves.push(event);
       head.events.push(event);
     }
   }
@@ -15610,7 +15705,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const row = rows[a];
       row.planted += planted.length;
       for (const e of growth) row.steps += e.steps;
-      for (const e of moves) (e.delta>0 ? row.down : row.up).add(headKey(e.slot,e.born));
+      for (const e of moves) if (e.a!==null) (e.delta>0 ? row.down : row.up).add(headKey(e.slot,e.born));
     }
     return rows.map(r=>({...r,down:r.down.size,up:r.up.size}));
   }
@@ -15662,6 +15757,97 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     updateTags(0,true);
     render();
   }
+  // Copy an already settled frame at the simulation boundary. Playback has no
+  // reference to the simulation canvas or the bouquet's random stream.
+  const recapDialog = el('shareRecap');
+  let recapTimer, recapIndex = -1, recapReplay = false;
+  function recapSelection(rows) {
+    if (rows.length<=16) return rows;
+    const ordered = rows.slice(1,-1).sort((a,b)=>a.v-b.v || a.i-b.i);
+    return [rows[0],...ordered.slice(0,7),...ordered.slice(-7),rows.at(-1)].sort((a,b)=>a.i-b.i);
+  }
+  function captureTurn() {
+    const i = thread.index, {eco} = article.sentences.at(-1);
+    const row = {i,v:eco.v,biome:eco.biomeName || eco.label || '萌芽'};
+    thread.frames.push(row);
+    if (reducedShare) return;
+    // Keep one extra frame for a possible reply. A discarded interior value
+    // cannot become one of the seven extremes when more letters are added.
+    const keep = recapSelection(thread.frames.slice(0,-1));
+    for (const old of thread.frames) if (old.image && !keep.includes(old)) {
+      old.image.width = 0;
+      delete old.image;
+    }
+    threadStill();
+    const image = row.image = document.createElement('canvas');
+    const scale = Math.min(1,960/Math.max(cv.width,cv.height));
+    image.width = Math.max(1,Math.round(cv.width*scale));
+    image.height = Math.max(1,Math.round(cv.height*scale));
+    image.getContext('2d').drawImage(cv,0,0,image.width,image.height);
+  }
+  function recapState() {
+    const rows = thread?.frames.slice(0,thread.data.turns.length-1) || [];
+    const chosen = reducedShare ? rows : recapSelection(rows);
+    const frames = chosen.map(({i,v,biome})=>{
+      const color = seatColors[thread.data.turns[i].a];
+      return {i,v,biome,color,label:turnLabel(thread.data,i)+' · '+biome};
+    });
+    const ms = reducedShare || !frames.length ? 0 : Math.min(1200,8000/frames.length);
+    return {active:!!recapDialog.open,replay:recapReplay,index:recapIndex,frames,ms,skipped:rows.length-frames.length,reduced:reducedShare};
+  }
+  function recapLines(node,frames) {
+    node.replaceChildren(...frames.map(({label,color})=>{
+      const line = document.createElement('div');
+      line.textContent = label;
+      line.style.color = color;
+      return line;
+    }));
+    node.scrollTop = 0;
+  }
+  function endRecap() {
+    if (!recapDialog.open) return;
+    clearTimeout(recapTimer);
+    recapDialog.close();
+    recapIndex = -1;
+    if (recapReplay) {
+      recapReplay = false;
+      el('shareAgain').focus({preventScroll:true});
+    } else rebuildBatch();
+  }
+  function startRecap(replay=false) {
+    const {frames,ms,skipped} = recapState();
+    if (!frames.length || recapDialog.open) return;
+    if (reducedShare && !replay) {
+      recapLines(el('shareSummary'),frames);
+      el('shareSummary').hidden = false;
+      rebuildTimer = setTimeout(rebuildBatch,0);
+      return;
+    }
+    recapReplay = replay;
+    const canvas = el('shareFrame'), caption = el('shareCaption'), skip = el('shareRecapSkip');
+    canvas.hidden = reducedShare;
+    skip.textContent = reducedShare ? '關閉' : '略過';
+    recapDialog.showModal();
+    if (reducedShare) {
+      recapLines(caption,frames);
+      caption.focus();
+      return;
+    }
+    skip.focus({preventScroll:true});
+    function show() {
+      if (++recapIndex>=frames.length) return endRecap();
+      const {i,label,color} = frames[recapIndex], {image} = thread.frames[i];
+      canvas.width = image.width; canvas.height = image.height;
+      canvas.getContext('2d').drawImage(image,0,0);
+      caption.style.color = color;
+      caption.textContent = label+(skipped ? '（略過 '+skipped+' 封）' : '');
+      recapTimer = setTimeout(show,ms);
+    }
+    show();
+  }
+  el('shareAgain').onclick = () => startRecap(true);
+  el('shareRecapSkip').onclick = endRecap;
+  recapDialog.addEventListener('cancel',e=>{ e.preventDefault(); endRecap(); });
   function playTurn() {
     const {data,index} = thread;
     const turn = sharedTurn(data,index);
@@ -15704,19 +15890,20 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       thread.rebuildMs += performance.now()-begin;
     }
     thread.batches++;
-    const label = turnLabel(thread.data,thread.index)+'（共回顧 '+(thread.data.turns.length-1)+' 封）';
+    const label = turnLabel(thread.data,thread.index)+'（共 '+(thread.data.turns.length-1)+' 封前信）';
     if (article.bloomed) {
-      threadStill();
-      el('shareProgress').textContent = label+' · '+quoteSentence(article.sentences.length-1);
+      captureTurn();
+      if (thread.index===thread.data.turns.length-2) return startRecap();
     } else {
-      el('shareProgress').textContent = '回顧 '+label+' · '+Math.floor(100*recital.typed/recital.total)+'%';
+      el('shareProgress').textContent = '重建 '+label+' · '+Math.floor(100*recital.typed/recital.total)+'%';
     }
-    rebuildTimer = setTimeout(rebuildBatch,article.bloomed && !reducedShare ? 750 : 0);
+    rebuildTimer = setTimeout(rebuildBatch,0);
   }
   function playThread(data,all=false,append=false) {
     clearTimeout(rebuildTimer);
     choicesDue = false;
     threadFraction = 0;
+    el('shareSummary').hidden = true;
     syncDryConstants(1);
     setSharePanel(false);
     el('shareEnd').hidden = el('shareActions').hidden = el('shareLetter').hidden = true;
@@ -15733,12 +15920,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       return;
     }
     closeArticle();
-    thread = {data,all,index:0,carry:{},records:[],heads:new Map(),ranges:[],settled:0,ends:[],
+    thread = {data,all,index:0,frames:[],carry:{},records:[],heads:new Map(),ranges:[],settled:0,ends:[],
       ticks:0,routeYaw:-.38,batches:0,rebuildMs:0};
     if (!all && data.turns.length>1) {
       sharePhaseTo('rebuild');
       el('shareProgress').hidden = el('shareCancel').hidden = false;
-      el('shareProgress').textContent = '正在回顧前 '+(data.turns.length-1)+' 封信';
+      el('shareProgress').textContent = '正在重建前 '+(data.turns.length-1)+' 封信';
       el('shareCancel').focus({preventScroll:true});
     }
     playTurn();
@@ -15749,6 +15936,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     stopRecital();
     closeArticle();
     thread = draftThread = null;
+    el('shareSummary').hidden = true;
     choicesDue = false;
     setSharePanel(false);
     el('shareEnd').hidden = el('shareToggle').hidden = el('shareProgress').hidden = el('shareCancel').hidden = true;
@@ -15764,7 +15952,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('shareStart').focus();
   }
   function advanceThread(seconds,paint) {
-    if (thread.fast || (['letter','review'].includes(sharePhase) && !choicesDue)) return;
+    if (recapDialog.open || thread.fast || (['letter','review'].includes(sharePhase) && !choicesDue)) return;
     threadFraction += seconds*60;
     const ticks = Math.floor(threadFraction+1e-8);
     threadFraction -= ticks;
@@ -15774,6 +15962,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         threadTick(paint && i===ticks-1);
         redraw = true;
         if (article.bloomed) {
+          captureTurn();
+          el('shareSummary').hidden = true;
           if (thread.index+1<thread.data.turns.length) nextTurn();
           else {
             setSharePanel(false);
@@ -15857,6 +16047,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     document.activeElement?.blur();
   }
   function shareOpening(dt) {
+    if (recapDialog.open) return true;
     if (sharePhase === 'sealed') return true;
     if (sharePhase !== 'opening' && sharePhase !== 'replay') return false;
     shareElapsed += dt;
@@ -15941,10 +16132,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const replyDialog = el('shareReply'), historyDialog = el('shareHistory');
   let replyFocus, historyIndex = 0, historyFocus;
   function inspectHead(f) {
-    if (!thread || !f || !['letter','review'].includes(sharePhase)) return;
+    if (!f || (!inRoom() && (!thread || !['letter','review'].includes(sharePhase)))) return;
     const list = flowers.filter(g=>g.planted);
     historyIndex = list.indexOf(f);
-    const history = flowerHistory(f.slot,f.born,article.view ?? Infinity);
+    const history = inRoom() ? roomFlowerHistory(f.slot,f.roomBorn) : flowerHistory(f.slot,f.born,article.view ?? Infinity);
     if (!history) return;
     if (!historyDialog.open) {
       historyFocus = document.activeElement;
@@ -15954,17 +16145,19 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const number = '第 '+(historyIndex+1)+'／'+list.length+' 朵';
     el('shareHistoryText').textContent = number+'。'+history.text;
     el('shareHistoryText').scrollTop = 0;
-    threadStill();
+    if (!inRoom()) threadStill();
   }
   function stepHistory(by) {
     const list = flowers.filter(f=>f.planted);
     inspectHead(list[(historyIndex+by+list.length)%list.length]);
   }
+  el('roomInspect').onclick = () => stepHistory(0);
   el('shareInspect').onclick = () => stepHistory(0);
   el('sharePrev').onclick = () => stepHistory(-1);
   el('shareNext').onclick = () => stepHistory(1);
   el('shareHistoryClose').onclick = () => {
     historyDialog.close();
+    if (inRoom()) return el('roomInspect').focus({preventScroll:true});
     threadStill();
     (historyFocus && historyFocus!==document.body ? historyFocus : el('shareInspect')).focus();
   };
@@ -15982,15 +16175,24 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     replyDialog.showModal();
     el('shareDraftText').focus();
   }
-  let replyAttempt = 0;
+  let replyAttempt = 0, overflowReply = null;
+  function clearOverflow() {
+    overflowReply = null;
+    el('shareOverflow').hidden = true;
+  }
+  el('shareDownloadReply').onclick = () => {
+    if (overflowReply) downloadArchive(overflowReply,el('shareReplyStatus'));
+  };
   el('shareReplyClose').onclick = () => {
     replyAttempt++;
+    clearOverflow();
     replyDialog.close();
     replyFocus.focus();
   };
-  replyDialog.addEventListener('input',()=>{ replyAttempt++; el('shareReplyStatus').textContent = ''; });
+  replyDialog.addEventListener('input',()=>{ replyAttempt++; clearOverflow(); el('shareReplyStatus').textContent = ''; });
   el('sharePreviewReply').onclick = async () => {
     if (!replyDialog.open) return;
+    clearOverflow();
     const desc = el('shareReplyStatus'), t = el('shareDraftText').value, n = el('shareName').value.trim();
     if (!t.trim()) { desc.textContent = '請寫一段話。'; return; }
     if (articleChars(n).length>16) { desc.textContent = '署名最多十六字。'; return; }
@@ -16000,7 +16202,21 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     data.turns.push({a,t,quick:el('shareQuick').checked,...(el('shareDated').checked && {d:localDate()})});
     // Preflight both byte limits. No outgoing URL or change to the received thread yet.
     try { await encodePayload(checkThread(data),true); }
-    catch { if (token===replyAttempt) desc.textContent = THREAD_FULL; return; }
+    catch {
+      if (!replyDialog.open || token!==replyAttempt) return;
+      try { encodeArchive(data); }
+      catch (error) {
+        desc.textContent = THREAD_FULL+(error instanceof ArchiveLimit ? error.message : FILE_ERROR)+' 請縮短回信或另起一束。';
+        return;
+      }
+      if (!fromArchive) {
+        overflowReply = data;
+        desc.textContent = THREAD_FULL+'可下載含這封回信的往返檔，或縮短回信。';
+        el('shareOverflow').hidden = false;
+        el('shareDownloadReply').focus();
+        return;
+      }
+    }
     if (!replyDialog.open || token!==replyAttempt) return;
     replyDialog.close();
     const append = thread?.data===shareData && !draftThread;
@@ -16020,7 +16236,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (!shareDialog.open) return;
       showShareLink(payload);
       el('shareSend').focus();
-    } catch { shareStatus.textContent = THREAD_FULL; }
+    } catch {
+      shareStatus.textContent = THREAD_FULL+'請下載包含回信的往返檔。';
+      if (shareDialog.open) el('shareDownload').focus();
+    }
   };
   el('shareCancel').onclick = cancelThread;
   el('shareNew').onclick = () => leaveShare('write');
@@ -16054,6 +16273,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('shareWritten').textContent = d ? displayDate(d) : '';
     if (thread) article.path = threadPath();
     el('sharePath').textContent = (thread ? '這束花走過的路　' : '這篇走過的路　') + (article.path || '還沒換季');
+    el('shareAgain').hidden = !thread || thread.data.turns.length<2;
     el('shareTotals').hidden = el('shareInspect').hidden = !thread;
     historyIndex = 0;
     if (thread) el('shareTotals').textContent = threadAccounts().map(r=>writerName(thread.data,r.a)+
@@ -16062,6 +16282,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('shareWrite').hidden = !!draftThread;
     if (!draftThread) el('shareWrite').textContent = by ? '回一段給'+by : '我也來寫一段';
     el('shareRewrite').hidden = el('shareConfirm').hidden = !draftThread;
+    el('shareConfirm').textContent = fromArchive ? '確認並分享或下載' : '確認並產生連結';
     el('shareEnd').hidden = el('shareLetter').hidden = el('shareSave').hidden = false;
     el('sharePaper').scrollTop = 0;
     el('shareLive').textContent = '信攤開了。' + el('sharePath').textContent;
@@ -16099,6 +16320,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
   }
   function shareEscape() {
+    if (recapDialog.open) return endRecap();
     if (replyDialog.open) return el('shareReplyClose').onclick();
     if (historyDialog.open) return el('shareHistoryClose').onclick();
     if (writerFocus!==undefined) return selectWriter();
@@ -16118,17 +16340,62 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('shareWrite').textContent = '我也來寫一段（另起一束）';
     el('shareReplay').focus();
   }
-  async function openSharedArticle() {
+  el('articleArchive').onclick = el('shareOpenFile').onclick = () => el('shareFile').click();
+  el('shareFile').onchange = async e => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || (viewing && !shareError) || mode!=='solo') return;
+    const status = el(viewing ? 'shareFileError' : 'articleFileError');
+    status.textContent = '';
+    let data;
+    try {
+      checkFileSize(file.size);
+      const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      data = decodeArchive(text);
+    } catch (error) {
+      status.textContent = error instanceof ArchiveLimit ? error.message : FILE_ERROR;
+      return;
+    }
+    if ((viewing && !shareError) || mode!=='solo') return;
+    if (!viewing) {
+      // A one-way transition. No file, object URL or payload goes in history.
+      viewing = true;
+      const policy = document.createElement('meta');
+      policy.httpEquiv = 'Content-Security-Policy';
+      policy.content = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'";
+      document.head.append(policy);
+      articleAsk++;
+      llmSettle(false);
+      for (const controller of modelRequests) controller.abort();
+      Object.assign(llm,{on:false,key:'',oracle:null,script:null,calls:0});
+      llm.cache.clear();
+      Object.assign(life,{memory:null,voice:true,compass:true,face:true,greeted:false});
+      available = connected = false;
+      transport?.close();
+      transport = starting = null;
+      if (panel.open) panel.close();
+      kb.blur();
+      pointer = null;
+      stage.classList.add('viewing');
+      resetScene();
+    }
+    fromArchive = true;
+    shareError = false;
+    el('shareOpenFile').hidden = el('shareBack').hidden = true;
+    await openSharedArticle(data);
+  };
+  async function openSharedArticle(data) {
     sharePhaseTo('sealed');
     el('shareCard').hidden = el('shareVeil').hidden = false;
-    shareData = await decodeShare(location.hash.slice(3));
+    shareData = data || await decodeShare(location.hash.slice(3));
     if (!shareData) {
       shareError = true;
       el('shareTitle').textContent = '這條連結讀不出來，請確認有沒有複製完整。';
-      el('shareBack').hidden = false;
+      el('shareOpenFile').hidden = el('shareBack').hidden = false;
       el('shareBack').focus();
       return;
     }
+    if (fromArchive) el('shareQuiet').textContent = '這份檔案含全部信件，拿到的人都能讀、修改、轉傳，署名未經驗證。';
     const last = sharedTurn(shareData), count = shareData.turns?.length;
     const title = (last.by || '有人') + (count>1 ? '回了一段給你 · 第 '+count+' 封' : '寫了一段話給你');
     el('pageTitle').textContent = title + ' · 鍵落成花';
@@ -16234,6 +16501,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   el('close').onclick = () => panel.close();
   panel.addEventListener('close', () => {
     clearPreview();
+    if (viewing) return;
     // Closing the panel while an article is still with the model calls the reading off.
     if (!recital?.piece.article || !article) articleAsk++;
     if (recital && !el('recitalMenu').hidden && matchMedia('(pointer:fine)').matches)
@@ -16533,7 +16801,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (typed) el('hint').classList.add('off');
   }
   addEventListener('pagehide', () => {
-    if (mode === 'solo') saveShape(true);
+    if (!viewing && mode === 'solo') saveShape(true);
   });
 
   function resetScene(randomSeed, restore = false) {
@@ -16562,6 +16830,80 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     for (let i = 0; i < string.length; i++) h = Math.imul(h ^ string.charCodeAt(i), 16777619);
     return (h >>> 0).toString(16).padStart(8, '0');
   }
+  // Only ordered deliveries write to these books. All totals survive a head change.
+  const roomNameAt = (b,a) => cleanName(b.people[a].split('|').slice(1).join('|')) || '第 '+(a+1)+' 席';
+  const roomBook = () => ({who:null,name:'',growth:[],moves:[],pairs:[],down:0,up:0,
+    balance:[0,0,0],local:0,wilt:0,dry:false,omitted:0});
+  function roomGrow(b,f,a,n) {
+    const steps = Math.min(STEPS-f.steps,n);
+    if (!steps) return;
+    f.steps += steps;
+    b.accounts[a].steps += steps;
+    const name = roomNameAt(b,a), last = f.book.growth.at(-1);
+    if (last && last.a===a && last.name===name) last.steps += steps;
+    else f.book.growth.push({a,name,steps});
+  }
+  const roomClimate = local => ({wilt:Math.max(0,local),flourish:Math.max(0,-local),gain:1.45});
+  function roomBend(f,level) {
+    const cane = brambleCanes.find(c=>c.slot===f.slot);
+    const free = cane ? 1-Math.fround(caneHold(cane,level)) : 1;
+    return stemBend(0,stemWilt(roomClimate(f.book.local),f.sem),0,free);
+  }
+  function roomWord(b,authors,word,reading,sources) {
+    // The packet boundaries belong to the sender, not to the screen or local Intl.
+    const hits = b.flowers.filter(f=>sources.some(t=>t.slot===f.slot && t.born===f.born));
+    if (!hits.length) return;
+    const mean = b.readings.reduce((sum,r)=>sum+r.v,0)/b.readings.length;
+    const drive = -.35*reading.v - .1*mean;
+    for (const f of b.flowers) {
+      const h = f.book, p = slots[f.slot];
+      let distance = Infinity;
+      for (const hit of hits) {
+        const q = slots[hit.slot];
+        distance = Math.min(distance,Math.hypot(p.wx-q.wx,p.wy-q.wy,p.wz-q.wz));
+      }
+      const d = milli(distance), opposing = clamp01(Math.sign(drive)*f.sem.v/2);
+      const weight = milli(clamp01(1-(d/.90)**2)**2 * (1-.45*opposing*clamp01(d/.6)));
+      // Compare under the same hook tension. A tightening cane isn't a recovery.
+      const from = roomBend(f,b.bramble);
+      const localDrive = drive*weight;
+      h.local = milli(h.local*(1-weight)+localDrive);
+      const to = h.wilt = roomBend(f,b.bramble), delta = milli(to-from);
+      if (delta<0) h.balance = h.balance.map(value=>value*(to/from));
+      if (Math.abs(delta)<=MOVE_THRESHOLD) continue;
+      const kind = delta>0 ? 'down' : 'up';
+      const credited = drivenMove(delta,localDrive) ? authors : [];
+      for (const a of credited) {
+        if (!(h[kind] & (1<<a))) b.accounts[a][kind]++;
+        h[kind] |= 1<<a;
+        if (delta>0) h.balance[a] += delta/credited.length;
+      }
+      if (h.moves.length===6) { h.moves.shift(); h.omitted++; }
+      h.moves.push({authors:credited,names:credited.map(a=>roomNameAt(b,a)),word:sentenceExcerpt(Array.from(word)),from,to,delta,localDrive});
+    }
+  }
+  function roomColors(h) {
+    const colors = [h.who];
+    for (let i=0;i<3;i++) if (i!==h.who && (((h.up|h.down)>>i)&1 ||
+        h.growth.some(e=>e.a===i) || h.pairs.some(e=>e.authors.includes(i)))) colors.push(i);
+    return colors;
+  }
+  function roomFlowerHistory(slot,born) {
+    const h = inRoom() && logic.flowers.find(f=>f.slot===slot && f.born===born)?.book;
+    if (!h) return null;
+    const lines = [h.who===null ? '原本就在。' : h.name+'種下。'];
+    for (const g of h.growth) lines.push(g.name+'養大了 '+g.steps+' 步。');
+    if (h.omitted) lines.push('另有較早的 '+h.omitted+' 次低垂或抬頭。');
+    for (const m of h.moves) if (m.authors.length) lines.push(m.names.join('和')+'的「'+m.word+'」讓它'+
+      (m.delta<0 ? '抬起頭' : m.from>MOVE_THRESHOLD ? '垂得更深' : '開始低垂')+'。');
+    for (const e of h.pairs) {
+      const words = e.other===e.word ? e.word : e.other+'」「'+e.word;
+      lines.push(e.names.join('和')+'同感「'+words+'」，一起讓它開得更滿。');
+    }
+    const drought = h.dry || dry>0;
+    if (drought) lines.push('這段時間也曾自然缺水。');
+    return copy({slot,born,...h,dry:drought,colors:roomColors(h),text:lines.join('')});
+  }
   function roomFlower(slot, info, born, steps = 0) {
     return {
       slot,
@@ -16572,7 +16914,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       big: info.big,
       special: info.special || '',
       serial: 0, steps,
-      chars: [], sem:emptySem(), shared:0
+      chars: [], sem:emptySem(), shared:0, book:roomBook()
     };
   }
   function emptyBouquet(at = 0) {
@@ -16583,10 +16925,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       waiting: [],
       ...freshPlots(), readers:[newReader(),newReader(),newReader()], moods:[[],[],[]], readings:[], bramble:0, weeds:0, heat:0, chaff:'', weedBy:[0,0,0],
       res:{level:0,hue:48,at:0,moment:null},
+      accounts:[0,1,2].map(a=>({a,planted:0,steps:0,down:0,up:0})),
       people: ['', '', ''],
       counts: [0, 0, 0],
       tails: ['', '', '', ''],
-      authors: '',
+      authors: '', wordTargets: [],
       total: 0,
       dryRate: roomDryRate, water: freshWater(at),
       fed: 0,
@@ -16622,6 +16965,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function roomMatches(b, c, s) {
     const letter = /^[a-z]$/i.test(c) ? c.toLowerCase() : '';
+    if (!letter) b.wordTargets = [];
     b.authors = letter ? (b.authors + s).slice(-12) : '';
     const hits=[];
     const tail=b.tails[3]=letter ? (b.tails[3]+letter).slice(-12) : '';
@@ -16728,7 +17072,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           target.plot===partner.target.plot) continue;
       if (target.plot===undefined) {
         const flower=b.flowers.find(f=>f.slot===target.slot && f.born===target.born);
-        if (flower) flower.shared=Math.min(3,flower.shared+1);
+        if (flower && flower.shared<3) {
+          flower.shared++;
+          const authors = [seatB,s];
+          flower.book.pairs.push({authors,names:authors.map(a=>roomNameAt(b,a)),word:w.word,other:partner.word});
+        }
       }
     }
     for (let i=0;i<12;i++) roomWater(b,w.t,s);
@@ -16743,6 +17091,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     b.tags.push({word:h.word,path:h.path,seats:h.seats,start:h.start,slot:h.slot,born:h.serial,
       hue:h.hue,read:h.read});
     if (b.tags.length>TAG_LIMIT) b.tags.shift();
+    if (b.locks.length===256) b.locks.shift();
     b.locks.push([key,at]);
     return true;
   }
@@ -16752,10 +17101,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const result={bouquet:b,deliveries:[],words:[],hits:[],notice:''};
     if (event.k==='reset') return result;
     settleTimers(b,at);
+    if (b.water.last && dryness(b.water,at)>0) for (const f of b.flowers) f.book.dry=true;
     sweepSeeds(b,at);
     const person=identityOf(event);
     if (b.people[s]!==person) {
-      if (b.people[s] && b.authors.includes(String(s))) { b.authors=''; b.tails[3]=''; }
+      if (b.people[s] && b.authors.includes(String(s))) { b.authors=''; b.tails[3]=''; b.wordTargets=[]; }
       b.people[s]=person;
       b.counts[s]=0; b.tails[s]=''; b.readers[s]=newReader(); b.moods[s]=[];
       b.locks=b.locks.filter(([id])=>!id.startsWith(s+'/'));
@@ -16780,7 +17130,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         b.bramble=brambleStep(b.bramble,reading);
         if (f || plot) (f || plot).sem=averageReading((f || plot).sem,reading);
         rememberRoomReading(b,reading);
-        const moment=roomFeeling(b,s,{base,...reading,t:at,target});
+        if (!plot) roomWord(b,[s],word,reading,sources);
+        const moment=roomFeeling(b,s,{base,...reading,t:at,target,word:sentenceExcerpt(Array.from(word))});
         if (moment) result.moment=moment;
       }
       if (!plot && !f) return;
@@ -16801,7 +17152,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         }
         if (rememberRoomTag(b,h,at)) result.words.push(h);
         if (reading && reading.v>0 && f && f.chars.length && f.steps<STEPS) {
-          f.steps=Math.min(STEPS,f.steps+reading.v);
+          roomGrow(b,f,s,reading.v);
         }
         let fed=feedObject(b,word,base,reading,at,event.key);
         if (!fed && reading && b.readings.length>=6 && new Set(b.tags.map(t=>t.word.toLowerCase())).size>=5) {
@@ -16878,7 +17229,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const plot=b.scenes[b.focus];
       if (plot) {
         roomWater(b,at,s); b.total++; b.counts[s]++; b.focusAt=at;
-        b.tails[3]=b.authors='';
+        b.tails[3]=b.authors=''; b.wordTargets=[];
         sceneChar(plot,c);
         (result.wrote ??= []).push({slot:plot.slot,c});
         readerStroke(reader,c,{c,plot:plot.slot,born:plot.born,serial:b.total},emit);
@@ -16896,7 +17247,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (f.born===b.total && f.special==='moon') b.moonUntil=at+8000;
       if (f.born===b.total && f.special==='雨') b.rainUntil=at+8000;
       result.deliveries.push({slot:f.slot,c});
-      if (f.chars.length) f.steps=Math.min(STEPS,f.steps+1);
+      if (f.born===b.total) {
+        f.book.who=s; f.book.name=roomNameAt(b,s);
+        b.accounts[s].planted++;
+      } else if (f.chars.length) roomGrow(b,f,s,1);
       f.serial++; f.chars.push(c); if (f.chars.length>MEMORY) f.chars.shift();
       if (!f.special) {
         f.hue=Math.round(lerpHue(f.hue,info.hue,.2)*100)/100;
@@ -16904,6 +17258,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
       b.palette=info.hue; b.recent.push(c); if (b.recent.length>32) b.recent.shift();
       const source={c,slot:f.slot,born:f.born,serial:b.total};
+      if (b.authors) {
+        b.wordTargets.push({slot:f.slot,born:f.born});
+        if (b.wordTargets.length>12) b.wordTargets.shift();
+      }
       if (chinese) {
         source.discovery=c;
         const h={word:c,path:s,seats:[s],start:b.total,serial:b.total,slot:f.slot,born:f.born,
@@ -16914,7 +17272,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       readerStroke(reader,c,source,emit);
       for (const h of hits) {
         const reading=wordReadings.get(h.word);
-        if (reading) { f.sem=averageReading(f.sem,reading); rememberRoomReading(b,reading); }
+        if (reading) {
+          f.sem=averageReading(f.sem,reading); rememberRoomReading(b,reading);
+          roomWord(b,h.seats,h.word,reading,b.wordTargets.slice(-h.word.length));
+        }
         Object.assign(h,{slot:f.slot,born:f.born,serial:b.total,start:b.total-h.word.length+1,
           hue:seatHues[s],reading,read:!!reading});
         result.hits.push(h);
@@ -16984,23 +17345,58 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       Array.isArray(b.readings) && b.readings.length<=12 && b.readings.every(w=>
         Number.isInteger(w.v) && Math.abs(w.v)<=2 && nat(w.a) && w.a<=2) &&
       Array.isArray(b.moods) && b.moods.length===3 && b.moods.every(list=>Array.isArray(list) && list.length<=6 &&
-        list.every(w=>short(w.base,47) && nat(w.t) && Number.isInteger(w.v) && Math.abs(w.v)<=2 &&
+        list.every(w=>short(w.base,47) && short(w.word,29) && nat(w.t) && Number.isInteger(w.v) && Math.abs(w.v)<=2 &&
           nat(w.a) && w.a<=2 && nat(w.c) && w.c<=7 && target(w.target))) &&
       b.res && nat(b.res.at) && Number.isFinite(b.res.level) && b.res.level>=0 && b.res.level<=1 &&
       Number.isFinite(b.res.hue) && (!b.res.moment || (nat(b.res.moment.t) && validSeat(b.res.moment.s) &&
         validSeat(b.res.moment.other) && target(b.res.moment.from) && target(b.res.moment.to) && short(b.res.moment.label,32)));
   }
-  const ROOM_VERSION=11;
+  const ROOM_VERSION=12;
+  // Store dense rows on the wire. Recreate keys in roomFlower order for the logic hash.
+  function packedRoom(b) {
+    const flowers = b.flowers.map(f=>{
+      const {slot,born,kind,hue,sat,big,special,serial,steps,chars,sem,shared,book:h} = f;
+      return [slot,born,kind,hue,sat,big,special,serial,steps,chars.every(c=>c.length===1)?chars.join(''):chars,
+        sem.n ? sem : null,shared,h.who,h.name,h.growth.map(g=>[g.a,g.name,g.steps]),h.moves,h.pairs,
+        h.down,h.up,h.balance,h.local,h.wilt,h.dry,h.omitted];
+    });
+    return {...b,flowers};
+  }
+  function unpackHead([slot,born,kind,hue,sat,big,special,serial,steps,text,sem,shared,who,name,growth,moves,pairs,
+                       down,up,balance,local,wilt,dry,omitted]) {
+    const chars = typeof text==='string' ? text.split('') : text;
+    const book = {who,name,growth:growth.map(([a,name,steps])=>({a,name,steps})),moves,pairs,down,up,balance,local,wilt,dry,omitted};
+    return {slot,born,kind,hue,sat,big,special,serial,steps,chars,sem:sem??emptySem(),shared,book};
+  }
+  function validBook(f,nat) {
+    const h = f.book, name = n=>typeof n==='string' && n.length<=12;
+    const amount = n=>Number.isFinite(n) && n>=0 && n<=1.15;
+    const event = e=>Array.isArray(e.authors) && e.authors.length<=3 &&
+      e.authors.every(validSeat) && Array.isArray(e.names) && e.names.length===e.authors.length && e.names.every(name) &&
+      typeof e.word==='string' && e.word.length<=29;
+    return (f.born<0 ? h.who===null : validSeat(h.who)) && name(h.name) &&
+      h.growth.length<=STEPS && h.growth.every(g=>validSeat(g.a) && name(g.name) && nat(g.steps) && g.steps<=STEPS) &&
+      Array.isArray(h.moves) && h.moves.length<=6 && h.moves.every(e=>event(e) && amount(e.from) && amount(e.to) &&
+        e.delta===milli(e.to-e.from) && Math.abs(e.delta)>MOVE_THRESHOLD &&
+        Number.isFinite(e.localDrive) && Math.abs(e.localDrive)<=1 && drivenMove(e.delta,e.localDrive)===(e.authors.length>0)) &&
+      Array.isArray(h.pairs) && h.pairs.length===f.shared && h.pairs.every(e=>event(e) && e.authors.length===2 && typeof e.other==='string' && e.other.length<=29) &&
+      [h.down,h.up].every(mask=>nat(mask) && mask<8) && Array.isArray(h.balance) && h.balance.length===3 &&
+      h.balance.every(n=>Number.isFinite(n) && n>=0) && Number.isFinite(h.local) && Math.abs(h.local)<=1 &&
+      amount(h.wilt) && typeof h.dry==='boolean' && nat(h.omitted);
+  }
   function readCheckpoint(record) {
     if (!record || !validKey(record.k) || typeof record.d !== 'string' || record.d.length > 200000) return;
     try {
       const { v, cursor, hash, epoch, bouquet: b } = JSON.parse(record.d);
+      if (v!==ROOM_VERSION || !Array.isArray(b.flowers) || b.flowers.length>MAXF) return;
+      b.flowers=b.flowers.map(unpackHead);
       const strings = (a, n, len) =>
         Array.isArray(a) && a.length <= n && a.every((s) => typeof s === 'string' && s.length <= len);
       const triple = (a) => Array.isArray(a) && a.length === 3;
       const natural = (n) => Number.isSafeInteger(n) && n >= 0;
       if (
-        v !== ROOM_VERSION || !validRoomExtras(b) ||
+        !validRoomExtras(b) || !triple(b.accounts) ||
+        !b.accounts.every((r,a)=>r.a===a && [r.planted,r.steps,r.down,r.up].every(natural)) ||
         typeof epoch !== 'string' ||
         epoch.length > 64 ||
         cursor.key !== record.k ||
@@ -17027,6 +17423,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         b.tails.length !== 4 ||
         typeof b.authors !== 'string' ||
         !/^[012]{0,12}$/.test(b.authors) ||
+        !Array.isArray(b.wordTargets) || b.wordTargets.length!==b.authors.length ||
+        !b.wordTargets.every(t=>natural(t.slot) && t.slot<MAXF && natural(t.born)) ||
         !strings(b.recent, 32, 32) ||
         (!b.returned && !b.recent.length) ||
         !Array.isArray(b.flowers) ||
@@ -17050,7 +17448,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
             Number.isFinite(f.big) &&
             f.big > 0 &&
             f.big <= 2 &&
-            validSem(f.sem) && natural(f.shared) && f.shared<=3 && natural(f.steps) &&
+            validSem(f.sem) && validBook(f,natural) && natural(f.shared) && f.shared<=3 && natural(f.steps) &&
             f.steps <= STEPS &&
             (f.serial === undefined || natural(f.serial)) && strings(f.chars, MEMORY, 32)
         ) ||
@@ -17069,7 +17467,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
             t.seats.length <= 3 &&
             t.seats.every(validSeat)
         ) ||
-        !Array.isArray(b.locks) ||
+        !Array.isArray(b.locks) || b.locks.length>256 ||
         !b.locks.every((p) => Array.isArray(p) && typeof p[0] === 'string' && p[0].length <= 100 && validTime(p[1]))
       )
         return;
@@ -17083,7 +17481,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const localRoom = window.KEYFALL_TRANSPORT === 'local' || params.get('transport') === 'local';
   const roomName = /^#r-[a-z0-9-]{1,24}$/.test(location.hash) ? location.hash.slice(1) : 'main';
   const roomKey=roomName+'~'+ROOM_VERSION;
-  const available = !viewing && (
+  let available = !viewing && (
     localRoom ||
     ((window.KEYFALL_FIREBASE?.databaseURL || window.KEYFALL_FIREBASE?.projectId) &&
       /^https?:$/.test(location.protocol) &&
@@ -17239,6 +17637,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function loadSDK() {
     const script = (file) =>
       new Promise((resolve, reject) => {
+        if (viewing) return reject(Error('分享觀看中'));
         const tag = document.createElement('script');
         tag.src = './vendor/firebase-' + file + '-compat.js';
         tag.onload = resolve;
@@ -17501,6 +17900,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (panel.open && !el('recitalMenu').hidden) panel.close();
     }
     if (mode !== next) {
+      if (historyDialog.open) historyDialog.close();
+      writerFocus = undefined; ribbonHits.length = 0;
       clearPointerPhrase(); clearHeavy(); llmSettle();
       mode=next; livingReset();
     }
@@ -17645,6 +18046,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         f.motions.length = 0;
       } else openTo(f, model.steps / STEPS);
       if (!animate) f.words=roomHistory[model.slot].filter(w=>w.born===model.born);
+      f.roomClimate=roomClimate(model.book.local);
+      f.roomColors=roomColors(model.book);
       f.sem=model.sem; f.shared=model.shared; updateFamily(f,!animate);
       f.steps = model.steps;
       if (animate && !f.full && model.steps === STEPS && roomClock >= b.peak + 6000) shimmer(model.hue);
@@ -17676,6 +18079,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     moodX = Math.cos((b.palette * Math.PI) / 180);
     moodY = Math.sin((b.palette * Math.PI) / 180);
     syncRoomTags(b);
+    if (cardFlower) drawCard(cardFlower);
+    if (historyDialog.open) stepHistory(0);
     if (typed) el('hint').classList.add('off');
     else el('hint').classList.remove('off');
     nextTimer = !b.returned ? b.peak + 5200 : Infinity;
@@ -18222,7 +18627,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       (!base.cursor || compare(cursor, base.cursor) > 0) &&
       now - lastSave >= SNAP_INTERVAL
     ) {
-      const record = { k: cursor.key, d: JSON.stringify({ v: ROOM_VERSION, epoch, cursor, hash: logicHash, bouquet: logic }) };
+      const record = { k: cursor.key, d: JSON.stringify({ v: ROOM_VERSION, epoch, cursor, hash: logicHash, bouquet: packedRoom(logic) }) };
+      if (record.d.length>200000) {
+        // Do not trim any events unless a complete snapshot can be installed.
+        lastSave = now;
+        return;
+      }
       const keys = new Set([...history.values()].filter((e) => compare(e, cursor) <= 0).map((e) => e.key));
       lastSave = now;
       const job = transport.save(seat, record, cursor, keys).catch(() => false);
@@ -18234,6 +18644,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
 
   let rosterStamp;
+  function focusSeat(i) {
+    writerFocus = writerFocus===i ? undefined : i;
+    drawSeats();
+    el('shareLive').textContent = writerFocus===undefined ? '顯示全部的花' :
+      '只亮'+(cleanName(seats[i]?.name) || roomNameAt(logic,i))+'種下或影響過的花';
+  }
+  for (let i=0;i<3;i++) el('person'+i).onclick = ()=>focusSeat(i);
   function drawSeats() {
     if (!available || mode === 'solo') return;
     const now = timeNow();
@@ -18244,7 +18661,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       busy,
       connected,
       selected,
-      logic.counts, logic.moods.map(list=>seatMood(list,now)),
+      writerFocus,logic.people,logic.counts, logic.moods.map(list=>seatMood(list,now)),
       activity.map((t) => now - t < 650)
     ]);
     if (stamp === rosterStamp) return;
@@ -18259,7 +18676,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       button.disabled = !!p || busy;
       button.setAttribute('aria-pressed', String(i === selected));
       const count = logic.people[i] === String(i) || logic.people[i].startsWith((p?.id || '-') + '|') ? logic.counts[i] : 0;
-      person.textContent = p ? cleanName(p.name) + ' · ' + count : '空位';
+      person.textContent = p ? cleanName(p.name) + ' · ' + count : logic.people[i] ? roomNameAt(logic,i)+' · 已離席' : '空位';
+      person.disabled = !p && !logic.people[i] && writerFocus!==i;
+      person.title = '只亮這一席種下或影響過的花，再按一次還原';
+      person.setAttribute('aria-pressed',String(writerFocus===i));
       if (p) {
         const mood=logic.people[i].startsWith(p.id+'|') ? seatMood(logic.moods[i],now) : null;
         const dot=document.createElement('i');
@@ -18282,7 +18702,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     for (const id of ['topBar', 'kb', 'view']) el(id).inert = mode === 'lobby';
     if (enteringLobby) el(matchMedia('(pointer:fine)').matches ? 'seatName' : 'playSolo').focus({ preventScroll: true });
     el('roster').hidden = !shared;
-    el('leave').hidden = !shared;
+    el('roomInspect').hidden = el('leave').hidden = !shared;
     el('netStatus').hidden = mode === 'solo';
     el('netStatus').textContent = statusText;
     el('keyboard').disabled = el('reset').disabled = mode === 'watch';
@@ -18354,7 +18774,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     wasOnline = false,
     myName = '';
   function startNetwork() {
-    if (starting || !available) return starting;
+    if (viewing || starting || !available) return starting;
     const net = (transport = localRoom ? new LocalTransport() : new FirebaseTransport());
     wasOnline = false;
     net.confirm = (key, e) => {
@@ -18631,7 +19051,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   resize();
   if (window.ResizeObserver) {
     new ResizeObserver(()=>{measureFloor(); layoutPlots();}).observe(el('bottomBar'));
-    new ResizeObserver(()=>{measureRecital(); layoutPlots();}).observe(el('topBar'));
+    new ResizeObserver(()=>{
+      measureRecital(); layoutPlots();
+      el('roster').style.setProperty('--roster-top',Math.ceil(el('topBar').getBoundingClientRect().height)+'px');
+    }).observe(el('topBar'));
   }
   el('stage').classList.toggle('viewing', viewing);
   resetScene(undefined, !viewing);
@@ -18665,11 +19088,21 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }));
   }
   window.__kf = Object.freeze({
+    room: Object.freeze({
+      history: roomFlowerHistory,
+      accounts: () => inRoom() ? copy(logic.accounts) : [],
+      focus: () => writerFocus ?? null,
+      poses: () => inRoom() ? flowers.map(f=>({slot:f.slot,born:f.roomBorn,bend:f.bendAt,
+        tilt:f.ecoTilt,pitch:f.cupPitch,spread:f.spread})) : [],
+      heads: () => inRoom() ? logic.flowers.map(({slot,born,book,shared,sem})=>({
+        slot,born,shared,v:sem.v,local:book.local,wilt:book.wilt,colors:roomColors(book)})) : []
+    }),
     share: Object.freeze({
       encode: encodeShare, decode: decodeShare, eco: SHARE_ECO,
-      history: flowerHistory, accounts: threadAccounts,
+      archive: Object.freeze({encode:encodeArchive,decode:decodeArchive,bytes:ARCHIVE_BYTES,turns:ARCHIVE_TURNS,chars:ARCHIVE_CHARS}),
+      history: flowerHistory, accounts: threadAccounts, recap: recapState,
       playAll() { if (viewing && shareData?.v===2 && sharePhase==='sealed') playThread(shareData,true); },
-      state: () => ({viewing, phase: sharePhase, error: shareError, data: shareData && copy(shareData),
+      state: () => ({viewing, fromArchive, phase: sharePhase, error: shareError, data: shareData && copy(shareData),
         thread:copy(thread?.data || (shareData?.v===2 ? shareData : null)),
         turns:thread ? thread.ranges.map((r,i)=>copy({...r,endState:thread.ends[i] || null,
           sentences:article.sentences.slice(r.start,r.end),marks:article.marks.slice(r.start,r.end).map(m=>({
@@ -18819,7 +19252,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         if (thread) advanceThread(1/60,false);
         else update(1 / 60, i === frames - 1, true);
       }
-      if (viewing && ['sealed','opening','replay','rebuild'].includes(sharePhase)) return;
+      if (recapDialog.open || (viewing && ['sealed','opening','replay','rebuild'].includes(sharePhase))) return;
       if (thread) threadStill(); else render();
       hud();
     },
@@ -18903,8 +19336,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (url.origin !== location.origin) return;
       const options = { method: 'HEAD', mode: 'same-origin', redirect: 'error' };
       let check = await fetch(url, options);
+      if (viewing) return;
       if (check.status === 405 || check.status === 501) check = await fetch(url, { ...options, method: 'GET' });
-      if (check.ok && /javascript|ecmascript/i.test(check.headers.get('content-type') || '')) {
+      if (!viewing && check.ok && /javascript|ecmascript/i.test(check.headers.get('content-type') || '')) {
         await navigator.serviceWorker.register(url.href);
       }
     } catch {}
