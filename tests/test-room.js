@@ -109,7 +109,7 @@ function client(local = true, fast = true, options = {}) {
     ...(options.network && {KEYFALL_FIREBASE:{projectId:'test'}, firebase:{initializeApp(){options.network.push('firebase');}},
       fetch(url) { options.network.push(String(url)); throw Error('offline'); }}),
     console,
-    performance,
+    performance:options.performance || performance,
     URL, URLSearchParams,
     setTimeout,
     clearTimeout,
@@ -469,6 +469,25 @@ function client(local = true, fast = true, options = {}) {
         },
         glazes() { return sceneViews.filter(Boolean).map(v=>v.hue); },
         heads() { return Uint8Array.from(samples,c=>faceFlower[c>>>24]); },
+        headInk() {
+          const sums=flowers.map(()=>0);
+          for (let y=0;y<rows;y++) for (let x=0;x<cols;x++) {
+            const j=2*(y*sceneWidth+x), i=y*cols+x;
+            const head=faceFlower[(samples[j] || samples[j+1] || samples[j+sceneWidth] || samples[j+sceneWidth+1])>>>24];
+            if (head && lum[i]>=BLACK) sums[head-1]+=(ink[i]&255)+(ink[i]>>8&255)+(ink[i]>>16&255);
+          }
+          return sums;
+        },
+        tips() { return slots.map(s=>s.tip.slice()); },
+        bands() {
+          const saved=ctx.stroke, lines=[];
+          ctx.stroke=()=>{
+            if (ctx.lineWidth===6 && ['#d2c5da',...seatColors].includes(ctx.strokeStyle))
+              lines.push([ctx.strokeStyle,ctx.globalAlpha]);
+          };
+          try { render(); } finally { ctx.stroke=saved; }
+          return ribbonHits.map(({flower:f,x,y,half})=>({slot:f.slot,born:f.born,x,y,half,lines:lines.splice(0,ribbonColors(f).length)}));
+        },
         hiddenHeads(before) {
           return samples.some((c,i)=>before[i] && (c>>>24)>=OBJECT_FACE && (c>>>24)<OBJECT_FACE+6);
         },
@@ -1674,6 +1693,349 @@ async function testShare() {
     assert.equal(nav.state.keyfallReturn,'solo');
     assert(!nav.url.includes('#'));
   }
+  assert.deepEqual(network,[]); assert.deepEqual(mutations,[]); assert.deepEqual(reads,[]); assert.deepEqual([...disk],before);
+  // v3.3. The letter numbers and names are presentation. Only the seat index identifies a writer.
+  const chain = {v:2,eco:k.share.eco,seed:42,people:[{n:'小春'},{n:'阿明'}],turns:[
+    {a:0,t:'陽光好溫暖。',quick:true,d:'2026-12-13'},
+    {a:1,t:'我很難過。',quick:false},
+    {a:0,t:'開心！ Love you.',quick:true,d:'2026-12-14'}
+  ]};
+  const pair = {...chain,turns:chain.turns.slice(0,2)};
+  const packed = JSON.parse(require('node:zlib').inflateRawSync(Buffer.from(model.code.slice(1),'base64url')));
+  const datedModel = {a:0,t:packed.t,quick:packed.quick,d:packed.d,j:packed.j};
+  for (const data of [chain,{...chain,people:[{n:''},{n:'春 🌷'}]}, {...chain,turns:[datedModel]}]) {
+    for (const source of [old,k.share]) {
+      const payload = await source.encode(data);
+      assert.deepEqual(plain(await decode(payload)),data);
+      assert.deepEqual(plain(await old.decode(payload)),data);
+    }
+  }
+  const invalid = [{eco:0},{eco:'1'},{eco:1.1},{seed:-1},{seed:2**32},{people:[]},{people:[{n:1}]},
+    {people:[{n:'字'.repeat(17)},{n:'Q'}]},{people:[...chain.people,{n:'C'}]},{people:[{n:'A',id:0},{n:'B'}]},
+    {turns:[]},{turns:[null]},{turns:'花'},{other:1},
+    ...[{a:2},{a:-1},{a:'0'},{a:.5},{t:20},{t:' '},{t:'花'.repeat(1501)},{quick:1},{d:'2026-02-29'},{d:null},
+      {j:[]},{j:null},{j:[{}]},{j:wire.j,t:wire.t},{by:'我'}].map(p=>({turns:[{...chain.turns[0],...p}]}))];
+  for (const patch of invalid) assert.equal(await decode(raw({...chain,...patch})),null,JSON.stringify(patch));
+  assert.equal(await decode(deflate(JSON.stringify({...chain,turns:[{a:0,t:' '.repeat(65536)+'字',quick:false}]}))),null);
+  const launch = c => { c.element('shareStart').onclick(); c.element('shareSkip').onclick(); };
+  const rebuilt = async c => {
+    const deadline = performance.now()+10000;
+    while (!c.element('shareCancel').hidden && performance.now()<deadline) await sleep(5);
+    assert(c.element('shareCancel').hidden,'reconstruction should yield and finish');
+  };
+  const play = async (data,all=false,opts={}) => {
+    const c = await open(await encode(data),{network,...opts});
+    if (all) c.k.share.playAll(); else launch(c);
+    await rebuilt(c);
+    if (opts.frameClock) {
+      // Wall time and rendering cadence can change without changing any 60 Hz step.
+      const patterns = [7,21,82,11,124];
+      for (let i=0,time=0;time<30000;i++) {
+        time += patterns[i%patterns.length];
+        c.frame(time);
+      }
+    } else c.k.advance(30);
+    assert.equal(c.k.share.state().phase,'letter');
+    return c;
+  };
+  const cancelled = await open(raw({...chain,eco:99,people:[{n:''},{n:''}]}),{network});
+  assert.match(cancelled.element('shareMeta').textContent,/這串信是舊版寫的/);
+  assert.match(cancelled.element('shareTitle').textContent,/第一位回了一段給你 · 第 3 封/);
+  cancelled.element('shareRead').onclick();
+  assert.match(cancelled.element('sharePreview').textContent,/第二位/);
+  launch(cancelled);
+  assert.equal(cancelled.focus,'shareCancel');
+  escape(cancelled); await sleep(20);
+  assert.equal(cancelled.focus,'shareStart');
+  assert.equal(cancelled.k.share.state().phase,'sealed');
+  assert(!state(cancelled).article);
+
+  const normal3 = await play(chain,true,{frameClock:true}), normal2 = await play(pair,true);
+  const received = await play(chain), result = received.k.share.state(), ends = result.turns.map(r=>r.endState);
+  assert(result.batches>=2);
+  assert.deepEqual(result.turns,normal3.k.share.state().turns);
+  assert.deepEqual(result.turns.slice(0,2),normal2.k.share.state().turns);
+  assert.deepEqual(result.records,normal3.k.share.state().records);
+  assert.deepEqual(result.records.slice(0,2),normal2.k.share.state().records);
+  const soloB = await play({...chain,turns:[chain.turns[1]]},true);
+  const alone = soloB.k.share.state().turns[0].sentences[0], continued = result.turns[1].sentences[0];
+  assert.notEqual(continued.feel,alone.feel);
+  assert.notDeepEqual(continued.eco,alone.eco);
+  const first = ends[0].flowers.find(f=>f.born>0);
+  const same = ends[1].flowers.find(f=>f.slot===first.slot && f.born===first.born);
+  assert(same.steps>first.steps && same.steps<11);
+  assert.equal(same.steps,same.delivered-1);
+  const story = received.k.share.history(first.slot,first.born);
+  const partial = await play({...chain,turns:['好難過。','我好難過！','天。'].map((t,i)=>({a:i%2,t,quick:true}))},true);
+  const bent = partial.k.share.history(0,-5), [one,two,upward] = bent.events;
+  assert(one.delta>0 && two.delta>0 && upward.delta<0 && bent.wilt>0);
+  assert(Math.abs(bent.balance[0]/bent.balance[1]-one.delta/two.delta)<1e-9);
+  assert.match(bent.text,/開始低垂。.*垂得更深。.*抬起頭。/);
+  assert.match(story.text,/小春種下（第 1 封第 1 句）。.*阿明的「我很難過。」讓它開始低垂。.*小春的「開心！」讓它抬起頭。/);
+  assert.deepEqual(story.colors,[0,1]);
+  assert(Math.abs(story.balance.reduce((s,n)=>s+n,0)-story.wilt)<1e-9);
+  assert.match(received.k.share.history(0,-5).text,/原本就在/);
+  assert.match(received.element('sharePath').textContent,/小春.*阿明.*走進/);
+  const accounts = received.k.share.accounts();
+  for (const a of [0,1]) {
+    const own = result.records.filter(r=>r.a===a);
+    const count = sign=>new Set(own.flatMap(r=>r.moves.filter(m=>m.delta*sign>0).map(m=>[m.slot,m.born].join('/')))).size;
+    assert.deepEqual(accounts[a],{a,planted:own.flatMap(r=>r.planted).length,steps:own.flatMap(r=>r.growth).reduce((s,e)=>s+e.steps,0),
+      down:count(1),up:count(-1)});
+  }
+  assert.equal(ends[2].fed,ends[2].typed);
+  assert.equal(accounts[0].steps+accounts[1].steps,ends[2].fed-accounts[0].planted-accounts[1].planted);
+  // Keep the three turns at eleven heads through the cold sentence and the reply.
+  const localTurns = [
+    '今天陽光好溫暖，謝謝你陪著我，我很開心。春天到了，朋友們一起坐在樹下看著溫暖的陽光。',
+    '夜裡好冷，一個人哭了很久，覺得好難過。',
+    '我好開心！'
+  ].map((t,i)=>({a:i%2,t,quick:i!==1}));
+  const letters = {...chain,turns:localTurns};
+  let fixedNow;
+  const garden = await play(letters,false,{width:800,height:600,inspect:true,performance:{now:()=>fixedNow ?? performance.now()}});
+  const log = garden.k.share, view = garden.platform.inspectTable, snapshot = log.state();
+  const slow = await open(raw(letters),{network,reduced:true});
+  slow.k.share.playAll();
+  for (let i=0;i<3;i++) slow.k.advance(30);
+  assert.equal(slow.k.share.state().phase,'letter');
+  assert.deepEqual(slow.k.share.state().records,snapshot.records);
+  const [, ,cold,warm] = snapshot.records, tips = view.tips();
+  assert.equal(cold.poses.length,11);
+  assert.equal(warm.poses.length,11);
+  assert.equal(log.accounts()[1].down,6);
+  assert.equal(log.accounts()[0].up,3);
+  assert(cold.poses.some(p=>p.wilt===.048 && !cold.moves.some(m=>m.slot===p.slot)));
+  assert(Math.min(...cold.poses.filter(p=>p.d===0).map(p=>p.wilt)) >
+    Math.max(...cold.poses.filter(p=>p.d>0).map(p=>p.wilt)));
+  assert(cold.poses.some(p=>p.d>0 && p.wilt>.048));
+  assert(cold.poses.some(p=>p.d>1 && p.v>0 && p.wilt>0 && p.wilt<.048));
+  const histories = snapshot.heads.map(h=>log.history(h.slot,h.born).text);
+  assert.equal(histories.filter(t=>t.includes('開始低垂')).length,6);
+  assert.equal(histories.filter(t=>t.includes('抬起頭')).length,3);
+  assert(histories.some(t=>t.includes('阿明的「夜裡好冷，一個人哭了很久…」讓它開始低垂。')));
+  assert.match(garden.element('sharePath').textContent,/阿明的「夜裡好冷，一個人哭了很久…」走進/);
+  const merged = log.history(25,13);
+  assert.deepEqual(merged.events.filter(e=>e.steps).map(e=>e.steps),[7,4]);
+  assert.match(merged.text,/小春養大了 11 步。/);
+  assert.doesNotMatch(merged.text,/養大了 [47] 步/);
+  // Recompute every pose from the unprojected tips and sentence inputs, including
+  // heads that had no event. Check the actual bend of the corresponding replay.
+  escape(garden);
+  const prior = new Map(), round = n=>Math.round(n*1000)/1000;
+  const sentences = snapshot.turns.flatMap(t=>t.sentences);
+  for (const r of snapshot.records) {
+    garden.k.arcView(r.index);
+    const heads = log.state().heads, expected = [];
+    const {ownV,eco} = sentences[r.index], drive = -.35*ownV-.25*eco.vitality;
+    assert.equal(r.landings.reduce((s,h)=>s+h.count,0),sentences[r.index].chars);
+    for (const {slot,born,v,d,weight,climate,free,wilt} of r.poses) {
+      const key = slot+'/'+born, prev = prior.get(key) || {cold:0,bend:0};
+      assert.equal(d,round(Math.min(...r.landings.map(h=>Math.hypot(...tips[slot].map((x,j)=>x-tips[h.slot][j]))))));
+      const near = Math.max(0,1-(d/1.05)**2)**2;
+      assert.equal(weight,round(.04+.96*near*(1-.45*Math.max(0,Math.sign(drive)*v/2)*Math.min(1,d/.6))));
+      const strength = round(prev.cold*(1-weight)+weight*drive);
+      assert.equal(climate.wilt,Math.max(0,strength));
+      const stem = Math.round(climate.wilt*eco.gain*(.78+.22*Math.min(1,Math.max(0,-v/1.5)))*200)/200;
+      const bend = Math.round(.52*stem*free*250)/250, delta = round(bend-prev.bend);
+      assert.equal(wilt,bend);
+      assert.equal(Math.max(0,heads.find(h=>h.slot===slot && h.born===born).bend),bend);
+      if (Math.abs(delta)>.048) expected.push({slot,born,index:r.index,a:r.a,from:prev.bend,to:bend,delta});
+      prior.set(key,{cold:climate.wilt,bend});
+    }
+    assert.deepEqual(r.moves,expected);
+  }
+  const legend = garden.element('shareLegend'), original = garden.element('shareOriginal');
+  const [spring,ming] = legend.children;
+  assert.deepEqual(legend.children.map(n=>[n.tagName,n.textContent]),[['button','小春'],['button','阿明']]);
+  const pressed = ()=>[original,spring,ming].map(n=>n.getAttribute('aria-pressed'));
+  fixedNow = performance.now(); // soundMood decays by wall time even while the simulation is paused.
+  const frozen = ()=>plain([state(garden),log.state(),log.accounts(),garden.platform.draws]);
+  const untouched = frozen(), bright = view.headInk();
+  assert.deepEqual(pressed(),['false','false','false']);
+  ming.onclick();
+  assert.deepEqual(pressed(),['false','false','true']);
+  assert.deepEqual(frozen(),untouched);
+  const filtered = view.headInk();
+  const bands = view.bands();
+  assert.equal(bands.length,11);
+  assert(bands.every(b=>b.half>=15));
+  assert(bands.some(b=>b.lines.length===2 && b.lines[0][0]==='#ffda88' && b.lines[1][0]==='#70e2dc'));
+  for (const b of bands) {
+    const alpha = log.history(b.slot,b.born).colors.includes(1) ? 1 : .17;
+    assert(b.lines.length && b.lines.every(line=>line[1]===alpha));
+  }
+  assert(filtered.some((n,i)=>n<bright[i]*.2));
+  assert(filtered.some((n,i)=>n && n===bright[i]));
+  for (const [i,h] of snapshot.heads.entries()) {
+    if (log.history(h.slot,h.born).colors.includes(1)) assert.equal(filtered[i],bright[i]);
+    else assert(filtered[i]<=bright[i]*.2);
+  }
+  original.onclick();
+  assert.deepEqual(pressed(),['true','false','false']);
+  view.headInk().forEach((n,i)=>i<5 ? assert.equal(n,bright[i]) : assert(n<=bright[i]*.2));
+  original.onclick();
+  assert.deepEqual(view.headInk(),bright);
+  spring.onclick();
+  assert.deepEqual(pressed(),['false','true','false']);
+  escape(garden);
+  assert.deepEqual(pressed(),['false','false','false']);
+  assert.deepEqual(frozen(),untouched);
+  assert.deepEqual(view.headInk(),bright);
+  const band = bands.at(-1);
+  garden.element('view').handlers.pointerdown({button:0,isPrimary:true,clientX:band.x,clientY:band.y,preventDefault(){}});
+  assert(garden.element('shareHistoryText').textContent.endsWith(log.history(band.slot,band.born).text));
+  escape(garden);
+  garden.k.arcView(0);
+  const early = view.headInk();
+  ming.onclick();
+  assert(view.headInk().every((n,i)=>n<=early[i]*.2),'no future author in earlier snapshots');
+  escape(garden);
+  escape(slow);
+  slow.element('shareLegend').children[0].onclick();
+  assert.equal(slow.element('shareLegend').children[0].getAttribute('aria-pressed'),'true');
+  escape(slow);
+  assert.equal(slow.element('shareLegend').children[0].getAttribute('aria-pressed'),'false');
+  for (const [id,label] of [['shareDraftText','回信'],['shareQuick','快讀'],['shareDated','附上日期']]) {
+    const text = html.match(new RegExp('<label for="'+id+'">([\\s\\S]*?)</label>'))[1];
+    assert.equal(text.replace(/<[^>]*>/g,'').trim(),label);
+    assert.equal(html.split('id="'+id+'"').length,2);
+  }
+  console.log('Passed v3.3 local poses: 11 heads, 6 down, 3 up, threshold, replay, legend ink, Esc, excerpts, growth and labels.');
+  const rEl = received.element, idle = state(received);
+  received.k.advance(30); received.k.tap(); received.k.feed('不能接手');
+  received.dispatch('paste',{clipboardData:{getData:()=> '不能貼上'}});
+  assert.equal(state(received).typed,idle.typed);
+  assert.equal(state(received).yaw,idle.yaw);
+  assert.deepEqual(received.k.share.accounts(),accounts);
+  assert.equal(rEl('shareLegend').children.length,2);
+  assert.equal(rEl('shareText').children.filter(n=>n.tagName==='b').length,3);
+  assert.match(rEl('shareTotals').textContent,/小春種下.*養大/);
+  assert.equal(received.focus,'sharePaper');
+  const point = result.heads.find(h=>h.born===first.born);
+  rEl('view').handlers.pointerdown({button:0,isPrimary:true,pointerType:'touch',clientX:point.headX,clientY:point.headY,preventDefault(){}});
+  assert(rEl('shareHistory').open);
+  assert.equal(state(received).typed,idle.typed);
+  escape(received);
+  for (const id of ['shareInspect','sharePrev','shareNext','shareWrite','sharePreviewReply','shareConfirm','shareNew','shareRewrite','shareCancel'])
+    assert(html.includes('<button id="'+id+'"'));
+  const order = ['shareDraftText','shareName','shareQuick','shareDated','sharePreviewReply'].map(id=>html.indexOf('id="'+id+'"'));
+  assert(order.every((p,i)=>p>0 && (!i || p>order[i-1])));
+  rEl('shareInspect').onclick();
+  assert.equal(received.focus,'shareHistoryText');
+  rEl('shareNext').onclick(); rEl('sharePrev').onclick(); escape(received);
+  assert.equal(received.focus,'shareInspect');
+  escape(received);
+  assert.equal(received.k.share.state().phase,'review');
+  received.k.arcView(0);
+  assert.equal(Number(rEl('sCount').textContent),ends[0].typed);
+  assert.equal(state(received).flowers.find(f=>f.id===5).steps,first.steps);
+  rEl('shareWrite').onclick();
+  assert.equal(received.focus,'shareDraftText');
+  assert.equal(rEl('shareName').value,'阿明');
+  escape(received);
+  assert.equal(received.focus,'shareWrite');
+  assert.equal(state(received).article.view,null);
+  const answering = await play(pair,false,{reduced:true});
+  const answer = answering.element;
+  const previewReply = async (text,first=false) => {
+    answer(first?'shareWrite':'shareRewrite').onclick();
+    assert.equal(answer('shareName').value,'小春');
+    answer('shareDraftText').value = text;
+    answer('shareDated').checked = false;
+    answer('shareQuick').checked = true;
+    await answer('sharePreviewReply').onclick();
+    await rebuilt(answering);
+    answering.k.advance(30);
+    assert.equal(answering.k.share.state().phase,'letter');
+    assert.equal(answer('shareUrl').value,'');
+    return answering.k.share.state();
+  };
+  const once = await previewReply(chain.turns[2].t,true);
+  assert.deepEqual(once.turns,result.turns,'reduced motion and normal motion preserve the same heads');
+  assert.equal(once.turns[2].endState.ticks,result.turns[2].endState.ticks);
+  assert.deepEqual(once.turns,(await previewReply(chain.turns[2].t)).turns);
+  assert.deepEqual(once.records,(await previewReply(chain.turns[2].t)).records);
+  const different = await previewReply('另一封。');
+  assert.deepEqual(once.turns.slice(0,2),different.turns.slice(0,2));
+  assert.notDeepEqual(once.turns[2],different.turns[2]);
+  assert(answer('shareBody').children.every(n=>!n.style.animationDelay));
+  assert(answer('shareSeal').children.every(n=>!n.style['--dx']));
+  assert(!answer('shareConfirm').hidden && !answer('shareRewrite').hidden && answer('shareWrite').hidden);
+  await answer('shareConfirm').onclick();
+  assert.equal(answering.focus,'shareSend');
+  assert(!answer('shareNotice').hidden);
+  assert(html.includes('這條連結包含你們歷次的全部信件，任何拿到的人都能閱讀、改寫與轉傳，署名未經驗證。'));
+  const sentThread = await decode(answer('shareUrl').value.split('#s=')[1]);
+  assert.deepEqual(sentThread.turns.slice(0,2),pair.turns);
+  assert.deepEqual(sentThread.turns[2],{a:0,t:'另一封。',quick:true});
+  await answer('shareSend').onclick();
+  assert(answer('shareUrl').selected);
+  answer('shareClose').onclick();
+
+  // Upgrading a model-read v1 letter keeps the exact packed rows. The reply has no j.
+  const upgrade = await open(model.code,{network,reduced:true}), up = upgrade.element;
+  launch(upgrade); upgrade.k.advance(30);
+  up('shareWrite').onclick();
+  up('shareName').value = '<b>B</b>';
+  up('shareDraftText').value = htmlText;
+  up('shareQuick').checked = true;
+  await up('sharePreviewReply').onclick(); await rebuilt(upgrade);
+  upgrade.k.advance(30);
+  await up('shareConfirm').onclick();
+  const converted = await decode(up('shareUrl').value.split('#s=')[1]);
+  assert.equal(converted.seed,packed.seed);
+  assert.deepEqual(converted.turns[0],datedModel);
+  assert(!('j' in converted.turns[1]) && converted.turns[1].d);
+  assert.equal(converted.people[1].n,'<b>B</b>');
+  assert.equal(up('shareSignature').textContent,'— <b>B</b>');
+  assert(up('shareBody').children.every(n=>!n.innerHTML));
+  assert(upgrade.k.share.state().turns[1].sentences.every(s=>s.by==='lexicon'));
+  up('shareClose').onclick();
+  for (const c of [normal3,received,answering,upgrade]) {
+    c.dispatch('pagehide');
+    assert.equal(c.k.judge.state().calls,0);
+  }
+  answer('shareNew').onclick();
+  assert.equal(nav.state.keyfallReturn,'write');
+  assert.equal(client(false,false,{hash:'',returnState:nav.state}).k.state().typed,owner.k.state().typed);
+
+  // Large model annotations occupy the envelope even when the readable text is short.
+  const heavy = plain(datedModel.j[0]);
+  heavy[10] = '春'.repeat(500);
+  const full = {...chain,turns:[{a:0,t:'好。'.repeat(39),quick:true,j:Array(39).fill(heavy)}]};
+  const filled = await open(await encode(full),{network,reduced:true});
+  launch(filled); for (let i=0;i<5;i++) filled.k.advance(30);
+  const fEl = filled.element;
+  assert.equal(filled.k.share.state().phase,'letter');
+  const unchanged = filled.k.share.state();
+  fEl('shareWrite').onclick(); fEl('shareDraftText').value = '春'.repeat(1500);
+  await fEl('sharePreviewReply').onclick();
+  assert.match(fEl('shareReplyStatus').textContent,/這束花已經裝滿了/);
+  assert.deepEqual(filled.k.share.state(),unchanged);
+  assert(fEl('shareReply').open);
+
+  const paragraph = '春天好溫暖，朋友們來到花園看花，大家坐在樹下笑得好開心。';
+  const big = paragraph.slice(0,-1).padEnd(29,'呀')+'。';
+  assert.equal(big.length,30);
+  const timed = await open(await encode({...pair,turns:[{a:0,t:big.repeat(50),quick:false},pair.turns[1]]}),{network});
+  const begin = performance.now();
+  launch(timed);
+  await rebuilt(timed);
+  const wall = performance.now()-begin, perf = timed.k.share.state();
+  assert.equal(perf.turns[0].endState.typed,1500);
+  assert.equal(perf.turns[0].endState.fed,1500);
+  assert(perf.turns[0].endState.flowers.some(f=>f.slot<5 && f.born>0),'a stem can get a new head');
+  for (const {slot,born} of perf.turns[0].endState.flowers) {
+    const h = timed.k.share.history(slot,born);
+    assert.equal(h.who,0);
+    assert(h.events.every(e=>e.born===born && e.slot===slot && e.index>=h.index));
+  }
+  assert.equal(timed.platform.draws,3000,'exactly two writer draws per glyph, including after a replacement');
+  assert(perf.batches>1);
+  console.log('v3.3 rebuild 1500 chars: '+Math.round(perf.rebuildMs)+' ms simulation, '+Math.round(wall)+' ms including yields and recap, '+perf.batches+' batches.');
+  assert(perf.rebuildMs<3000,'1500 chars in under 3s');
+  console.log('Passed v3.3 share: v2 validation, 60 Hz prefix, attribution, review, rewrite, v1 migration, isolation, capacity, Esc and reduced motion.');
   assert.deepEqual(network,[]); assert.deepEqual(mutations,[]); assert.deepEqual(reads,[]); assert.deepEqual([...disk],before);
   const room = client(true,false,{hash:'#r-test'});
   assert.equal(room.k.state().mp.room,'r-test');

@@ -246,7 +246,37 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 .scale i.lex{box-shadow:0 -4px 0 -1px #8fc3e6}
 #cardJudge{margin-top:7px;font-size:11px;color:#b2a5bc}
 #cardJudge i{display:inline-block;width:.9em;height:5px;margin:0 .35em 1px .2em;border-radius:1px;vertical-align:middle}
-#shareDialog{width:min(440px,92vw)}
+#shareDialog,#shareReply,#shareHistory{width:min(460px,92vw);overflow-wrap:anywhere}
+#shareReply label{display:block;margin:12px 0;font-size:15px}
+#shareReply textarea,#shareName{display:block;box-sizing:border-box;border:1px solid #675265;border-radius:5px;background:#0d0a13;color:inherit;padding:10px;width:100%;font:16px/1.6 system-ui,sans-serif}
+#shareReply textarea{resize:vertical}
+#shareReply p,#shareHistoryText,#shareNotice{color:#ead4dc;line-height:1.75}
+#sharePreviewReply,#shareConfirm{background:#562538;border-color:#ca8396}
+#shareProgress,#shareCancel{position:absolute;z-index:3;bottom:8%;background:#150e1eef}
+#shareProgress{left:50%;transform:translateX(-50%);width:min(86%,480px);padding:10px;bottom:18%;text-align:center;overflow-wrap:anywhere}
+#shareCancel{right:16px}
+.viewing[data-share=rebuild] :is(#recital,#bottomBar,#arcWrap,#whisper,#readLine,#toast){visibility:hidden}
+#shareKey,#shareTotals{font:13px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+#shareKey{margin:4px 0}
+#shareKey button{border-radius:6px;background:#100c16de;padding:4px 9px;margin:2px 3px;letter-spacing:normal;max-width:100%}
+#shareKey button::before{content:'';display:inline-block;width:.75em;height:.75em;margin-right:.4em;background:currentColor;border-radius:50%}
+#shareKey button[aria-pressed=true]{border-color:currentColor;background:#382939;box-shadow:inset 0 -2px currentColor}
+#shareOriginal{color:#d2c5da}
+#shareTotals{white-space:pre-line;margin-top:12px}
+#shareText b{display:block;font-size:14px;padding-top:.7em}
+#shareHistory{margin:auto auto calc(14px + env(safe-area-inset-bottom,0px))}
+#shareHistory::backdrop{background:rgb(6 4 10 / .28)}
+#shareHistoryText{max-height:22dvh;overflow:auto}
+#shareReplyTitle,.viewing #recitalCaption{overflow-wrap:anywhere;white-space:normal}
+#shareReplyTitle{max-width:75%}
+.viewing #recitalCaption{max-height:3em;overflow:hidden}
+@media(max-height:540px){
+  #shareEnd{max-height:88dvh;overflow:auto}
+  #sharePaper{max-height:25dvh}
+}
+#shareHistory .choice,#shareReply .choice{display:flex;flex-wrap:wrap;gap:8px}
+#shareActions button{max-width:100%}
+.viewing[data-share=review] #view{cursor:pointer}
 #shareDialog p{color:#cfc2d9}
 #shareBy,#shareUrl{box-sizing:border-box;padding:9px;border:1px solid #504557;border-radius:4px;color:inherit;background:#0d0a13;font:inherit;font-size:16px}
 #shareBy{width:13em;max-width:100%}
@@ -371,19 +401,41 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="recitalPrevious" aria-live="polite" aria-atomic="true"></div>
     <div id="recitalCurrent" aria-hidden="true"><span id="recitalInk"></span><span id="recitalGlyph"></span><i id="recitalCaret"></i></div>
   </div>
-  <div id="arcWrap" hidden><canvas id="arc" tabindex="0" role="img" aria-label="文章的情感曲線"></canvas><div id="arcNote" aria-live="polite"></div>
+  <div id="arcWrap" hidden><canvas id="arc" tabindex="0" role="img" aria-label="文章的情感曲線"></canvas>
+    <div id="shareKey" role="group" aria-label="按名字突顯相關的花" hidden>
+      <button id="shareOriginal" type="button" aria-pressed="false">原本就在</button><span id="shareLegend"></span>
+    </div>
+    <div id="arcNote" aria-live="polite"></div>
     <button id="shareArticle" hidden>分享這段</button>
   </div>
   <dialog id="shareDialog" aria-labelledby="shareHeading">
     <div class="dialog-head"><h2 id="shareHeading">分享這段</h2><button id="shareClose">關閉</button></div>
     <p id="shareHint"></p>
-    <label>署名　<input id="shareBy" placeholder="可不填，最多十六字" autocomplete="off"></label>
-    <label class="dateChoice"><input type="checkbox" id="shareDate" checked> 附上日期</label>
+    <label id="shareByLabel">署名　<input id="shareBy" placeholder="可不填，最多十六字" autocomplete="off"></label>
+    <label id="shareDateLabel" class="dateChoice"><input type="checkbox" id="shareDate" checked> 附上日期</label>
     <p>知道這條連結的人都能看到整段文字。文字就寫在連結裡，沒有存到任何伺服器，也無法收回。</p>
+    <p id="shareNotice" hidden>這條連結包含你們歷次的全部信件，任何拿到的人都能閱讀、改寫與轉傳，署名未經驗證。</p>
     <div class="choice"><button id="shareMake">產生連結</button><button id="shareSend" hidden>送出連結</button></div>
     <p role="status" id="shareStatus"></p>
     <textarea id="shareUrl" rows="3" aria-label="分享連結" readonly hidden></textarea>
   </dialog>
+  <dialog id="shareReply" aria-labelledby="shareReplyTitle">
+    <div class="dialog-head"><h2 id="shareReplyTitle">接著寫</h2><button id="shareReplyClose">取消</button></div>
+    <label for="shareDraftText">回信</label><textarea id="shareDraftText" rows="5" autocomplete="off" spellcheck="false"></textarea>
+    <label for="shareName">這幾封信裡的署名</label><input id="shareName" autocomplete="off" placeholder="可不填，最多十六字">
+    <div class="choice"><label for="shareQuick"><input type="checkbox" id="shareQuick"> 快讀</label>
+      <label for="shareDated"><input type="checkbox" id="shareDated" checked> 附上日期</label></div>
+    <p>只用辭典讀。草稿只留在這一頁，關掉就會消失。</p>
+    <p id="shareReplyStatus" role="status"></p>
+    <button id="sharePreviewReply">預覽回信</button>
+  </dialog>
+  <dialog id="shareHistory" aria-labelledby="shareHistoryTitle">
+    <div class="dialog-head"><h2 id="shareHistoryTitle">花的履歷</h2><button id="shareHistoryClose">關閉</button></div>
+    <p id="shareHistoryText" tabindex="0" aria-live="polite"></p>
+    <div class="choice"><button id="sharePrev">上一朵</button><button id="shareNext">下一朵</button></div>
+  </dialog>
+  <div id="shareProgress" role="status" hidden></div>
+  <button id="shareCancel" hidden>取消回顧</button>
   <div id="shareVeil" aria-hidden="true" hidden></div>
   <section id="shareCard" aria-labelledby="shareTitle" hidden>
     <h1 id="shareTitle" aria-live="polite">正在打開這段話……</h1>
@@ -404,12 +456,17 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         <div id="shareSignature" hidden></div>
         <div id="shareWritten" hidden></div>
         <div id="sharePath" aria-live="polite"></div>
+        <div id="shareTotals" hidden></div>
       </div>
     </section>
     <div id="shareActions" hidden>
       <button id="shareSave">收下這束花</button>
       <button id="shareReplay">再看一次</button>
+      <button id="shareInspect" hidden>花的履歷</button>
       <button id="shareWrite">我也來寫一段</button>
+      <button id="shareRewrite" hidden>重寫</button>
+      <button id="shareConfirm" hidden>確認並產生連結</button>
+      <button id="shareNew" hidden>我也來寫一段（另起一束）</button>
     </div>
   </div>
   <span id="shareLive" role="status" aria-live="polite"></span>
@@ -462,7 +519,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.2 · 2026-12-14</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.3 · 2026-12-14</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -499,7 +556,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v3.2 · 2026-12-14</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v3.3 · 2026-12-14</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -527,11 +584,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v3.2', BUILD_DATE = '2026-12-14', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v3.3', BUILD_DATE = '2026-12-14', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
   const viewing = location.hash.startsWith('#s=');
+  let thread = null; // The active v2 simulation. shareData always keeps the received letter.
   const returning = !viewing && window.history?.state?.keyfallReturn;
   // An entire page lifetime belongs to one mode, including pagehide and pending decoders.
   addEventListener('hashchange', () => {
@@ -637,7 +695,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   let glowAlpha = 0;
   function drawGlow() {
     if (!bloomLayers.length) return;
-    const grand = grandTime < 0 ? 0 : Math.sin(Math.PI * grandTime / 6);
+    const bloom = visualBloomTime();
+    const grand = bloom < 0 ? 0 : Math.sin(Math.PI * bloom / 6);
     glowAlpha = .06 + (.24 + .20 * grand) * (1 - visualDry);
     if (inRoom() && MOTION===1) {
       const level=resonanceAt(logic.res,roomClock);
@@ -1172,9 +1231,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
 
   function posedHead(f, spread) {
-    const eco = ecologySummary(), hold = brambleHooks[f.slot];
+    const eco = thread ? f.climate : ecologySummary(), hold = brambleHooks[f.slot];
     const wiltCurl = eco.wilt && !hold ? Math.round(eco.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5)) * 100) / 100 : 0;
-    const open = f.open * (1 - .78 * visualDry) * (1 - .34 * wiltCurl);
+    const flourish = thread && sharePhase === 'bloom' ? Math.sin(Math.PI * shareElapsed / 6) ** 2 : 0;
+    const spreadAtRest = thread && article?.bloomed ? f.goal : f.open;
+    const open = (spreadAtRest + (1-spreadAtRest)*flourish) * (1 - .78 * visualDry) * (1 - .34 * wiltCurl);
     const model = (f.size < 0.4 ? smallHeads : heads)[f.shown || f.kind];
     if (open >= 1 && spread === 1) return model;
     if (f.poseAt === open && f.poseWidth === spread && f.pose) return f.pose;
@@ -1782,16 +1843,19 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   const brambleCache = new Map(), brambleBasis = identity.slice();
   let brambleShown = 0, brambleArrived = false;
+  function caneHold(cane,level) {
+    const past = level - cane.hooks;
+    return cane.hold * smooth(clamp01(1 + past)) * (.62 + .38 * clamp01(past / (BRAMBLE_MAX - cane.hooks)));
+  }
   function growBramble(dt) {
     const level = brambleNow();
     // A bouquet taken from a checkpoint or a fresh seed has nothing to grow from.
-    brambleShown = MOTION < 1 || brambleArrived || Math.abs(level - brambleShown) < .01 ? level
+    brambleShown = MOTION < 1 || brambleArrived || (thread && article?.bloomed) || Math.abs(level - brambleShown) < .01 ? level
       : brambleShown + clamp(level - brambleShown, -dt * 3.2, dt * 3.2);
     brambleArrived = false;
     for (const cane of brambleCanes) {
       // The cup gives as the tip arrives, then the cane goes on tightening.
-      const past = brambleShown - cane.hooks;
-      brambleHooks[cane.slot] = cane.hold * smooth(clamp01(1 + past)) * (.62 + .38 * clamp01(past / (BRAMBLE_MAX - cane.hooks)));
+      brambleHooks[cane.slot] = caneHold(cane,brambleShown);
     }
   }
   function drawBramble() {
@@ -2996,13 +3060,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (same) { const flat = blocks.flatMap(block => articleSentences(block)); same = texts.every((t, i) => flat[i] === t); }
     return same ? para.slice(0, texts.length) : texts.map((_, i) => Math.floor(i / 6));
   }
-  function analyzeArticle(source, judged = null) {
+  function analyzeArticle(source, judged = null, carry = null) {
     const {texts, truncated, t} = articleTexts(source);
     const joined = texts.join('');
     const lang = (joined.match(/\p{Script=Han}/gu) || []).length * 3 >= (joined.match(/[A-Za-z]/g) || []).length ? 'zh-Hant' : 'en';
     const max = lang === 'en' ? 50 : 42;
-    const r = newReader();
-    let now, w = 1, thorns = 0, wild = {weeds: 0, heat: 0, chaff: ''};
+    const r = carry ? (carry.reader ??= newReader()) : newReader();
+    let now, w = carry?.w ?? 1, thorns = carry?.thorns ?? 0, wild = carry?.wild ?? {weeds: 0, heat: 0, chaff: ''};
     const take = (reading, weight) => {
       now.v += reading.v * weight; now.a += reading.a * weight; now.w += weight; now.n++;
       if (reading.c) now.cats[reading.c] += weight;
@@ -3026,6 +3090,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const sentences = [], lines = [], lineOf = [], joins = [], lineStart = [], para = articleParagraphs(t, texts);
     let win = {v: 0, a: 0, w: 0, cats: Array(8).fill(0)}, total = {v: 0, a: 0, w: 0}, scored = 0, words = 0, blank = 0;
     let before = 0, rhythm = null, beatSum = 0;
+    // A new letter has its own sentence rhythm and paragraphs. The window and the garden continue.
+    if (carry?.win) ({win,total,scored,words,blank,before} = carry);
     texts.forEach((text, index) => {
       now = {v: 0, a: 0, w: 0, n: 0, words: 0, cats: Array(8).fill(0), prosody: 0};
       const rows = articleLines(text, max), thornsBefore = thorns, j = judged && judged[index];
@@ -3102,6 +3168,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         gap: j ? j.part.gap : 0, blend: j ? j.part.blend : 0, arc: j ? j.part.arc : '', tempo: j ? j.part.tempo : '', turning});
       before = meanV;
     });
+    if (carry) Object.assign(carry, {win,total,scored,words,blank,before,w,thorns,wild});
     // The path through the piece: where it starts, its lowest and highest points, where it ends.
     const told = sentences.filter(x => x.eco.label);
     let low = told[0], high = told[0];
@@ -5043,6 +5110,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const mark = a.marks[index] = {typed, fed: fed + fallers.length + beads.length, bramble: brambleNow(),
       weeds: proseState.weeds, heat: proseState.heat, rows};
     if (livingOn()) mark.living=livingMark(index);
+    if (thread) {
+      mark.dry = visualDry;
+      mark.at = simTime;
+      markPoses(mark,index);
+    }
     if (rows.some(r => !r.final)) a.unsettled.push(mark);
   }
   function articleSettle() {
@@ -5179,14 +5251,43 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   function startArticle(text, quick = false, judged = null, seedValue = articleSeed()) {
     if (mode !== 'solo') return false;
-    const read = analyzeArticle(text, judged);
+    const previous = thread && article;
+    const read = analyzeArticle(text, judged, thread?.carry);
     if (!read.sentences.length) return false;
     const count = read.sentences.length;
-    beginRecital({id: 'article', title: viewing ? '給你的話' : '你的文章', author: count + ' 句', lang: read.lang, kind: '文章', article: true, lines: read.lines}, seedValue);
+    const title = thread ? turnLabel(thread.data,thread.index) : viewing ? '給你的話' : '你的文章';
+    beginRecital({id:'article', title, author:count + ' 句', lang:read.lang, kind:'文章', article:true, lines:read.lines}, seedValue, !!previous);
     Object.assign(recital, articleTiming(read, quick));
     article = {...read, seed: seedValue, readings: read.judged ? judged : null, at: -1, view: null, cursor: -1, progress: 0, since: 0, from: null, mix: null, mixKey: -1, done: false, quick,
       marks: [], unsettled: [], live: null};
-    if (read.judged) llm.script = {parts: judged.map(x => x && x.part), echoes: judged.map(x => x ? x.echo : '')};
+    if (thread) {
+      const start = previous?.sentences.length || 0, turn = thread.index, a = thread.data.turns[turn].a;
+      thread.ranges.push({turn,a,start,end:start+count});
+      read.sentences.forEach((s,i) => {
+        Object.assign(s,{a,turn,number:i+1});
+        thread.records.push({a,turn,index:start+i,planted:[],growth:[],landings:[],moves:[]});
+      });
+      if (previous) {
+        const {sentences,marks} = previous;
+        let distance = thread.distance;
+        for (const s of read.sentences) {
+          distance += Math.abs(s.feel - sentences.at(-1).feel);
+          sentences.push(s);
+        }
+        Object.assign(article,{sentences,marks,lineOf:read.lineOf.map(i=>start+i),peak:Math.max(previous.peak,read.peak),
+          at:start-1,cursor:start-1,progress:start,swing:milli(distance/(sentences.length-1)),judged:previous.judged+read.judged});
+        thread.distance = distance;
+      } else {
+        thread.distance = read.sentences.reduce((sum,s,i)=>i ? sum+Math.abs(s.feel-read.sentences[i-1].feel) : 0,0);
+        for (const f of flowers) noteBirth(f,null);
+      }
+      recital.scriptIndex = article.lineOf;
+    }
+    if (read.judged) {
+      const prior = thread ? Array(thread.ranges.at(-1).start).fill(null) : [];
+      llm.script = {parts:prior.concat(judged.map(x=>x && x.part)),echoes:prior.concat(judged.map(x=>x ? x.echo : ''))};
+    }
+    if (thread?.fast) return true;
     el('arcWrap').hidden = false;
     layoutArc();
     drawArc();
@@ -5198,7 +5299,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     a.progress = index + written / sentence.chars;
     if (a.cursor !== index) {
       a.cursor = index;
-      el('recitalCaption').textContent = '〈' + d.piece.title + '〉 第 ' + (index + 1) + '／' + a.sentences.length + ' 句 · ' + sentence.name;
+      if (!thread?.fast) el('recitalCaption').textContent = '〈' + d.piece.title + '〉 第 ' + (index + 1) + '／' + a.sentences.length + ' 句 · ' + sentence.name;
     }
     // The table answers once most of the sentence has been written.
     if (index > a.at && written >= sentence.chars * .6) {
@@ -5215,7 +5316,21 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     a.wanted = undefined;
     a.view = Number.isInteger(index) && index >= 0 && index < a.sentences.length && index !== a.view ? index : null;
     if (a.view === null) leaveArticleShot(); else showArticleShot(a.marks[a.view]);
-    if (livingOn() && !applyingView) livingTick();
+    if (thread) {
+      if (a.view!==null) {
+        // Reading a snapshot can move the rings and end a recall. Keep those effects off the live table.
+        thread.weather ??= {brambleShown,weedsShown,weedHeat,living:copy(living)};
+        if (livingOn()) livingTick();
+        const mark = a.marks[a.view];
+        brambleShown = mark.bramble; weedsShown = mark.weeds; weedHeat = mark.heat;
+      } else if (thread.weather) {
+        ({brambleShown,weedsShown,weedHeat} = thread.weather);
+        Object.assign(living,thread.weather.living);
+        livingPalette(living.shown);
+        thread.weather = null;
+      }
+      threadStill();
+    } else if (livingOn() && !applyingView) livingTick();
     drawArc();
     hud();
   }
@@ -5223,6 +5338,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const a = article, n = a.sentences.length;
     if (a.view !== null) {
       const x = a.sentences[a.view], text = articleChars(x.text);
+      if (thread) return writerName(thread.data,x.a)+' · 第 '+(x.turn+1)+' 封第 '+x.number+' 句 · '+(x.eco.label || x.name)+'　'+sentenceExcerpt(text);
       const deep = x.by === 'model' && x.type ? ' · 底層' + FEELINGS[x.type].name + (x.gap ? ' · 字面' + (x.said ? FEELINGS[x.said].name : '平') + ' · 落差 ' + x.gap : '') : '';
       return '第 ' + (a.view + 1) + ' 句 · ' + x.name + (x.eco.label ? ' · ' + x.eco.label : '') + deep + ' — ' + text.slice(0, 22).join('') + (text.length > 22 ? '…' : '');
     }
@@ -5296,6 +5412,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         g.beginPath(); g.arc(x(i), y(s.feel), 5.2 + 2.4 * s.tension, 0, TAU); g.stroke();
       }
     }
+    if (thread) {
+      let left = pad;
+      for (const range of thread.ranges) {
+        const right = range.end === n ? w-pad : x(range.end-.5);
+        g.fillStyle = seatColors[range.a];
+        g.fillRect(left,h-4,Math.max(1,right-left-1),4);
+        left = right;
+      }
+    }
     if (live && !a.done) {
       const at = Math.min(n - 1, a.progress);
       g.strokeStyle = 'rgba(255,134,220,.7)'; g.lineWidth = 1;
@@ -5303,7 +5428,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     }
   }
   function drawArc() {
-    if (!article) return;
+    if (!article || thread?.fast) return;
     if (mode !== 'solo') return closeArticle();
     const c = el('arc'), g = c.getContext && c.getContext('2d');
     const note = articleNote();
@@ -5332,6 +5457,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   el('arc').addEventListener('keydown', e => {
     if (!article || !article.done || !['ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) return;
     e.preventDefault(); e.stopPropagation();
+    if (e.key==='Escape' && writerFocus!==undefined) return selectWriter();
     const n = article.sentences.length, at = article.view;
     const next = e.key === 'Escape' ? null : at === null ? (e.key === 'ArrowLeft' ? n - 1 : 0) : clamp(at + (e.key === 'ArrowLeft' ? -1 : 1), 0, n - 1);
     if (next !== at) viewArticle(next);
@@ -5361,15 +5487,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     beginRecital(piece);
     if (llmLive()) llm.script = llmPreset(piece);
   }
-  function beginRecital(piece, seedValue) {
+  function beginRecital(piece, seedValue, continuing = false) {
     const id = piece.id;
     if (panel.open) panel.close();
-    if (piece.article) {
+    if (piece.article && !continuing) {
       life.awake = false;
       rhythmDrift = life.turn = life.breath = 0;
       life.heart = {v: 0, a: 0, phase: 0, pulse: 0};
     }
-    requestReset(seedValue);
+    if (!continuing) requestReset(seedValue);
     optedSolo = true;
     pointer = null;
     const lines = piece.lines.map(item => typeof item !== 'string' ? item :
@@ -5473,10 +5599,12 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       d.wait += jitter(d, 1.1);
     } else {
       const c = item[d.pos++];
-      lineInk.textContent += lastGlyph.textContent;
-      lastGlyph.textContent = c;
+      if (!thread?.fast) {
+        lineInk.textContent += lastGlyph.textContent;
+        lastGlyph.textContent = c;
+      }
       if (llm.script) llmScriptAt(article ? article.lineOf[d.line] : d.scriptIndex[d.line]);
-      drop(c, undefined, subtitleOrigin());
+      drop(c, undefined, thread?.fast ? {} : subtitleOrigin());
       d.typed++;
       d.wait += strokeDelay(d, c);
       if (d.pos === item.length) d.wait += jitter(d, .38) + (d.afters ? d.afters[d.line] : 0);
@@ -7112,8 +7240,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   }
   function freeSlot() {
     // Estimate the view at arrival. Prefer an unused stem with space around its head.
-    const c = Math.cos(yaw + 0.46),
-      s = Math.sin(yaw + 0.46);
+    // Accessibility preferences change the camera speed, never the ID of a newborn head.
+    const arrival = (thread?.routeYaw ?? yaw) + .46;
+    const c = Math.cos(arrival), s = Math.sin(arrival);
     function view(p) {
       const z = c * p.wz - s * p.wx,
         depth = CP * z + SP * p.wy,
@@ -7201,7 +7330,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     extremeReset();
     rateBins.fill(0);
     simTime = 0;
-    soloClock = Date.now();
+    soloClock = thread ? 1000000 : Date.now();
     soloWater = freshWater(soloClock);
     soloOffset = 0;
     retainShape = false;
@@ -7586,7 +7715,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     node.classList.toggle('on', on);
     if (!on) return;
     // The line is spoken, a character at a time.
-    const cs = Array.from(said.text), n = MOTION < 1 ? cs.length : Math.min(cs.length, 1 + Math.floor((simTime - said.at) / 62));
+    const cs = Array.from(said.text), n = MOTION < 1 || (thread && said.closing) ? cs.length : Math.min(cs.length, 1 + Math.floor((simTime - said.at) / 62));
     if (said.shown === n) return;
     said.shown = n;
     el('whisperText').textContent = cs.slice(0, n).join('');
@@ -12568,6 +12697,17 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const source = makeFaller(c, info, target, start, (recitalOrigin || origin)?.y);
       source.serial = typed;
       source.flowerBorn = target.born;
+      if (thread) {
+        const index = article.lineOf[recital.line], a = article.sentences[index].a;
+        source.credit = {index,a,born:target.born};
+        source.headColor = source.tailColor = seatColors[a];
+        if (target.born === typed) noteBirth(target,source.credit);
+        // Count the seed letter too. Reservations already fix the destination, even in flight.
+        const {slot,born} = target, hits = thread.records[index].landings;
+        const hit = hits.find(h=>h.slot===slot && h.born===born);
+        if (hit) hit.count++;
+        else hits.push({slot,born,count:1});
+      }
       fallers.push(source);
       if (letter || hanChar.test(c)) recordInterval();
       else if (soloReader.run && (c === "'" || c === '’')) lastRunStroke = simTime;
@@ -12587,11 +12727,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       // A hesitant hand plucks softer and lets the note ring; a rushing one clips it.
       tone(Math.min(15, Math.floor((info.hue / 360) * 16)), clamp(start / cols - 0.5, -0.5, 0.5),
         .045 * (1 - .3 * rhythm.hesitation), .012, .52 * (1 + .7 * rhythm.hesitation) * (rhythm.tempo >= 8 ? .7 : 1));
-      if (grandTime < 0 && cooldown === 0) setEnergy(charge + 1 / PEAK_INPUTS);
+      if (!thread && grandTime < 0 && cooldown === 0) setEnergy(charge + 1 / PEAK_INPUTS);
     }
     el('hint').classList.add('off');
     try {
-      if (matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(7);
+      if (!thread?.fast && matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(7);
     } catch {}
   }
   if (!viewing) addEventListener('pointerdown', unlock, { capture: true });
@@ -12865,6 +13005,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function hitHead(e) {
     const rect = cv.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - (rect.top || 0);
+    // A band can sit in front of another head. Pick the band as painted.
+    if (thread) {
+      const band = ribbonHits.findLast(p=>Math.abs(x-p.x)<=p.half+3 && Math.abs(y-p.y+1.5)<=6);
+      if (band) return band.flower;
+    }
     let best = null;
     for (const f of flowers) {
       if (f.replacement || !f.planted || !(f.headRadius > 0)) continue;
@@ -12913,7 +13058,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     lastDrag = performance.now();
   }
   function canvasDown(e, capture = true) {
-    if (viewing) return;
+    if (viewing) {
+      if (thread && e.isPrimary && e.button===0 && ['letter','review'].includes(sharePhase)) {
+        const head = hitHead(e);
+        if (head) { e.preventDefault(); inspectHead(head); }
+      }
+      return;
+    }
     if (e.button !== 0 || !e.isPrimary || panel.open || el('confirmReset').open || mode === 'lobby') return;
     e.preventDefault();
     if (menuOpen()) closeMenu();
@@ -13066,7 +13217,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (f.special === '雨') rain = 8;
     }
     const extra = !recital && f.sem.n && f.sem.v > .35 ? Math.round(f.sem.v * Math.min(3, Math.max(0, f.delivered - 1)) * .55) : 0;
+    const previous = f.steps;
     f.steps = Math.max(f.steps, Math.min(STEPS, f.delivered - 1 + extra));
+    if (b.credit && f.born === b.credit.born && f.steps > previous) noteGrowth(f,b.credit,f.steps-previous);
     openTo(f, f.steps / STEPS);
   }
   function updateBeads(dt) {
@@ -13162,7 +13315,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const cherry = flowers.find((f) => f.special === '櫻' && f.delivered > 0);
     if (cherry && MOTION === 1 && grandTime < 0 && shedClock > 2.4) {
       // After the shared finale even the idle cherry shower leaves the writer's stream alone.
-      const sample = viewing && article?.bloomed ? faceHash(cherry.slot, simTime, 32) : random();
+      const sample = thread || (viewing && article?.bloomed) ? faceHash(cherry.slot, simTime, 32) : random();
       shed(cherry, false, Math.floor(sample * 32));
       shedClock = 0;
     }
@@ -13218,16 +13371,22 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     petals.length = keep;
   }
 
+  function stemWilt(eco,sem) {
+    const gain = eco.gain || 1, base = eco.gain ? .78 : .55;
+    return eco.wilt ? Math.round(eco.wilt * gain * (base + (1 - base) * clamp01(-sem.v / 1.5)) * 200) / 200 : 0;
+  }
+  const stemBend = (dry,wilt,lush,free) =>
+    Math.round(clamp(dry + .52 * wilt * free - .16 * lush * free * (1 - dry), -.16, 1.15) * 250) / 250;
   function poseStem(f) {
     const hook=brambleHooks[f.slot];
     // A held cup stays open and strains slowly against its cane.
     const strain=hook && MOTION===1 ? .018*Math.sin(TAU*(inRoom() ? roomClock : simTime)/5000+f.slot) : 0;
-    const eco = ecologySummary();
+    const eco = thread ? (f.climate = headClimate(f)) : ecologySummary();
     const gain = eco.gain || 1, base = eco.gain ? .78 : .55;
-    const localWilt = eco.wilt ? Math.round(eco.wilt * gain * (base + (1 - base) * clamp01(-f.sem.v / 1.5)) * 200) / 200 : 0;
+    const localWilt = stemWilt(eco,f.sem);
     const localLush = eco.flourish ? Math.round(eco.flourish * gain * (base + (1 - base) * clamp01(f.sem.v / 1.5)) * 200) / 200 : 0;
     const free = 1 - clamp01(hook);
-    const bend = Math.round(clamp(visualDry + .52 * localWilt * free - .16 * localLush * free * (1 - visualDry), -.16, 1.15) * 250) / 250;
+    const bend = stemBend(visualDry,localWilt,localLush,free);
     const pitch=f.sem.n ? .087*f.sem.v*(.75+.125*f.sem.a)*(1-visualDry) : 0;
     const tiltBias = (localLush * .11 * (1 - visualDry) - localWilt * .44) * free;
     const drying=f.bendAt!==bend || f.hookAt!==hook;
@@ -13257,7 +13416,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function poseSway(f, dt) {
     f.headBasis = f.posedBasis;
     f.spread = 1 + .05*(f.shared || 0);
-    const eco = ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
+    const eco = thread ? f.climate : ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
     if (f.sem.n) f.spread += .1 * (f.sem.a / 2);
     const gain = eco.gain || 1, least = eco.gain ? .75 : .5;
     if (eco.flourish) f.spread *= 1 + .08 * eco.flourish * gain * (least + (1 - least) * clamp01(f.sem.v / 2));
@@ -13326,7 +13485,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     f.light = light;
   }
   function drawScene(dt, paint) {
-    const speed = MOTION * (0.235 + 0.125 * vigor) * (1 - .6 * stillness) * (1 - .625 * visualDry) * (mode === 'solo' ? ex.mult.spin : 1);
+    const turnRate = (0.235 + 0.125 * vigor) * (1 - .6 * stillness) * (1 - .625 * visualDry);
+    if (thread) thread.routeYaw = (thread.routeYaw + dt*turnRate) % TAU;
+    const speed = MOTION * turnRate * (mode === 'solo' ? ex.mult.spin : 1);
     const prevYaw = yaw;
     yaw = inRoom() ? ((logic.water.turn + turnSince(logic.water, roomClock)) * MOTION) % TAU : (yaw + dt * speed) % TAU;
     const dyaw = yaw - prevYaw;
@@ -14508,7 +14669,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const rx=((x+.5)*SS-centreX)/unit*(1-(CP*rz+SP*TABLE_Y)/CAMERA);
     return Math.sqrt(rx*rx+rz*rz);
   }
-  function shadeCells(x0,x1,y0,y1,hasFamilies) {
+  function visualBloomTime() {
+    return thread && sharePhase==='bloom' ? shareElapsed : grandTime;
+  }
+  function shadeCells(x0,x1,y0,y1,hasFamilies,lit) {
+    const bloom = visualBloomTime();
     const brightness = 1 - .075 * stillness;
     const hasWave = paintWordWaves(x0, x1, y0, y1);
     lum.fill(0);
@@ -14567,9 +14732,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           r *= 1 - chill;
           blue += chill * (255 - blue);
         }
-        if (grandTime >= 0) {
+        if (bloom >= 0) {
           const beam =
-            Math.max(0, 1 - Math.abs(x / cols + (0.18 * y) / rows - ((grandTime / 6) * 1.7 - 0.24)) / 0.16) * 0.52;
+            Math.max(0, 1 - Math.abs(x / cols + (0.18 * y) / rows - ((bloom / 6) * 1.7 - 0.24)) / 0.16) * 0.52;
           r += (255 - r) * beam;
           g += (247 - g) * beam;
           blue += (255 - blue) * beam;
@@ -14603,6 +14768,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
               blue=clamp(blue+((color>>16&255)-(base>>16&255))*shadow,0,255);
             }
           }
+        }
+        // Dim the ink of the visible head only, after glyph selection luminance
+        // is fixed. No mutation of the palette, depth buffer or flower state.
+        if (lit && lit[faceFlower[(a || b || c || d) >>> 24]-1]===false) {
+          r *= .17; g *= .17; blue *= .17;
         }
         ink[i] = r | (g << 8) | (blue << 16);
       }
@@ -14761,6 +14931,60 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
     }
   }
+  // null denotes an original head. Undefined means the legend is off.
+  let writerFocus;
+  const ribbonHits = [];
+  function ribbonColors(f) {
+    const head = thread.heads.get(headKey(f.slot,f.born));
+    if (!head) return [];
+    const colors = [head.who];
+    if (article.view===null) {
+      for (const a of head.colors) if (!colors.includes(a)) colors.push(a);
+    } else {
+      for (const e of head.events) if (e.index<=article.view && !colors.includes(e.a)) colors.push(e.a);
+    }
+    return colors;
+  }
+  function drawRibbons(ribbons,lit) {
+    ctx.save();
+    const focus = historyDialog.open && flowers.filter(f=>f.planted)[historyIndex];
+    ribbonHits.length = 0;
+    // A short curved band in screen space stays in front of the lower petals.
+    for (const [i,f] of flowers.entries()) {
+      const colors = ribbons[i];
+      if (!f.planted || f.replacement || f.stemScale < .9 || !colors.length) continue;
+      const half = clamp(13+f.headRadius*.09,15,22);
+      const cx = f.headX, base = f.headY+Math.max(10,f.headRadius*.72);
+      let cy = base;
+      for (const offset of [0,12,-12,24,-24]) {
+        if (!ribbonHits.some(p=>Math.abs(cx-p.x)<half+p.half+3 && Math.abs(base+offset-p.y)<11)) {
+          cy = base+offset;
+          break;
+        }
+      }
+      ribbonHits.push({x:cx,y:cy,half,flower:f});
+      ctx.globalAlpha = !lit || lit[i] ? 1 : .17;
+      const band = (x0,x1,color,width) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(cx+half*x0,cy-3*x0*x0);
+        ctx.quadraticCurveTo(cx+half*(x0+x1)/2,cy-3*x0*x1,cx+half*x1,cy-3*x1*x1);
+        ctx.stroke();
+      };
+      ctx.lineCap = 'round';
+      band(-1,1,'#100817',10);
+      ctx.lineCap = 'butt';
+      colors.forEach((a,j)=>band(2*j/colors.length-1+.02,2*(j+1)/colors.length-1-.02,
+        a===null ? '#d2c5da' : seatColors[a],6));
+      if (f===focus) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#fff4da'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(f.headX,f.headY,f.headRadius+4,0,TAU); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
   function render() {
     traceGhostEdges();
     const x0 = Math.max(0, (left >> 1) - 1),
@@ -14768,7 +14992,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const y0 = Math.max(0, (topRow >> 1) - 1),
       y1 = Math.min(rows - 1, (bottom >> 1) + 1);
     const hasFamilies = flowers.some(f => f.cat || f.turned < 64);
-    shadeCells(x0,x1,y0,y1,hasFamilies);
+    const ribbons = thread && article && flowers.map(ribbonColors);
+    const lit = ribbons && writerFocus!==undefined && ribbons.map(colors=>colors.includes(writerFocus));
+    shadeCells(x0,x1,y0,y1,hasFamilies,lit);
     chooseGlyphs(x0,x1,y0,y1,hasFamilies);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000';
@@ -14802,14 +15028,14 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     for (let i = 0; i < fallers.length; i += fallStride) {
       const f = fallers[i];
       const greyFall = mode === 'solo' && ex.kind === 'despair' && ex.phase && !ex.retreating;
-      ctx.fillStyle = greyFall ? '#837f88' : exSat < 0.999 ? exFallerColor(f.info.hue, 62, exSat) : f.tailColor;
+      ctx.fillStyle = f.credit ? f.tailColor : greyFall ? '#837f88' : exSat < 0.999 ? exFallerColor(f.info.hue, 62, exSat) : f.tailColor;
       for (let k = 0; k < f.trailSize; k += fallers.length > 48 ? 3 : 1) {
         const j = 2 * ((f.trailWrite + 6 - f.trailSize + k) % 6);
         ctx.globalAlpha = ((k + 1) / (f.trailSize + 1)) * 0.45;
         ctx.fillText(rain > 0 ? '│' : f.display, (f.trail[j] + 0.5) * cw, (f.trail[j + 1] + 0.5) * ch);
       }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = simTime < f.flashUntil ? '#fff' : greyFall ? '#bcb8c2' : exSat < 0.999 ? exFallerColor(f.info.hue, 84, exSat) : f.headColor;
+      ctx.fillStyle = f.credit ? f.headColor : simTime < f.flashUntil ? '#fff' : greyFall ? '#bcb8c2' : exSat < 0.999 ? exFallerColor(f.info.hue, 84, exSat) : f.headColor;
       ctx.fillText(f.display, (f.x + 0.5) * cw, (f.y + 0.5) * cw);
     }
     drawResonance();
@@ -14838,6 +15064,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     drawGathers();
     if (clipped) ctx.restore();
     drawExtreme();
+    if (ribbons) drawRibbons(ribbons,lit);
   }
   const preview = el('preview'),
     status = el('exportStatus');
@@ -14867,7 +15094,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         paintArc(g, w, 72, false);
         g.fillStyle = '#cfc6dc'; g.textAlign = 'center'; g.font = '12px system-ui, sans-serif';
         g.fillText('起伏 ' + article.swing.toFixed(2) + (article.path ? ' · ' + article.path : ''), w / 2, 72 + 16, w);
-        if (viewing && shareData.by) g.fillText('— ' + shareData.by, w / 2, 116, w);
+        if (thread) g.fillText(thread.data.people.map((_,a)=>writerName(thread.data,a)).join(' · '),w/2,116,w);
+        else if (viewing && shareData.by) g.fillText('— ' + shareData.by, w / 2, 116, w);
         url = shot.toDataURL('image/png');
       } else url = cv.toDataURL('image/png');
       if (!viewing) {
@@ -14942,7 +15170,41 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     else openPanel('demo');
   };
   // ---- 公開連結。只帶這次閱讀的文字、種子、速度與已經讀好的數字。 ----
-  const SHARE_LIMIT = 48000, SHARE_BYTES = 65536;
+  const SHARE_LIMIT = 48000, SHARE_BYTES = 65536, SHARE_ECO = 1;
+  const THREAD_FULL = '這束花已經裝滿了。請縮短這封信，或另起一束。';
+  function checkThread(data) {
+    const fields = (x, keys) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).every(k => keys.includes(k));
+    requireShare(fields(data, ['v','eco','seed','people','turns']) && data.v === 2);
+    const {eco, seed, people, turns} = data;
+    requireShare(Number.isSafeInteger(eco) && eco >= 1 && Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff);
+    requireShare(Array.isArray(people) && people.length >= 1 && people.length <= 2);
+    for (const p of people) requireShare(fields(p, ['n']) && typeof p.n === 'string' && articleChars(p.n).length <= 16);
+    requireShare(Array.isArray(turns) && turns.length);
+    for (const turn of turns) {
+      requireShare(fields(turn, ['a','t','quick','d','j']));
+      const {a,t,quick,d,j} = turn;
+      requireShare(Number.isInteger(a) && a >= 0 && a < people.length && typeof quick === 'boolean');
+      requireShare(typeof t === 'string' && t.trim() && (d === undefined || validShareDate(d)));
+      const read = articleTexts(t);
+      requireShare(read.texts.length && !read.truncated && (!Object.hasOwn(turn,'j') || unpackJudged(j,read.texts.length)));
+    }
+    return data;
+  }
+  function asThread(data) {
+    if (data.v === 2) return data;
+    const {seed,t,quick,d,by,judged} = data;
+    return {v:2, eco:SHARE_ECO, seed, people:[{n:by || ''}],
+      turns:[{a:0,t,quick,...(d && {d}),...(judged && {j:packJudged(judged)})}]};
+  }
+  function writerName(data,a) {
+    return data.people[a].n.trim() || (data.people.length > 1 && data.people.every(p => !p.n.trim())
+      ? ['第一位','第二位','第三位'][a] : '有人');
+  }
+  function sharedTurn(data, i = data.turns?.length - 1) {
+    if (data.v === 1) return data;
+    const turn = data.turns[i];
+    return {...turn,by:writerName(data,turn.a),judged:turn.j && unpackJudged(turn.j,articleTexts(turn.t).texts.length)};
+  }
   function articleData(a) {
     return {v: 1, t: a.t, seed: a.seed, quick: a.quick, ...(a.readings && {judged: a.readings})};
   }
@@ -15023,7 +15285,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const [year, month, day] = d.split('-').map(Number);
     return year + ' 年 ' + month + ' 月 ' + day + ' 日';
   }
-  async function encodeShare({v, t, seed, quick, by, d, judged}) {
+  async function encodeShare(input) {
+    if (input.v === 2) return encodePayload(checkThread(input));
+    const {v, t, seed, quick, by, d, judged} = input;
     const data = {v, t, seed, quick};
     if (by) data.by = by;
     if (validShareDate(d)) data.d = d;
@@ -15031,14 +15295,17 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       data.j = packJudged(judged);
       requireShare(unpackJudged(data.j, articleTexts(t).texts.length));
     }
+    return encodePayload(data);
+  }
+  async function encodePayload(data,measureOnly=false) {
     let bytes = new TextEncoder().encode(JSON.stringify(data));
     requireShare(bytes.length <= SHARE_BYTES);
     let compressor;
     try { compressor = new CompressionStream('deflate-raw'); } catch {}
     if (compressor) bytes = await shareStream(bytes, compressor, SHARE_LIMIT);
-    const payload = (compressor ? 'd' : 'u') + shareBase64(bytes);
-    requireShare(payload.length <= SHARE_LIMIT);
-    return payload;
+    const length = 1 + Math.ceil(bytes.length*4/3); // Base64url omits the padding.
+    requireShare(length <= SHARE_LIMIT);
+    return measureOnly ? length : (compressor ? 'd' : 'u') + shareBase64(bytes);
   }
   async function decodeShare(payload) {
     try {
@@ -15051,7 +15318,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         try { decoder = new DecompressionStream('deflate-raw'); } catch {}
         bytes = decoder ? await shareStream(bytes, decoder, SHARE_BYTES) : inflateShare(bytes);
       }
-      const {v, t, seed, quick, by, d, j} = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+      const wire = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+      if (wire.v === 2) return checkThread(wire);
+      const {v, t, seed, quick, by, d, j} = wire;
       requireShare(v === 1 && typeof t === 'string' && t.trim() && typeof quick === 'boolean');
       requireShare(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff);
       requireShare(by === undefined || (typeof by === 'string' && articleChars(by).length <= 16));
@@ -15181,12 +15450,15 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const dated = el('shareDate').checked;
       const payload = await encodeShare({...source, by, d: dated ? localDate() : undefined});
       if (dated !== el('shareDate').checked || source !== shareSource || by !== el('shareBy').value.trim()) return;
-      const url = location.href.split(/[?#]/)[0] + '#s=' + payload;
-      shareUrl.value = url;
-      shareStatus.textContent = '連結共 ' + url.length + ' 個字元。' + (url.length > 8000 ? '有些聊天軟體可能會截斷，請確認對方收到完整連結。' : '');
-      el('shareSend').hidden = false;
+      showShareLink(payload);
     } catch { shareStatus.textContent = '這段話或讀數太長，請縮短文章再試。'; }
   };
+  function showShareLink(payload) {
+    const url = location.href.split(/[?#]/)[0] + '#s=' + payload;
+    shareUrl.value = url;
+    shareStatus.textContent = '連結共 ' + url.length + ' 個字元。' + (url.length > 8000 ? '有些聊天軟體可能會截斷，請確認對方收到完整連結。' : '');
+    el('shareSend').hidden = false;
+  }
   el('shareSend').onclick = async () => {
     const url = shareUrl.value;
     if (!url) return;
@@ -15204,6 +15476,297 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
   };
 
+  // Each event belongs to a sentence and a particular head, even when its stem is reused.
+  const headKey = (slot,born) => slot + '/' + born;
+  function noteBirth(f,credit) {
+    const {slot,born} = f, who = credit?.a ?? null;
+    const head = {slot,born,who,index:credit?.index ?? -1,events:[],wilt:0,balance:thread.data.people.map(()=>0),
+      colors:who === null ? [] : [who]};
+    thread.heads.set(headKey(slot,born),head);
+    if (credit) thread.records[credit.index].planted.push({slot,born});
+  }
+  function noteGrowth(f,{index,a},steps) {
+    const {slot,born} = f, head = thread.heads.get(headKey(slot,born));
+    const list = thread.records[index].growth;
+    let event = list.find(e=>e.slot===slot && e.born===born);
+    if (!event) {
+      event = {slot,born,index,a,steps:0};
+      list.push(event);
+      head.events.push(event);
+      if (!head.colors.includes(a)) head.colors.push(a);
+    }
+    event.steps += steps;
+  }
+  // A sentence fixes its own targets before the next one starts. Its letters can
+  // finish travelling later. Neither screen projection nor camera speed enters here.
+  const MOVE_THRESHOLD = .048;
+  const stillClimate = {wilt:0,flourish:0};
+  function markPoses(mark,index) {
+    const record = thread.records[index], {eco,ownV} = article.sentences[index];
+    const drive = -.35*ownV - .25*eco.vitality;
+    const previous = thread.records[index-1]?.poses;
+    record.poses = mark.rows.map(({shot:{slot},born,sem},i)=>{
+      const p = slots[slot];
+      let distance = Infinity;
+      for (const hit of record.landings) {
+        const q = slots[hit.slot];
+        distance = Math.min(distance,Math.hypot(p.wx-q.wx,p.wy-q.wy,p.wz-q.wz));
+      }
+      const d = Number.isFinite(distance) ? milli(distance) : null;
+      const opposing = clamp01(Math.sign(drive)*sem.v/2);
+      const near = d===null ? 0 : clamp01(1-(d/1.05)**2)**2 * (1-.45*opposing*clamp01(d/.6));
+      const weight = milli(.04 + .96*near);
+      const prior = previous?.[i];
+      const cold = prior?.born===born ? prior.climate.wilt : 0;
+      // A distant warm reply releases only part of a previous bend.
+      const local = milli(cold*(1-weight) + weight*drive);
+      const climate = {wilt:Math.max(0,local),flourish:Math.max(0,-local),gain:eco.gain};
+      const cane = brambleCanes.find(c=>c.slot===slot);
+      const free = cane ? 1-Math.fround(caneHold(cane,mark.bramble)) : 1;
+      // Only the downward part of the actual stem bend. Drought and the
+      // mechanical tug of a cane are not credited to a writer.
+      const bend = stemBend(0,stemWilt(climate,sem),0,free);
+      return {slot,born,v:sem.v,d,weight,climate,free,wilt:bend};
+    });
+  }
+  function headClimate(f) {
+    if (!article) return stillClimate;
+    const index = article.view ?? article.marks.length-1, i = f.mat-10;
+    const pose = thread.records[index]?.poses?.[i];
+    if (!pose || pose.born!==f.born) return stillClimate;
+    const to = pose.climate;
+    if (article.view!==null || article.bloomed || MOTION<1) return to;
+    const t = smooth(clamp01((simTime-article.marks[index].at)/550));
+    if (t===1) return to;
+    const prior = thread.records[index-1]?.poses?.[i];
+    const from = prior?.born===f.born ? prior.climate : stillClimate;
+    return {gain:to.gain,wilt:from.wilt*(1-t)+to.wilt*t,flourish:from.flourish*(1-t)+to.flourish*t};
+  }
+  function settleSentence(mark,index) {
+    const record = thread.records[index], {a} = record, {eco} = article.sentences[index];
+    record.dry = mark.dry;
+    if (eco.biome !== thread.biome) {
+      thread.biome = eco.biome;
+      if (eco.label) record.season = eco.biomeName || eco.label;
+    }
+    for (const row of mark.rows) delete row.f;
+    for (const {slot,born,wilt} of record.poses) {
+      const head = thread.heads.get(headKey(slot,born));
+      const from = head.wilt, delta = milli(wilt-from);
+      head.wilt = wilt;
+      if (delta<0) head.balance = head.balance.map(value=>value*(wilt/from));
+      if (Math.abs(delta)<=MOVE_THRESHOLD) continue;
+      const event = {slot,born,index,a,delta,from,to:wilt};
+      if (delta>0) head.balance[a] += delta;
+      if (!head.colors.includes(a)) head.colors.push(a);
+      record.moves.push(event);
+      head.events.push(event);
+    }
+  }
+  function settleThread() {
+    if (!article || article.bloomed) return;
+    const marks = article.marks;
+    while (thread.settled < marks.length && marks[thread.settled].rows.every(r=>r.final)) {
+      const i = thread.settled++;
+      settleSentence(marks[i],i);
+    }
+    if (!articleReady(article) || fallers.length || beads.length) return;
+    article.bloomed = true;
+    article.from = null;
+    thread.ends.push({typed,fed,ticks:thread.ticks,history:{...living.s},bramble,weeds:proseState.weeds,
+      flowers:flowers.map(({slot,born,steps,delivered,planted})=>({slot,born,steps,delivered,planted}))});
+    stopRecital();
+  }
+  function threadAccounts() {
+    if (!thread) return [];
+    const rows = thread.data.people.map((_,a)=>({a,planted:0,steps:0,down:new Set(),up:new Set()}));
+    for (const {a,planted,growth,moves} of thread.records) {
+      const row = rows[a];
+      row.planted += planted.length;
+      for (const e of growth) row.steps += e.steps;
+      for (const e of moves) (e.delta>0 ? row.down : row.up).add(headKey(e.slot,e.born));
+    }
+    return rows.map(r=>({...r,down:r.down.size,up:r.up.size}));
+  }
+  function sentenceExcerpt(chars) {
+    if (chars.length<=14) return chars.join('');
+    const prefix = chars.slice(0,14);
+    const stop = prefix.findLastIndex(c=>/[，、。；：！？,.!?:;\s]/u.test(c));
+    return prefix.slice(0,stop>0 ? stop : 14).join('').trimEnd()+'…';
+  }
+  const quoteSentence = i => '「' + sentenceExcerpt(articleChars(article.sentences[i].text)) + '」';
+  function flowerHistory(slot,born,until = Infinity) {
+    const head = thread?.heads.get(headKey(slot,born));
+    if (!head || head.index > until) return null;
+    const name = a => writerName(thread.data,a), {who,index} = head;
+    const s = article.sentences[index];
+    const lines = [who === null ? '原本就在。' : name(who)+'種下（第 '+(s.turn+1)+' 封第 '+s.number+' 句）。'];
+    const events = head.events.filter(e=>e.index<=until).sort((a,b)=>a.index-b.index);
+    for (let i=0;i<events.length;i++) {
+      const e = events[i];
+      const by = name(e.a);
+      if (e.steps) {
+        let steps = e.steps;
+        while (events[i+1]?.steps && events[i+1].a===e.a) steps += events[++i].steps;
+        lines.push(by+'養大了 '+steps+' 步。');
+      } else lines.push(by+'的'+quoteSentence(e.index)+'讓它'+(e.delta<0 ? '抬起頭' : e.from>MOVE_THRESHOLD ? '垂得更深' : '開始低垂')+'。');
+    }
+    if (thread.records.some(r=>r.index>=index && r.index<=until && r.dry>0)) lines.push('這段時間也曾自然缺水。');
+    return copy({...head,events,text:lines.join('')});
+  }
+  function threadPath() {
+    return thread.records.filter(r=>r.season).map((r,i)=>writerName(thread.data,r.a)+
+      (i ? '的'+quoteSentence(r.index)+'走進' : '帶它走進')+r.season).join(' → ');
+  }
+
+  // Both players use the same clock. A recap or a reply form consumes no ticks.
+  const TURN_GAP = 60;
+  let draftThread = null, threadFraction = 0, rebuildTimer;
+  function turnLabel(data,i) {
+    const {a,d} = data.turns[i];
+    return '第 '+(i+1)+' 封 · '+writerName(data,a)+(d ? ' · '+displayDate(d) : '');
+  }
+  function threadTick(paint) {
+    thread.ticks++;
+    update(1/60,paint,true);
+  }
+  function threadStill() {
+    if (dustDirty) collectGrains();
+    drawScene(0,true);
+    updateTags(0,true);
+    render();
+  }
+  function playTurn() {
+    const {data,index} = thread;
+    const turn = sharedTurn(data,index);
+    if (index>0) {
+      life.endAt = 0;
+      if (life.said.closing) { life.said.until = 0; showWhisper(); }
+    }
+    thread.fast = !thread.all && index < data.turns.length-1;
+    if (!thread.fast) {
+      lineInk.style.color = lastGlyph.style.color = seatColors[turn.a];
+      el('shareCancel').hidden = true;
+      el('shareToggle').hidden = false;
+      sharePhaseTo('reading');
+      el('shareToggle').focus({preventScroll:true});
+    }
+    startArticle(turn.t,turn.quick,turn.judged,data.seed);
+    if (!thread.fast) {
+      el('shareProgress').hidden = true;
+      el('shareLive').textContent = turnLabel(data,index);
+    }
+  }
+  function nextTurn() {
+    for (let tick=0;tick<TURN_GAP;tick++) threadTick(false);
+    thread.index++;
+    playTurn();
+  }
+  function rebuildBatch() {
+    if (!thread?.fast) return;
+    const begin = performance.now(), originalSound = soundOn;
+    soundOn = false;
+    try {
+      if (article.bloomed) nextTurn();
+      if (!thread.fast) return;
+      // Test the time every few steps, including when the screen is not repainting.
+      do {
+        for (let i=0;i<16 && !article.bloomed;i++) threadTick(false);
+      } while (!article.bloomed && performance.now()-begin < 12);
+    } finally {
+      soundOn = originalSound;
+      thread.rebuildMs += performance.now()-begin;
+    }
+    thread.batches++;
+    const label = turnLabel(thread.data,thread.index)+'（共回顧 '+(thread.data.turns.length-1)+' 封）';
+    if (article.bloomed) {
+      threadStill();
+      el('shareProgress').textContent = label+' · '+quoteSentence(article.sentences.length-1);
+    } else {
+      el('shareProgress').textContent = '回顧 '+label+' · '+Math.floor(100*recital.typed/recital.total)+'%';
+    }
+    rebuildTimer = setTimeout(rebuildBatch,article.bloomed && !reducedShare ? 750 : 0);
+  }
+  function playThread(data,all=false,append=false) {
+    clearTimeout(rebuildTimer);
+    choicesDue = false;
+    threadFraction = 0;
+    syncDryConstants(1);
+    setSharePanel(false);
+    el('shareEnd').hidden = el('shareActions').hidden = el('shareLetter').hidden = true;
+    el('shareCard').hidden = el('shareVeil').hidden = el('shareSkip').hidden = true;
+    el('shareToggle').hidden = true;
+    el('shareText').classList.remove('canView');
+    el('shareLive').textContent = '';
+    sharedText(data);
+    showWriters(data);
+    if (append) {
+      thread.data = data;
+      for (const h of thread.heads.values()) while (h.balance.length<data.people.length) h.balance.push(0);
+      nextTurn();
+      return;
+    }
+    closeArticle();
+    thread = {data,all,index:0,carry:{},records:[],heads:new Map(),ranges:[],settled:0,ends:[],
+      ticks:0,routeYaw:-.38,batches:0,rebuildMs:0};
+    if (!all && data.turns.length>1) {
+      sharePhaseTo('rebuild');
+      el('shareProgress').hidden = el('shareCancel').hidden = false;
+      el('shareProgress').textContent = '正在回顧前 '+(data.turns.length-1)+' 封信';
+      el('shareCancel').focus({preventScroll:true});
+    }
+    playTurn();
+    if (thread.fast) rebuildTimer = setTimeout(rebuildBatch,0);
+  }
+  function cancelThread() {
+    clearTimeout(rebuildTimer);
+    stopRecital();
+    closeArticle();
+    thread = draftThread = null;
+    choicesDue = false;
+    setSharePanel(false);
+    el('shareEnd').hidden = el('shareToggle').hidden = el('shareProgress').hidden = el('shareCancel').hidden = true;
+    writerFocus = undefined;
+    ribbonHits.length = 0;
+    el('shareKey').hidden = true;
+    lineInk.style.color = lastGlyph.style.color = '';
+    el('shareCard').inert = false;
+    el('shareCard').hidden = el('shareVeil').hidden = false;
+    el('shareVeil').style.opacity = '1';
+    el('shareRead').setAttribute('aria-expanded','false');
+    sharePhaseTo('sealed');
+    el('shareStart').focus();
+  }
+  function advanceThread(seconds,paint) {
+    if (thread.fast || (['letter','review'].includes(sharePhase) && !choicesDue)) return;
+    threadFraction += seconds*60;
+    const ticks = Math.floor(threadFraction+1e-8);
+    threadFraction -= ticks;
+    let redraw = false;
+    for (let i=0;i<ticks;i++) {
+      if (sharePhase === 'reading') {
+        threadTick(paint && i===ticks-1);
+        redraw = true;
+        if (article.bloomed) {
+          if (thread.index+1<thread.data.turns.length) nextTurn();
+          else {
+            setSharePanel(false);
+            sharePhaseTo(reducedShare ? 'pause' : 'bloom');
+            if (!reducedShare) { shimmer(22,true); toast('繁花齊放'); }
+          }
+        }
+      } else if (sharePhase === 'bloom') {
+        shareElapsed += 1/60;
+        if (shareElapsed+1e-9 >= 6) sharePhaseTo('pause');
+        redraw = true;
+      } else shareClosing(1/60);
+    }
+    if (redraw && paint) {
+      if (sharePhase==='reading') render();
+      else threadStill();
+    }
+  }
+
   // Keep the letter clock outside the bouquet. A sealed letter only needs the initial still.
   const originalTitle = el('pageTitle').textContent, reducedShare = MOTION < 1;
   let sharePhase = '', shareElapsed = 0, readAhead = false, choicesDue = false;
@@ -15215,6 +15778,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (quiet && document.activeElement === el('shareToggle')) el('shareToggle').blur();
     el('shareToggle').inert = quiet;
     el('arc').inert = phase !== 'review';
+    el('shareKey').inert = quiet || phase==='rebuild';
   }
   function shareMeta(data) {
     // Use a private writer for the same punctuation, line breaks, tempo and jitter as updateRecital.
@@ -15297,34 +15861,161 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       revealSentence();
     }
   }
+  function selectWriter(a) {
+    writerFocus = writerFocus===a ? undefined : a;
+    el('shareOriginal').setAttribute('aria-pressed',String(writerFocus===null));
+    Array.from(el('shareLegend').children).forEach((node,i)=>{
+      node.setAttribute('aria-pressed',String(writerFocus===i));
+    });
+    // Reuse the most recent raster. No tick, new projection or random draw.
+    render();
+  }
+  function showWriters(data) {
+    writerFocus = undefined;
+    el('shareKey').hidden = false;
+    const original = el('shareOriginal');
+    original.setAttribute('aria-pressed','false');
+    original.onclick = () => selectWriter(null);
+    el('shareLegend').replaceChildren(...data.people.map((_,a)=>{
+      const node = button(writerName(data,a),()=>selectWriter(a));
+      node.type = 'button';
+      node.setAttribute('aria-pressed','false');
+      node.style.color = seatColors[a];
+      return node;
+    }));
+  }
+  function sharedText(data) {
+    highlighted = -1;
+    sharedLines = [];
+    const nodes = [];
+    (data.turns || [data]).forEach(({a,t},turn)=>{
+      if (data.turns) {
+        const title = document.createElement('b');
+        title.textContent = turnLabel(data,turn);
+        title.style.color = seatColors[a];
+        nodes.push(title);
+      }
+      const ends = [], chars = articleChars(t);
+      articleSentences(t,ends);
+      ends.forEach((end,i)=>{
+        const index = sharedLines.length;
+        const node = textSpan(chars.slice(ends[i-1] || 0,i===ends.length-1 ? chars.length : end).join(''));
+        if (!readAhead || (draftThread && turn===data.turns.length-1)) node.classList.add('unread');
+        node.onclick = () => viewArticle(index);
+        node.addEventListener('keydown',e=>{
+          if (e.key==='Enter' || e.key===' ') { e.preventDefault(); viewArticle(index); }
+        });
+        nodes.push(node);
+        sharedLines.push(node);
+      });
+    });
+    el('shareText').replaceChildren(...nodes);
+    el('shareText').scrollTop = 0;
+  }
+  const replyDialog = el('shareReply'), historyDialog = el('shareHistory');
+  let replyFocus, historyIndex = 0, historyFocus;
+  function inspectHead(f) {
+    if (!thread || !f || !['letter','review'].includes(sharePhase)) return;
+    const list = flowers.filter(g=>g.planted);
+    historyIndex = list.indexOf(f);
+    const history = flowerHistory(f.slot,f.born,article.view ?? Infinity);
+    if (!history) return;
+    if (!historyDialog.open) {
+      historyFocus = document.activeElement;
+      historyDialog.showModal();
+      el('shareHistoryText').focus();
+    }
+    const number = '第 '+(historyIndex+1)+'／'+list.length+' 朵';
+    el('shareHistoryText').textContent = number+'。'+history.text;
+    el('shareHistoryText').scrollTop = 0;
+    threadStill();
+  }
+  function stepHistory(by) {
+    const list = flowers.filter(f=>f.planted);
+    inspectHead(list[(historyIndex+by+list.length)%list.length]);
+  }
+  el('shareInspect').onclick = () => stepHistory(0);
+  el('sharePrev').onclick = () => stepHistory(-1);
+  el('shareNext').onclick = () => stepHistory(1);
+  el('shareHistoryClose').onclick = () => {
+    historyDialog.close();
+    threadStill();
+    (historyFocus && historyFocus!==document.body ? historyFocus : el('shareInspect')).focus();
+  };
+  const replyAuthor = data => 1-data.turns.at(-1).a;
+  function editReply() {
+    if (!viewing || !shareData) return;
+    if (sharePhase==='stopped') return leaveShare('write');
+    setSharePanel(false);
+    if (article.view!==null) viewArticle(null);
+    const data = asThread(shareData), a = replyAuthor(data);
+    replyFocus = draftThread ? el('shareRewrite') : el('shareWrite');
+    if (!draftThread && !el('shareDraftText').value) el('shareName').value = data.people[a]?.n || '';
+    el('shareReplyTitle').textContent = '第 '+(data.turns.length+1)+' 封 · 回給'+writerName(data,data.turns.at(-1).a);
+    el('shareReplyStatus').textContent = '';
+    replyDialog.showModal();
+    el('shareDraftText').focus();
+  }
+  let replyAttempt = 0;
+  el('shareReplyClose').onclick = () => {
+    replyAttempt++;
+    replyDialog.close();
+    replyFocus.focus();
+  };
+  replyDialog.addEventListener('input',()=>{ replyAttempt++; el('shareReplyStatus').textContent = ''; });
+  el('sharePreviewReply').onclick = async () => {
+    if (!replyDialog.open) return;
+    const desc = el('shareReplyStatus'), t = el('shareDraftText').value, n = el('shareName').value.trim();
+    if (!t.trim()) { desc.textContent = '請寫一段話。'; return; }
+    if (articleChars(n).length>16) { desc.textContent = '署名最多十六字。'; return; }
+    if (articleTexts(t).truncated) { desc.textContent = '每封最多 1,500 字，請縮短這封信。'; return; }
+    const data = copy(asThread(shareData)), a = replyAuthor(data), token = ++replyAttempt;
+    data.people[a] = {n};
+    data.turns.push({a,t,quick:el('shareQuick').checked,...(el('shareDated').checked && {d:localDate()})});
+    // Preflight both byte limits. No outgoing URL or change to the received thread yet.
+    try { await encodePayload(checkThread(data),true); }
+    catch { if (token===replyAttempt) desc.textContent = THREAD_FULL; return; }
+    if (!replyDialog.open || token!==replyAttempt) return;
+    replyDialog.close();
+    const append = thread?.data===shareData && !draftThread;
+    draftThread = data;
+    playThread(data,false,append);
+  };
+  el('shareConfirm').onclick = async () => {
+    if (!draftThread || !article?.bloomed) return;
+    clearShareLink();
+    el('shareByLabel').hidden = el('shareDateLabel').hidden = el('shareMake').hidden = true;
+    el('shareNotice').hidden = false;
+    el('shareHeading').textContent = '分享這束花';
+    el('shareHint').textContent = '共 '+draftThread.turns.length+' 封信。請確認可以一起分享。';
+    shareDialog.showModal();
+    try {
+      const payload = await encodeShare(draftThread);
+      if (!shareDialog.open) return;
+      showShareLink(payload);
+      el('shareSend').focus();
+    } catch { shareStatus.textContent = THREAD_FULL; }
+  };
+  el('shareCancel').onclick = cancelThread;
+  el('shareNew').onclick = () => leaveShare('write');
+  el('shareRewrite').onclick = editReply;
+
   function playSharedArticle() {
     if (!['opening','replay'].includes(sharePhase)) return;
+    if (draftThread || shareData.v===2) return playThread(draftThread || shareData);
     sharePhaseTo('reading');
     const {t, seed, quick, judged} = shareData;
     el('shareCard').hidden = el('shareVeil').hidden = el('shareSkip').hidden = true;
     el('shareToggle').hidden = false;
     el('shareText').classList.remove('canView');
     el('shareLive').textContent = '';
-    const ends = [], chars = articleChars(t);
-    articleSentences(t, ends);
-    sharedLines = ends.map((end, i) => {
-      const node = textSpan(chars.slice(ends[i - 1] || 0, i === ends.length - 1 ? chars.length : end).join(''));
-      if (!readAhead) node.classList.add('unread');
-      node.onclick = () => viewArticle(i);
-      node.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); viewArticle(i); }
-      });
-      return node;
-    });
-    highlighted = -1;
-    el('shareText').replaceChildren(...sharedLines);
-    el('shareText').scrollTop = 0;
+    sharedText(shareData);
     startArticle(t, quick, judged, seed);
     el('shareToggle').focus({preventScroll:true});
   }
   function openShareLetter() {
     sharePhaseTo('letter');
-    const {t, by, d} = shareData;
+    const {t, by, d} = sharedTurn(thread?.data || shareData);
     const paragraphs = t.match(/[^\r\n]+(?:[\r\n]+)?|[\r\n]+/g);
     el('shareBody').replaceChildren(...paragraphs.map((text,i) => {
       const node = textSpan(text);
@@ -15335,7 +16026,16 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('shareSignature').textContent = by ? '— ' + by : '';
     el('shareWritten').hidden = !d;
     el('shareWritten').textContent = d ? displayDate(d) : '';
-    el('sharePath').textContent = '這篇走過的路　' + (article.path || '還沒換季');
+    if (thread) article.path = threadPath();
+    el('sharePath').textContent = (thread ? '這束花走過的路　' : '這篇走過的路　') + (article.path || '還沒換季');
+    el('shareTotals').hidden = el('shareInspect').hidden = !thread;
+    historyIndex = 0;
+    if (thread) el('shareTotals').textContent = threadAccounts().map(r=>writerName(thread.data,r.a)+
+      '種下 '+r.planted+' 朵，養大 '+r.steps+' 步，讓 '+r.down+' 朵低垂、'+r.up+' 朵抬頭。').join('\n');
+    el('shareNew').hidden = false;
+    el('shareWrite').hidden = !!draftThread;
+    if (!draftThread) el('shareWrite').textContent = by ? '回一段給'+by : '我也來寫一段';
+    el('shareRewrite').hidden = el('shareConfirm').hidden = !draftThread;
     el('shareEnd').hidden = el('shareLetter').hidden = el('shareSave').hidden = false;
     el('sharePaper').scrollTop = 0;
     el('shareLive').textContent = '信攤開了。' + el('sharePath').textContent;
@@ -15351,7 +16051,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('arc').focus({preventScroll:true});
   }
   function shareClosing(dt) {
-    if (sharePhase === 'reading' && article?.bloomed && grandTime < 0) {
+    if (!thread && sharePhase === 'reading' && article?.bloomed && grandTime < 0) {
       setSharePanel(false);
       sharePhaseTo('pause');
       return;
@@ -15368,20 +16068,28 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     } else if (choicesDue && t + 1e-9 >= (reducedShare ? .35 : 1.5)) {
       choicesDue = false;
       el('shareActions').hidden = false;
-      el('shareLive').textContent = '可以收下這束花、再看一次，或寫一段話。';
+      el('shareLive').textContent = draftThread ? '可以重寫，或確認並產生連結。' :
+        thread ? '可以點花看履歷、收下花束、重播或回信。' : '可以收下這束花、再看一次，或寫一段話。';
     }
   }
   function shareEscape() {
+    if (replyDialog.open) return el('shareReplyClose').onclick();
+    if (historyDialog.open) return el('shareHistoryClose').onclick();
+    if (writerFocus!==undefined) return selectWriter();
+    if (sharePhase==='rebuild') return cancelThread();
     if (sharePhase === 'opening' || sharePhase === 'replay') return playSharedArticle();
     if (sharePhase === 'letter') return foldShareLetter();
     if (sharePhase === 'sealed' && !el('sharePreview').hidden) return el('shareRead').onclick();
     if (!el('sharePanel').hidden) return el('shareFold').onclick();
     if (sharePhase === 'review' && article.view !== null) return viewArticle(null);
     if (sharePhase !== 'reading' || !recital || article.done) return;
+    if (thread) return cancelThread();
     stopRecital();
     sharePhaseTo('stopped');
     el('shareEnd').hidden = el('shareActions').hidden = false;
     el('shareLetter').hidden = el('shareSave').hidden = true;
+    el('shareNew').hidden = true;
+    el('shareWrite').textContent = '我也來寫一段（另起一束）';
     el('shareReplay').focus();
   }
   async function openSharedArticle() {
@@ -15395,12 +16103,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       el('shareBack').focus();
       return;
     }
-    const title = (shareData.by || '有人') + '寫了一段話給你';
+    const last = sharedTurn(shareData), count = shareData.turns?.length;
+    const title = (last.by || '有人') + (count>1 ? '回了一段給你 · 第 '+count+' 封' : '寫了一段話給你');
     el('pageTitle').textContent = title + ' · 鍵落成花';
     el('shareTitle').textContent = title;
-    el('shareMeta').textContent = shareMeta(shareData);
-    el('shareWrite').textContent = shareData.by ? '回一段給' + shareData.by : '我也來寫一段';
-    buildSeal(shareData.by);
+    el('shareMeta').textContent = shareMeta(last) + (count && shareData.eco!==SHARE_ECO ? '。這串信是舊版寫的，花的樣子可能和當時不同' : '');
+    el('shareWrite').textContent = last.by ? '回一段給' + last.by : '我也來寫一段';
+    buildSeal(count ? shareData.people[last.a].n.trim() : last.by);
     el('shareSeal').hidden = el('shareQuiet').hidden = el('shareStart').hidden = el('shareRead').hidden = false;
     el('shareStart').focus({preventScroll:true});
   }
@@ -15411,7 +16120,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   el('shareRead').onclick = () => {
     const open = el('sharePreview').hidden;
-    if (open) { readAhead = true; el('sharePreview').textContent = shareData.t; }
+    if (open) { readAhead = true; el('sharePreview').textContent = shareData.v===1 ? shareData.t : shareData.turns.map((r,i)=>turnLabel(shareData,i)+'\n'+r.t).join('\n\n'); }
     el('sharePreview').hidden = !open;
     el('shareRead').setAttribute('aria-expanded', String(open));
     el('shareRead').textContent = open ? '收起全文' : '先讀全文';
@@ -15422,7 +16131,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   el('shareSkip').onclick = playSharedArticle;
   el('shareFoldLetter').onclick = foldShareLetter;
   el('shareSave').onclick = exportPng;
-  el('shareWrite').onclick = () => leaveShare('write');
+  el('shareWrite').onclick = editReply;
   el('shareBack').onclick = () => leaveShare('solo');
   el('shareToggle').onclick = () => setSharePanel(el('sharePanel').hidden);
   el('shareFold').onclick = () => { setSharePanel(false); el('shareToggle').focus(); };
@@ -15518,7 +16227,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (inRoom()) tickRoom();
     else {
       soloClock = virtual ? soloClock + dt * 1000 : Math.max(soloClock, Date.now() + soloOffset);
-      if (virtual) soloOffset = soloClock - Date.now();
+      if (virtual && !thread) soloOffset = soloClock - Date.now();
       quiet += dt;
       // The dramatic clock owns the weather while it brakes or holds.
       if (!drama.kind || drama.kind === 'echo') rhythmDrift += dt * (rhythmPace() - 1);
@@ -15561,7 +16270,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     vigor += (Math.min(1, rate / 7) - vigor) * Math.min(1, dt * (rate / 7 > vigor ? 4 : 0.9));
     // The flowers are changed here, before this frame is drawn, never in the middle of one.
     // An article ends in full bloom too, once the bouquet of every sentence, the last included, has been noted.
-    if (article && !article.bloomed && articleReady(article)) { article.bloomed = true; setEnergy(1); }
+    if (!thread && article && !article.bloomed && articleReady(article)) { article.bloomed = true; setEnergy(1); }
     if (article && article.wanted !== undefined && articleReady(article)) viewArticle(article.wanted,true);
     growth += (1 - Math.exp(-(articleShot()?.fed ?? fed) / 90) - growth) * Math.min(1, dt * 2);
     if (dustDirty) collectGrains();
@@ -15590,6 +16299,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (t === 1) {
         if (f.seat === undefined) {
           f.bead = startBead(f.target, f.c, f.info.hue);
+          if (f.credit) { f.bead.credit = f.credit; f.bead.color = seatColors[f.credit.a]; }
           extremeFallerLanded(f.c);
           if (waterLanding(soloWater, Math.round(soloClock))) soundRelief();
           if (f.waterBonus && soloWater.base > 0) {
@@ -15609,7 +16319,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (article && article.unsettled.length) articleSettle();
     updateTags(dt, paint);
     soundscapeTick(dt);
-    if (viewing && dt) shareClosing(dt);
+    if (thread && dt) settleThread();
+    else if (viewing && dt) shareClosing(dt);
     if (paint) {
       updateMound();
       if (cardFlower) positionCard();
@@ -15659,6 +16370,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       requestAnimationFrame(frame);
       return;
     }
+    if (thread) {
+      if (!paused) advanceThread(Math.max(0,Math.min(.25,elapsed)),true);
+      if (!thread.fast && now-hudT>120) { hudT=now; hud(); }
+      requestAnimationFrame(frame);
+      return;
+    }
     if (!paused) {
       update(dt);
       render();
@@ -15682,6 +16399,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   addEventListener('resize', () => {
     resize();
     keyboardViewport();
+    if (thread && !thread.fast) { threadStill(); hud(); }
   });
   const SHAPE_KEY = 'keyfall.shape.v1';
   const shapeKinds = BASE_KINDS;
@@ -15799,9 +16517,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       restoreShape();
       retainShape = true;
     }
-    update(0);
-    render();
-    hud();
+    update(0,!thread?.fast,!!thread);
+    if (!thread?.fast) { render(); hud(); }
   }
   // The room model contains JSON values only. Time is in server milliseconds.
   // Its hash is taken at the cursor, before any projection to the viewer's clock.
@@ -17923,8 +18640,16 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   window.__kf = Object.freeze({
     share: Object.freeze({
-      encode: encodeShare, decode: decodeShare,
+      encode: encodeShare, decode: decodeShare, eco: SHARE_ECO,
+      history: flowerHistory, accounts: threadAccounts,
+      playAll() { if (viewing && shareData?.v===2 && sharePhase==='sealed') playThread(shareData,true); },
       state: () => ({viewing, phase: sharePhase, error: shareError, data: shareData && copy(shareData),
+        thread:copy(thread?.data || (shareData?.v===2 ? shareData : null)),
+        turns:thread ? thread.ranges.map((r,i)=>copy({...r,endState:thread.ends[i] || null,
+          sentences:article.sentences.slice(r.start,r.end),marks:article.marks.slice(r.start,r.end).map(m=>({
+            typed:m.typed,fed:m.fed,bramble:m.bramble,weeds:m.weeds,living:m.living,flowers:m.rows.map(row=>({...row.shot,born:row.born}))}))})) : [],
+        heads:thread ? flowers.filter(f=>f.planted).map(({slot,born,steps,delivered,headX,headY,bendAt,spread})=>({slot,born,steps,delivered,headX,headY,bend:bendAt,spread})) : [],
+        records:thread ? copy(thread.records) : [], batches:thread?.batches || 0, rebuildMs:thread?.rebuildMs || 0,
         article: article && copy(articleData(article))})
     }),
     living: livingAPI,
@@ -18065,10 +18790,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const frames = Math.ceil(clamp(Number(seconds) || 0, 0, 30) * 60);
       for (let i = 0; i < frames; i++) {
         if (viewing && shareOpening(1 / 60)) continue;
-        update(1 / 60, i === frames - 1, true);
+        if (thread) advanceThread(1/60,false);
+        else update(1 / 60, i === frames - 1, true);
       }
-      if (viewing && ['sealed','opening','replay'].includes(sharePhase)) return;
-      render();
+      if (viewing && ['sealed','opening','replay','rebuild'].includes(sharePhase)) return;
+      if (thread) threadStill(); else render();
       hud();
     },
     state: () => ({
