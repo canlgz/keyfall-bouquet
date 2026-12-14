@@ -19,7 +19,7 @@ class NodeElement {
     const classes = new Set();
     this.classList = { add: c => classes.add(c), remove: (...list) => list.forEach(c => classes.delete(c)), contains: c => classes.has(c),
       toggle: (c, on = !classes.has(c)) => (on ? classes.add(c) : classes.delete(c), on) };
-    this.style = { setProperty() {} };
+    this.style = { setProperty(name, value) { this[name] = value; } };
     this.handlers = {};
     this.attributes = {};
     this.value = '';
@@ -62,6 +62,8 @@ class NodeElement {
   contains(node) {
     return this === node || !!this.children?.some(child => child.contains(node));
   }
+  append(child) { this.children = [...(this.children || []), child]; }
+  remove() {}
   setPointerCapture() {}
   focus() {}
   blur() {}
@@ -76,6 +78,12 @@ function client(local = true, fast = true, options = {}) {
   const element = (name) => {
     if (!nodes.has(name)) nodes.set(name, new NodeElement());
     const node = nodes.get(name);
+    if (name.startsWith('share') && node.hidden === undefined) {
+      const tag = html.match(new RegExp('<[^>]+id="' + name + '"[^>]*>'))?.[0] || '';
+      node.hidden = tag.includes(' hidden');
+      node.checked = tag.includes(' checked');
+      node.focus = () => { clientView.focus = name; };
+    }
     if (options.width && name === 'stage') {
       node.getBoundingClientRect = () => ({width: options.width, height: options.height, top: 0, left: 0});
     }
@@ -143,6 +151,7 @@ function client(local = true, fast = true, options = {}) {
     },
     localStorage: {
       getItem(k) {
+        options.reads?.push(k);
         if (options.deny) throw Error('Storage unavailable');
         const value = disk.get(k);
         return value && k === roomKey && !inLock
@@ -155,11 +164,20 @@ function client(local = true, fast = true, options = {}) {
     HTMLButtonElement: NodeElement,
     innerHeight: 260,
     document: {
+      get title() { return element('pageTitle').textContent; },
       getElementById: element,
       documentElement: {},
       createElement: tagName => {
         if (tagName === 'script' || tagName === 'img') options.network?.push(tagName);
-        return Object.assign(new NodeElement(), {tagName});
+        const node = Object.assign(new NodeElement(), {tagName});
+        if (options.downloads && tagName === 'a') node.click = () => options.downloads.push([node.download,node.href]);
+        if (options.downloads && tagName === 'canvas') {
+          const g = node.getContext(), labels = [];
+          g.fillText = text => labels.push(text);
+          node.getContext = () => g;
+          node.toDataURL = () => 'data:image/png,' + labels.join('|');
+        }
+        return node;
       },
       querySelector: () => options.network ? {} : null,
       baseURI:'https://example.org/flowers/'
@@ -173,6 +191,7 @@ function client(local = true, fast = true, options = {}) {
     removeEventListener() {},
     requestAnimationFrame(fn) { raf = fn; }
   };
+  element('pageTitle').textContent = '鍵落成花';
   platform.window = platform;
   if (options.trace || options.benchmark) {
     // Stand-in ink for both the atlas and the material tiles. Exercise the pixel loop.
@@ -466,9 +485,20 @@ function client(local = true, fast = true, options = {}) {
       window.__kf =`).replace('surfaceLetters.fill(null);','surfaceLetters.fill(null); letterCells.length=0;')
         .replace('surfaceLetters[cell]=letter.mask;',
           'letterCells.push({cell,slot:view.slot,row:Math.floor(letter.index/TEXTURE_COLS)}); stamped[view.slot].add(letter.index); surfaceLetters[cell]=letter.mask;') : script;
-    vm.compileFunction(source, Object.keys(platform))(...Object.values(platform));
+    // Wrap the actual stream after each seed, including the unseeded first frame.
+    const instrumented = options.ritual ? source.replace('} else random = Math.random;', `} else random = Math.random;
+      const nextRandom = random;
+      random = () => { window.draws++; return nextRandom(); };`).replace('  window.__kf =', `
+      window.muteVoice = () => { life.voice = false; };
+      const originalTone = tone;
+      tone = (...args) => { window.tones++; return originalTone(...args); };
+      const start = startArticle;
+      startArticle = (...args) => { window.starts++; return start(...args); };
+      window.__kf =`) : source;
+    if (options.ritual) Object.assign(platform, {draws:0, starts:0, tones:0});
+    vm.compileFunction(instrumented, Object.keys(platform))(...Object.values(platform));
   } else vm.runInNewContext(script, platform, { filename: 'app/index.html' });
-  return Object.assign(clientView, { k: platform.__kf, inspect:platform.inspectTable, element, drawn, frame: now => raf(now),
+  return Object.assign(clientView, { platform, k: platform.__kf, inspect:platform.inspectTable, element, drawn, frame: now => raf(now),
     dispatch: (name, event) => (listeners.get(name) || []).forEach(fn => fn(event)) });
 }
 const read = () => JSON.parse(disk.get(roomKey) || '{}');
@@ -1316,6 +1346,13 @@ async function testShare() {
   assert.doesNotMatch(additions[0].content,/connect-src|script-src[^;]*https/);
   assert.equal(additions[1].href, additions[2].href);
   assert(html.indexOf(head)<html.indexOf('src="./firebase-config.js"'));
+  const resources = html.split('<script type="text/javascript">')[2].split('</script>')[0];
+  const shells = [];
+  for (const hash of ['#s=test', '#r-test']) {
+    vm.runInNewContext(resources,{location:{hash},document:{write:s=>shells.push(s)}});
+    assert.equal(shells.length,hash.startsWith('#s=') ? 0 : 1);
+  }
+  assert.match(shells[0],/manifest.*firebase-config/);
   const saved = new Map(disk);
   disk.clear();
   const plain = value => JSON.parse(JSON.stringify(value));
@@ -1330,6 +1367,15 @@ async function testShare() {
   const {encode, decode} = k.share;
   const old = client(false, false, {noStreams:true}).k.share;
   const base = {v:1, t:'花開了。', seed:0, quick:false};
+  for (const d of ['2020-02-29','2026-12-13','2100-12-31']) assert.equal((await decode(await encode({...base,d}))).d,d);
+  for (const d of [undefined,null,20261213,'2026-2-3','2019-12-31','2101-01-01','2026-02-29','2100-02-29','2026-13-10','<b>']) {
+    assert.deepEqual(plain(await decode(raw({...base,d}))),base);
+  }
+  for (const field of ['title','description','image']) {
+    const expected = {title:'鍵落成花', description:'一段話，長成一束花。',image:'https://canlgz.github.io/keyfall-bouquet/icon-512.png'}[field];
+    for (const prefix of ['og','twitter']) assert(html.includes(prefix+':'+field+'" content="'+expected+'"'));
+  }
+  assert(html.includes('og:type" content="website"'));
   for (const t of [base.t, 'A quiet, sunny day. Again!', '  天晴了！  Hello 👩‍🌾\n\n🍃 風來了。', '花'.repeat(1500)]) {
     const data = {...base, t, ...(t !== base.t && {by:'春 🌷',seed:4294967295,quick:true})};
     const compressed = await encode(data), fallback = await old.encode(data);
@@ -1356,6 +1402,15 @@ async function testShare() {
   await element('shareMake').onclick();
   assert.match(url(), /^https:\/\/example.org\/flowers\/#s=d/);
   assert.equal((await decode(url().split('#s=')[1])).by, '小春');
+  const now = new Date(), date = [now.getFullYear(), ...[now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0'))].join('-');
+  assert(element('shareDate').checked);
+  assert.equal((await decode(url().split('#s=')[1])).d,date);
+  element('shareDate').checked = false;
+  element('shareDate').onchange();
+  assert(!url());
+  await element('shareMake').onclick();
+  assert.equal((await decode(url().split('#s=')[1])).d,undefined);
+  element('shareDate').checked = true;
   await element('shareSend').onclick();
   assert.equal(element('shareUrl').hidden, false);
   assert(element('shareUrl').selected);
@@ -1380,14 +1435,15 @@ async function testShare() {
   assert.deepEqual(copied,[clip('shareUrl').value]);
 
   const summary = k => plain({data:k.share.state().article, curve:k.judge.read(), path:k.state().article.path,
-    marks:k.judge.read().map((_, i) => k.living.mark(i)), words:k.judge.state().words});
+    marks:k.judge.read().map((_, i) => k.living.mark(i)), words:k.judge.state().words,
+    flowers:k.state().flowers.length, planted:k.state().flowers.filter(f=>f.planted).length, typed:k.state().typed});
   const record = async () => {
     finish(k);
     assert.equal(element('shareArticle').hidden, false);
     element('shareArticle').onclick();
     await element('shareMake').onclick();
     const code = url().split('#s=')[1], original = summary(k);
-    assert.deepEqual(plain(await decode(code)), {...original.data, by:'小春'});
+    assert.deepEqual(plain(await decode(code)), {...original.data, by:'小春', d:date});
     element('shareClose').onclick();
     return {code, original};
   };
@@ -1412,32 +1468,96 @@ async function testShare() {
   wire.j[0][0][0] = -100;
   assert.equal((await decode(raw(wire))).judged, undefined);
 
-  const mutations = [], network = [], nav = {};
+  const mutations = [], reads = [], network = [], downloads = [], nav = {};
   const open = async (code, opts = {}) => {
-    const c = client(false, false, {benchmark:true, hash:'#s='+code, nav, mutations, ...opts});
+    const c = client(false, false, {benchmark:true, hash:'#s='+code, nav, mutations, reads, downloads, ritual:true, ...opts});
     for (let i=0; i<100 && !c.k.share.state().data && !c.k.share.state().error; i++) await sleep(2);
     return c;
   };
+  const escape = c => c.dispatch('keydown',{key:'Escape', preventDefault(){}});
   const replay = async ({code, original}, opts) => {
-    const c = await open(code, opts), {k, element} = c;
+    const c = await open(code, opts), {k, element, platform} = c;
+    const phase = () => k.share.state().phase;
     assert(k.share.state().viewing && !k.share.state().error && !k.state().article);
-    assert.equal(element('sharePreview').textContent, prose);
-    assert.match(element('shareTitle').textContent, /小春/);
+    assert.equal(phase(),'sealed');
+    assert(element('sharePreview').hidden && !element('sharePreview').textContent);
+    assert.equal(platform.document.title,'小春寫了一段話給你 · 鍵落成花');
+    assert.match(element('shareMeta').textContent,/共 5 句 · 不到一分鐘 · 寫於/);
+    assert.equal(c.focus,'shareStart');
     assert.equal(k.judge.state().can,false);
     assert.equal(k.state().mp.mode, 'solo');
+    const initial = hash(c);
+    k.advance(3);
+    assert.equal(hash(c),initial);
+    element('shareRead').onclick();
+    assert.equal(element('sharePreview').textContent, prose);
+    assert(!element('sharePreview').hidden);
+    platform.muteVoice();
+    assert.equal(k.life.state().voice,false);
     for (const start of ['shareStart','shareReplay']) {
+      const replaying = start === 'shareReplay', draws = platform.draws;
+      const tones = platform.tones;
       element(start).onclick();
-      if (start==='shareStart') element('shareToggle').onclick();
+      assert.equal(platform.tones,tones + (replaying ? 0 : 2));
+      // No lit ring during the opening: 略過 is reachable by Tab, and Esc skips.
+      assert.notEqual(c.focus,'shareSkip');
+      assert.equal(phase(), replaying ? 'replay' : 'opening');
+      k.advance(replaying ? .9 : 3.2);
+      assert.equal(platform.starts,+replaying);
+      assert.equal(platform.draws,draws);
+      if (!replaying) assert.equal(hash(c),initial);
+      k.advance(.1);
+      assert.equal(phase(),'reading');
+      assert.equal(platform.starts,1 + Number(replaying));
+      element('shareToggle').onclick();
       assert.equal(element('shareText').children.map(n => n.textContent).join(''), prose);
+      assert(element('shareText').children.every(n=>!n.classList.contains('unread')));
       k.advance(1.5);
       c.dispatch('keydown', {key:'a'});
       c.dispatch('paste', {clipboardData:{getData:()=>'接手'}});
       assert(k.state().article);
       assert.equal(element('shareText').children[0].getAttribute('aria-current'),'true');
-      finish(k);
+      for(let i=0;i<60 && !k.state().article.bloomed;i++) k.advance(.5);
+      assert(k.state().article.ready && k.state().grand);
+      assert.equal(phase(),'reading');
+      assert(element('shareActions').hidden);
+      k.advance(5.45);
+      assert.equal(phase(),'reading');
+      k.advance(.6);
+      assert.equal(phase(),'pause');
+      assert(!k.state().grand);
       assert.deepEqual(summary(k), original);
-      assert(element('sharePath').textContent.includes(original.path));
-      assert.equal(element('shareReplay').hidden,false);
+      const closingDraws = platform.draws;
+      k.advance(1.4);
+      assert.equal(phase(),'pause');
+      k.advance(.6);
+      assert.equal(phase(),'message');
+      assert.match(k.life.state().said,/^話帶到了/);
+      k.advance(1.8);
+      assert.equal(k.life.state().shown,k.life.state().said);
+      assert(element('shareLetter').hidden);
+      k.advance(.6);
+      assert.equal(phase(),'letter');
+      assert.equal(c.focus,'sharePaper');
+      assert.deepEqual(element('shareBody').children.map(n=>n.textContent),['今天好開心，陽光好溫暖！\n\n','可是我好難過。  我害怕。\n','雨停了。朋友笑了。']);
+      assert.equal(element('shareSignature').textContent,'— 小春');
+      assert.equal(element('shareWritten').textContent,now.getFullYear()+' 年 '+(now.getMonth()+1)+' 月 '+now.getDate()+' 日');
+      assert.equal(element('sharePath').textContent,'這篇走過的路　'+original.path);
+      assert.equal(element('shareWrite').textContent,'回一段給小春');
+      k.advance(.8);
+      assert(element('shareActions').hidden);
+      k.advance(.8);
+      assert(!element('shareActions').hidden);
+      const count = downloads.length;
+      element('shareSave').onclick();
+      assert.equal(downloads.length,count+1);
+      assert.match(downloads.at(-1)[0],/給你的花.*\.png$/);
+      assert.match(downloads.at(-1)[1],/^data:image\/png,.*起伏.*— 小春/);
+      if (replaying) escape(c); else element('shareFoldLetter').onclick();
+      assert.equal(phase(),'review');
+      assert(element('shareLetter').hidden);
+      assert.equal(platform.draws,closingDraws);
+      element('shareToggle').onclick();
       for (const [i, row] of original.curve.entries()) {
         const node = element('shareText').children[i];
         node.onclick();
@@ -1450,11 +1570,14 @@ async function testShare() {
       assert.equal(element('shareText').children[0].getAttribute('aria-current'),'true');
     }
     element('shareReplay').onclick();
-    c.dispatch('keydown',{key:'Escape'});
+    escape(c);
+    assert.equal(phase(),'reading');
+    escape(c);
     assert(!k.state().article);
     assert.equal(k.judge.state().calls,0);
     c.dispatch('pagehide');
     element('shareWrite').onclick();
+    assert.equal(platform.document.title,'鍵落成花');
     assert.equal(nav.url.includes('#'), false);
     assert.equal(nav.state.keyfallReturn,'write');
     assert(nav.reload);
@@ -1471,7 +1594,7 @@ async function testShare() {
   const c = await replay(local,{network,width:390,height:844});
   await replay(model,{network});
   assert.deepEqual(network,[]);
-  assert.deepEqual(mutations,[]);
+  assert.deepEqual(mutations,[]); assert.deepEqual(reads,[]);
   assert.deepEqual([...disk],before);
   const restored = client(false,false,{hash:'', returnState:nav.state});
   assert.equal(restored.k.state().typed,owner.k.state().typed);
@@ -1481,10 +1604,66 @@ async function testShare() {
   assert.equal(nav.reload, reloads+1);
   const htmlText = '<img src=x onerror=alert(1)>。\nHello!';
   const safe = await open(raw({...base,t:htmlText,by:'<b>貓</b>'}),{network,benchmark:false});
+  safe.element('shareRead').onclick();
   assert.equal(safe.element('sharePreview').textContent,htmlText);
-  safe.element('shareStart').onclick();
+  safe.element('shareStart').onclick(); safe.element('shareSkip').onclick();
   assert(safe.element('shareText').children.every(n=>n.tagName==='span' && !n.innerHTML));
   assert.deepEqual(network,[]);
+  // The digest came from f503f2d, after 25 s with the same v:1 link and 60 Hz clock.
+  const legacy = raw({...base,t:prose,seed:32,quick:true});
+  for (const skip of [false,true]) {
+    const viewer = await open(legacy,{network}), {k,element,platform} = viewer;
+    assert.equal(platform.document.title,'有人寫了一段話給你 · 鍵落成花');
+    assert.doesNotMatch(element('shareMeta').textContent,/寫於/);
+    element('shareStart').onclick();
+    if (skip) escape(viewer); else k.advance(3.3);
+    assert.equal(platform.starts,1);
+    assert.equal(platform.draws,0);
+    k.advance(1);
+    const lines = element('shareText').children;
+    assert(!lines[0].classList.contains('unread') && lines[1].classList.contains('unread'));
+    k.advance(24);
+    const snapshot = {curve:k.judge.read(),path:k.state().article.path,typed:k.state().typed,
+      flowers:k.state().flowers.length,planted:element('sFlowers').textContent};
+    assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),
+      'bf33bd4b056dd52b90a99f827dd0d788a6beb666340ca9d66debd6cbd05eee3f');
+    assert(platform.draws>0 && !element('shareLetter').hidden);
+    assert(element('shareWritten').hidden && element('shareSignature').hidden);
+    assert.equal(element('shareWrite').textContent,'我也來寫一段');
+  }
+  const slowMeta = (await open(raw(long))).element('shareMeta').textContent;
+  const fastMeta = (await open(raw({...long,quick:true}))).element('shareMeta').textContent;
+  const minutes = text => Number(text.match(/約 (\d+) 分鐘/)[1]);
+  assert(minutes(slowMeta) > minutes(fastMeta));
+  const normal = await open(raw(base),{network,width:1280,height:800});
+  assert.equal(normal.platform.tones,0);
+  normal.element('sound').onclick();
+  normal.element('shareStart').onclick();
+  assert.equal(normal.platform.tones,0);
+  normal.k.advance(4.85);
+  assert.equal(normal.k.state().typed,0);
+  normal.k.advance(.1);
+  assert.equal(normal.k.state().typed,1);
+  const calm = await open(raw({...base,d:'2026-12-13'}),{network,reduced:true});
+  assert(calm.element('shareSeal').children.every(n=>!n.style['--dx']));
+  calm.element('shareStart').onclick();
+  calm.k.advance(.7);
+  assert.equal(calm.platform.starts,0);
+  calm.k.advance(.1);
+  assert.equal(calm.platform.starts,1);
+  for(let i=0;i<60 && calm.k.share.state().phase==='reading';i++) calm.k.advance(.25);
+  assert.equal(calm.k.share.state().phase,'pause');
+  calm.k.advance(.8);
+  assert.equal(calm.k.share.state().phase,'message');
+  calm.k.advance(1);
+  assert.equal(calm.k.share.state().phase,'letter');
+  assert(calm.element('shareBody').children.every(n=>!n.style.animationDelay));
+  assert.equal(calm.element('shareWritten').textContent,'2026 年 12 月 13 日');
+  calm.k.advance(.35);
+  assert(!calm.element('shareActions').hidden);
+  calm.element('shareReplay').onclick();
+  calm.k.advance(.4);
+  assert.equal(calm.platform.starts,2);
   const bomb = deflate(JSON.stringify({...base, extra:' '.repeat(65536)}));
   assert.equal(await old.decode(bomb),null);
   for (const code of [local.code.slice(0,-5), 'd**', '', ...[{v:2},{seed:-1},{seed:4294967296},{quick:1},{t:''},{t:'  '},{by:'字'.repeat(17)}].map(x=>raw({...base,...x})), 'u'+'a'.repeat(48000),bomb]) {
@@ -1495,14 +1674,14 @@ async function testShare() {
     assert.equal(nav.state.keyfallReturn,'solo');
     assert(!nav.url.includes('#'));
   }
-  assert.deepEqual(network,[]); assert.deepEqual(mutations,[]); assert.deepEqual([...disk],before);
+  assert.deepEqual(network,[]); assert.deepEqual(mutations,[]); assert.deepEqual(reads,[]); assert.deepEqual([...disk],before);
   const room = client(true,false,{hash:'#r-test'});
   assert.equal(room.k.state().mp.room,'r-test');
   assert.equal(room.k.state().mp.mode,'lobby');
   assert(!room.k.share.state().viewing);
   await room.k.solo();
   disk.clear(); for (const [key,value] of saved) disk.set(key,value);
-  console.log('Passed share: compressed and plain links, seeded article and model replay, sentence review, storage and network isolation, invalid links and rooms.');
+  console.log('Passed share: sealed opening, v3.1 replay, date, reduced motion, closing letter, PNG, sentence review, storage and network isolation, invalid links and rooms.');
 }
 
 async function testJudge() {

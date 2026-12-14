@@ -35,13 +35,25 @@ fs.writeFileSync(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta property="og:title" content="鍵落成花">
+<meta property="og:description" content="一段話，長成一束花。">
+<meta property="og:image" content="https://canlgz.github.io/keyfall-bouquet/icon-512.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="鍵落成花">
+<meta name="twitter:description" content="一段話，長成一束花。">
+<meta name="twitter:image" content="https://canlgz.github.io/keyfall-bouquet/icon-512.png">
 <meta name="theme-color" content="#06040a">
 <meta name="apple-mobile-web-app-title" content="鍵落成花">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icon-192.png">
-${fragment.slice(0, start)}<script src="./firebase-config.js"></script>
+${fragment.slice(0, start)}<script type="text/javascript">
+// Keep external app resources out of the preload scanner on shared links.
+// Only constant markup. The room configuration must run before the inline app.
+if (!location.hash.startsWith('#s=')) {
+  document.write('<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><script src="./firebase-config.js"><\\/script>');
+}
+</script>
 </head>
 <body>
 ${fragment.slice(start)}</body>
