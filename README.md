@@ -11,9 +11,11 @@
 
 ### 一起澆花時，誰讓哪朵花變了
 
-金、青、粉紅依次代表三席。花頭下的繫帶會分色，灰色代表這朵花開場時就有了。按上面的名字，只有這一席種下、養大、壓低、抬起或一起催開的花會亮著。螢幕閱讀器會報出名字，例如「只亮阿明種下或影響過的花」。再按一次或按 Esc 還原。旁觀的人也能用，別人的畫面不會跟著變。
+只有一席有人寫字時，畫面不加任何作者色，和自己玩一樣乾淨。兩席以上一起寫時，金、青、粉紅依次代表左、中、右三席（v3.5 已拿掉花頭下的分色繫帶）：落下的字和沿花莖爬升的水珠帶著席次的顏色，新種下的花苞初綻時短暫帶種植者的顏色；誰養大或扶起鄰花會擴散暖光與花粉，誰的冷詞壓低一叢花會從他的方位吹過斜風、震落原有的字元花瓣到桌上，滿 38 朵換頭時舊花崩散並在莖頂短暫留下一圈暗色殘萼。落定後花瓣維持冷暖色，只在花萼與花心微點保留極淡的種植與灌溉痕跡；受滋養與受壓低的花叢也會在昂垂姿態與同側底葉上拉開對比。
 
-點花頭或繫帶看花牌，也可以用「花的履歷」逐朵翻。每個詞對收字的花和鄰花影響最大。履歷會寫出當時的名字和詞，兩人一起讓花開得更滿也會記下來。自然缺水另列。換了花頭就從頭記。換人坐同一席時，繫帶仍是同一色，舊紀錄保留當時的名字。
+按上面的名字，只有這一席種下、養大、壓低、抬起或一起催開的花會亮著，其餘花退暗到 17%。螢幕閱讀器會報出名字，例如「只亮阿明種下或影響過的花」。再按一次或按 Esc 還原。旁觀的人也能用，別人的畫面不會跟著變。
+
+點花頭看花牌，也可以用「花的履歷」逐朵翻。每個詞對收字的花和鄰花影響最大。履歷會寫出當時的名字和詞，兩人一起讓花開得更滿也會記下來。自然缺水另列。換了花頭就從頭記。換人坐同一席時，席次仍是同一色，舊紀錄保留當時的名字。
 
 房間和往返信件都看當下的詞或句子對這朵花的作用。轉冷讓花低垂、回暖讓花抬頭，才算在寫字的人名下。例如阿明把「冷」寫在另一朵花上，旁邊的花可能因為壓力變小而自己抬起頭。這次回升會留下數值，履歷和帳目都不算給阿明。
 
@@ -442,9 +444,9 @@
 
 還在重建時，按「取消重建」或 Esc 回到封緘。縮時開始後，按「略過」或 Esc 直接看最新一封。回顧最多約八秒，超過十六封前信就選頭尾和最冷、最暖的幾封，畫面會寫略過幾封。選了減少動態，會一次列出每封摘要。信攤開後按「看這束花怎麼來的」可以再看一遍。
 
-每句話對收字的花和附近的花影響最大。遠處的花可能只稍微收攏。信攤開後，點花頭、繫帶或按「花的履歷」，可以查誰種下它、養大幾步，哪句話讓它低垂，哪句又讓它抬頭。信末分人列帳。花莖的低垂量比前一句增減超過 0.048，且低垂時這句話使花轉冷、抬頭時使花回暖，才會記名。同一人讓同一朵花低垂多次，合計仍算一朵。
+每句話對收字的花和附近的花影響最大。遠處的花可能只稍微收攏。信攤開後，點花頭或按「花的履歷」，可以查誰種下它、養大幾步，哪句話讓它低垂，哪句又讓它抬頭。兩位以上作者時信末分人列帳。花莖的低垂量比前一句增減超過 0.048，且低垂時這句話使花轉冷、抬頭時使花回暖，才會記名。同一人讓同一朵花低垂多次，合計仍算一朵。
 
-花頭下方的繫帶和落字、曲線下方的色帶共用作者色。灰色代表原本就在，金色和青色分別代表第一、第二位寫信的人。兩人都碰過的花會同時繫上兩色。收起信後，按曲線下方的名字，就能看出這個人種下、養大、壓低或抬起哪些花。也能按「原本就在」。再按一次或按 Esc 還原。從曲線或原文回看某一句時，只會看到那時已經發生的事。
+只有一位作者的信不顯示任何作者色、圖例或輪次色帶。兩位以上作者往返時（v3.5 已拿掉花頭下方的繫帶），第一位與第二位的字分別從畫面左、右側落下，帶著金、青作者色（第三位居中為粉紅），並由花叢與底葉的昂垂對比、初綻花苞、扶起暖波、澆熄斜風落瓣、換頭殘萼，以及花萼與花心的細微色點呈現誰催生、誰灌溉、誰澆熄、誰換掉舊花；落定後花瓣維持原本的冷暖色。收起信後，按曲線下方的名字，就能讓這個人種下、養大、壓低或抬起的花保持明亮、其餘退暗到 17%。也能按「原本就在」。再按一次或按 Esc 還原。從曲線或原文回看某一句時，只會看到那時已經發生的事。
 
 **這條連結包含你們歷次的全部信件，任何拿到的人都能閱讀、改寫與轉傳，署名未經驗證。** 回信用辭典讀，草稿只留在這一頁。每封最多 1,500 字。連結放不下時，可以下載含這封回信的往返檔，舊信和原有判讀都會保留。選「我也來寫一段（另起一束）」會回到自己的花束，原有的花形和設定都還在。
 
@@ -454,7 +456,7 @@
 
 **檔案和連結都包含全部信件，拿到的人都能讀、改、轉傳，署名未經驗證。** 檔案是可讀的 `.keyfall.json`，上限為 256 KiB、32 封、原文合計 12,000 字（含空白）。檔案只在這一頁讀取，不上傳，也不寫入網址或本機儲存。重新整理就回到原來的頁面，請自己保留下載的檔案。
 
-觀看不用金鑰，已快取這一版的瀏覽器可以離線打開。不同螢幕上花的位置會有些差異，逐句生態相同。詳見[三席共寫、前信回顧與往返檔](docs/SPEC-v3.4-shared-rooms-and-archive.md)、[同一束花裡的往返](docs/SPEC-v3.3-shared-bouquet.md)、[開場與收束](docs/SPEC-v3.2-share-ritual.md)和[分享連結格式](docs/SPEC-v3.1-share-link.md)。
+觀看不用金鑰，已快取這一版的瀏覽器可以離線打開。不同螢幕上花的位置會有些差異，逐句生態相同。詳見[生態自己說出誰做了什麼](docs/SPEC-v3.5-ecology-speaks.md)、[三席共寫、前信回顧與往返檔](docs/SPEC-v3.4-shared-rooms-and-archive.md)、[同一束花裡的往返](docs/SPEC-v3.3-shared-bouquet.md)、[開場與收束](docs/SPEC-v3.2-share-ritual.md)和[分享連結格式](docs/SPEC-v3.1-share-link.md)。
 
 ## 一起澆花時的資料
 
@@ -462,7 +464,7 @@
 - 房間裡保存的只有席次上的名字、尚未處理完的按鍵，以及讓晚到的人接上進度的快照。快照裡有花束的形狀與讀數、花裡最近的字符、標籤、每件物品上寫下的文字，以及每個席次還沒打完的字和最近被讀到的幾個詞。快照也有各席帳目、每朵花的歸屬紀錄、當時的名字和被引用的短句。每朵花最多保留最近六次低垂或抬頭，較早的變化只留彙總。最後一個人離席或斷線後，這些資料會被清除。
 - 沒有帳號與登入。任何知道網址的人都能入座，所以不要在名字或文字裡放個人資料。
 - 「存圖」只在你自己的瀏覽器裡產生靜態圖片下載，不上傳任何資料。
-- 這一版的房間和舊版不相通。v3.4 用第 12 代房間（房名後加 `~12`），v3.3 用 `~11`。網址相同也會分房。大家更新到同一版再重新整理，就能一起澆花。
+- 這一版的房間和舊版不相通。v3.4 與 v3.5 共用第 12 代房間（房名後加 `~12`），v3.3 用 `~11`。網址相同也會分房。大家更新到同一代再重新整理，就能一起澆花。
 
 ## 畫面上的光
 
@@ -482,4 +484,5 @@
 - 空間聲景（v2.5）在「空間聲景」區塊：`depthOf`、`soundSpotParams`、`soundSpot`、`scScheduleMove` 負責左右聲像、深度濾波與移動排程；`scReverbSeconds`、`scBuildIR`、`soundscapeInitAudio`、`scSwitchReverb`、`scDisposeReverb` 負責以 `faceHash` 產生脈衝響應的 `ConvolverNode` 殘響與三秒交叉淡換；`scCreateBed`、`scSwitchBed`、`scDisposeBed`、`scUpdateBedAudio`、`soundscapeLevel`、`soundscapeAmbient`、`scScheduleNextAmbient` 負責各生態底聲與偶發環境事件；`soundscapeBox`、`soundscapePetal`、`soundscapeCreak`、`soundscapeSnap`、`soundscapeSeason`、`soundscapeFace`、`soundscapeStartle`、`soundscapeBedMod`、`soundscapeThorn`、`scTargetPoint`、`soundscapeLink` 負責 C1–C9 九種觸動；`scAllow`、`scRecord`、`soundscapeTick`、`soundscapeReset`、`soundscapeState`、`soundscapeLog` 負責每秒四聲上限與 `__kf.soundscape` 測試介面（另只在 `tone()` 的 StereoPanner 前插入預設 18 kHz 的低通濾波供轉動音盒使用，不改既有十四種聲音與 `Math.random` 次數）。規格在 `docs/SPEC-v2.5-soundscape.md`；`node tests/test-room.js --only soundscape` 單獨跑它的測試。
 - 文學轉折（v2.10）在「Literary turns」區塊：`dramaSentence` 記錄句子並判斷反轉與回聲，`dramaChar` 判斷留白與接續輸入，`dramaStart`、`dramaScatter`、`dramaTick`、`dramaFinish` 管理階段與讓位，`dramaSound` 經既有聲景匯流排發聲，`dramaReset`、`dramaState` 提供重設與狀態。`drawEcology`／`drawEcologyWeather` 淡換天氣並與 `drawImageryWeather` 共用偏移時鐘與週期位移；`spawnApparition`、`sampleFaceTargets`、`drawApparition` 沿用花靈聚散畫出回聲。`__kf.drama.state()`、`log()`、`sounds()`、`enable(on)` 供測試使用，紀錄最多四十筆、聲音計數是通過節流後的意圖計數，開關不儲存。規格在 `docs/SPEC-v2.10-literary-turns.md`；`node tests/test-room.js --only drama` 單獨跑第六節十四項驗收，包含與關閉事件的對照組逐幀比對每朵花的 `s`、`steps`、能量與生態序列。
 - 極端、停頓、意外與照顧優先（v2.6–v2.9）在「極端、停頓、意外與照顧優先」區塊：`extremeChar`、`extremeCloseSentence`、`extremeMatchesCare`、`triggerExtremeCare`、`updateCareUI` 負責記憶體句子紀錄（最多六句）與照顧優先陪伴；`extremeWord`、`extremeCondition`、`extremeStartRetreat`、`exUpdateSurpriseDim`、`extremeTick`、`pickExtremeSurprise` 負責十二詞視窗判定、快速進場、暗場（`ex.dim`）與白光一閃、五階段狀態機、60 秒冷卻與可擴充意外池；`spawnExtremeAsh`、`extremeFallerLanded`、`dominantExtremeChar`、`spawnAshSprout`、`prepareSproutPetals`、`cutSproutGlyph` 負責灰燼、選詞、部件起點與一次切好的字形碎片；`spawnEcstasyBurst`、`chooseRecallSentence`、`layoutRecallLines`、`startPetalRecall`、`updateExtremeRecall` 負責狂喜爆開與中央偏上的聚光拼句；`extremeStartDrone`、`extremeFadeDrone`、`extremeStopDrone`、`extremeCutAudio`、`extremeThudSound`、`extremeChimeSound`、`extremeEcstasyPeakSound`、`extremeSproutSound`、`extremeRecallPluck` 負責各階段聲音與意圖計數；`exTintHex`、`exFallerColor`、`exProjectDepth`、`exOccluded`、`applyExtremeChroma`、`drawExtremeSprout`、`drawExtreme` 負責畫面倍率、暗場暈影、聚光圈與灰燼／白花／拼字繪製；`extremeReset`、`extremeState` 掛在 `__kf.extreme` 供測試檢查（只用 `faceHash`，不改花資料、`Math.random` 次數與 `localStorage`）。規格在 `docs/SPEC-v2.6-extreme-surprise.md`、`docs/SPEC-v2.8-surprise-spotlight.md` 與 `docs/SPEC-v2.9-every-word-comes-apart.md`；`node tests/test-room.js --only extreme` 單獨跑它的測試。
+- 生態歸屬表現（v3.5）在「生態自己說出誰做了什麼」區塊：`effectiveAuthors`、`multiAuthor` 判斷有效作者數（≤ 1 時隱藏所有作者色與圖例）；`threadDropOrigin` 給多位作者往返信件固定左右落字起點；`posedHead`、`poseStem`、`poseSway`、`poseFoliage`、`evalRoomClimate` 放大局部茂密／低垂對比、分區底葉與房間 550ms 姿態過渡；`ecoSprout`、`ecoIrrigate`、`ecoLift`、`ecoQuench`、`ecoDestroy`、`drawEcoEvents` 與 `remnantCalyx` 演出催生、灌溉／扶起、澆熄落瓣與換頭殘萼四種事件，並以立體花萼與雄蕊微點保留靜態線索（一律只用 `faceHash`，不改模擬狀態、雜湊與亂數游標，並移除舊版花頭色帶）。測試介面掛在 `__kf.ecology`。規格在 `docs/SPEC-v3.5-ecology-speaks.md`；`node tests/test-room.js --only ecologySpeaks` 單獨跑它的測試。
 - 模型判讀的程式在原始碼的「模型判讀」區塊（`LLM_SYSTEM` 是提示詞、`LLM_SCHEMA` 是回傳格式）。示範文學的預先讀數 `LLM_PRESETS` 由 `OPENAI_API_KEY=… EFFORT=low node tools/gen-presets.js gpt-6.2-sol > presets.json` 產生，再貼回原始碼。測試不連網，用 `__kf.judge.oracle(fn)` 以函式代替模型。`OPENAI_API_KEY=… node tools/eval-undertone.js` 用 `tests/undertone-cases.json` 的例句實際呼叫模型，統計情感類型命中、落差偵測、平鋪直敘被誤判的比例與延遲，改提示詞前後可以各跑一次比較。

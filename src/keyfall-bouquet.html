@@ -176,22 +176,22 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 .table-card{width:min(440px,100%);padding:clamp(18px,4vw,32px);border:1px solid #48384c;background:#100d17;border-radius:8px;box-shadow:0 12px 80px #0008}
 .table-card h1{font-size:21px;letter-spacing:.16em;margin:0 0 20px}
 .seat-grid,#roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.seat-grid button{border-top:2px solid var(--seat);padding:12px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seat-grid button[aria-pressed=true]{background:#302937;border-color:var(--seat)}
-.seat-grid button:disabled{color:var(--seat);opacity:.72}
+.seat-grid button{border-top:2px solid var(--seat,var(--line));padding:12px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat-grid button[aria-pressed=true]{background:#302937;border-color:var(--seat,var(--accent))}
+.seat-grid button:disabled{color:var(--seat,var(--fg));opacity:.72}
 #joinForm{display:flex;align-items:stretch;gap:8px;margin:14px 0}
 #seatName{min-width:0;flex:1;background:var(--bg);color:var(--fg);border:1px solid #5b4d65;border-radius:2px;padding:10px;font:inherit;font-size:16px}
 .table-card p{line-height:1.7;color:#bcb0c6;font-size:12px}
 #roster{position:absolute;top:var(--roster-top,calc(58px + env(safe-area-inset-top,0px)));inset-inline:16px;pointer-events:none;font-size:12px}
-#roster button{pointer-events:auto;background:transparent;border:1px solid transparent;padding:5px 3px;min-width:0;font:inherit;text-align:left;color:var(--seat);opacity:.76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .3s,text-shadow .3s}
+#roster button{pointer-events:auto;background:transparent;border:1px solid transparent;padding:5px 3px;min-width:0;font:inherit;text-align:left;color:var(--seat,var(--fg));opacity:.76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .3s,text-shadow .3s}
 #roster button:nth-child(2){text-align:center}
 #roster button:last-child{text-align:right}
-#roster button[aria-pressed=true]{opacity:1;border-color:var(--seat);background:#100817db}
+#roster button[aria-pressed=true]{opacity:1;border-color:var(--seat,var(--line));background:#100817db}
 #roomHistory{line-height:1.7;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){#roster button{transition:none}}
 #roster .moodDot{display:inline-block;width:6px;height:6px;margin-left:5px;border-radius:50%;vertical-align:middle;pointer-events:auto}
 #roster .vacant{color:var(--dim);opacity:.5}
-#roster .typing{opacity:1;text-shadow:0 0 10px var(--seat)}
+#roster .typing{opacity:1;text-shadow:0 0 10px var(--seat,transparent)}
 #netStatus{position:absolute;bottom:calc(38px + env(safe-area-inset-bottom,0px));right:16px;z-index:5;font-size:11px;color:#bcb0c6;pointer-events:none}
 #blend{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media(max-width:620px){.seat-grid{grid-template-columns:1fr}.seat-grid button{padding:5px 10px;text-align:left}}
@@ -544,7 +544,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.4 · 2026-12-14</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.5 · 2026-12-15</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -581,7 +581,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v3.4 · 2026-12-14</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v3.5 · 2026-12-15</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -609,12 +609,34 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v3.4', BUILD_DATE = '2026-12-14', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v3.5', BUILD_DATE = '2026-12-15', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
   let viewing = location.hash.startsWith('#s='), fromArchive = false;
   let thread = null; // The active v2 simulation. shareData always keeps the received letter.
+  const ECO_LOG_LIMIT = 96;
+  const ECO_SPROUT_MS = 1450;
+  const ECO_IRRIGATE_MS = 2250;
+  const ECO_LIFT_MS = 2600;
+  const ECO_QUENCH_MS = 2750;
+  const ECO_DESTROY_MS = 2600;
+  const ECO_TURN_HOLD_S = 2.2;
+  const ECO_TURN_HOLD_CALM_S = 0.9;
+  const ECO_THREAD_WILT_EASE_MS = 900;
+  const ECO_THREAD_LIFT_EASE_MS = 1450;
+  const ECO_ROOM_EASE_MS = 550;
+  const ECO_WIND_GLYPHS = 44;
+  const ECO_POLLEN_PER_HEAD = 6;
+  const ECO_POLLEN_CAP = 36;
+  const ECO_SPROUT_HALO_GLYPHS = 8;
+  const ECO_QUENCH_PETALS_HEAD = 4;
+  const ECO_QUENCH_PETALS_CAP = 24;
+  const ECO_DESTROY_PETALS = 16;
+  const ECO_ACTIVE_CAP = 24;
+  const ECO_AIR_PETAL_CAP = 128;
+  const ecoLayer = { enabled: true, seq: 0, active: [], log: [], blades: [], inks: new Map() };
+  let ecoTime = 0;
   const returning = !viewing && window.history?.state?.keyfallReturn;
   // After opening a file, stay isolated until the page itself is reloaded.
   addEventListener('hashchange', () => {
@@ -1077,7 +1099,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     PEARL = 9,
     LETTER_PETAL = 10;
   // Two more inks for heads: the dark seed disc of a sunflower and the down of a seed head.
-  const SEEDS = 6, FLUFF = 7;
+  const SEEDS = 6, FLUFF = 7, CALYX_MAT = 8;
+  const STAMEN_MAT = 10 + MAXF + 30, STAMEN_LOTUS = STAMEN_MAT + 1;
+  const CALYX_SEAT = [STAMEN_LOTUS + 1, STAMEN_LOTUS + 2, STAMEN_LOTUS + 3];
+  const STAMEN_SEAT = [STAMEN_LOTUS + 4, STAMEN_LOTUS + 5, STAMEN_LOTUS + 6];
+  const REMNANT_MAT = STAMEN_LOTUS + 7, PALETTE_MATS = REMNANT_MAT + 1;
   function flowerModel(kind, compact = false) {
     const m = mesh();
     m.compact = compact;
@@ -1111,7 +1137,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         });
       }
     }
-    function heart(mat, core, z, flat, specks, speck = GOLD, grain = 1) {
+    function heart(mat, core, z, flat, specks, speck = STAMEN_MAT, grain = 1) {
       solid(m, mat, 0, 0, z, core, core, core * flat, 0.65);
       for (let k = 0; k < specks; k++) {
         const a = k * 2.4,
@@ -1121,9 +1147,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       }
     }
     function calyx(spread = 1) {
-      solid(m, LEAF, 0, 0, -0.14, 0.33 * spread, 0.33 * spread, 0.18);
+      solid(m, CALYX_MAT, 0, 0, -0.14, 0.33 * spread, 0.33 * spread, 0.18);
       for (let k = 0; k < 5; k++)
-        patch(m, LEAF, compact ? 2 : 3, 2, (u, v) => {
+        patch(m, CALYX_MAT, compact ? 2 : 3, 2, (u, v) => {
           const a = (k * TAU) / 5 + (v - 0.5) * (1 - u) * 1.35,
             r = (0.08 + 0.59 * u) * spread;
           return [Math.cos(a) * r, Math.sin(a) * r, -0.29 + 0.25 * u, 0.52 + 0.2 * u];
@@ -1143,7 +1169,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
             reach = v * (0.16 + 0.055 * Math.cos(5 * theta));
           return [x + reach * Math.cos(theta), y + reach * Math.sin(theta), z + 0.07 * v * v, 0.54 + 0.47 * v];
         });
-        solid(m, GOLD, x, y, z + 0.045, 0.064, 0.064, 0.048);
+        solid(m, STAMEN_MAT, x, y, z + 0.045, 0.064, 0.064, 0.048);
       }
     } else if (kind === 'dandelion') {
       // A seed head: every tuft stands on its own hair, ready to leave.
@@ -1166,7 +1192,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       solid(m, SEEDS, 0, 0, 0.16, 0.14, 0.14, 0.12, 0.8);
       calyx(0.7);
     } else {
-      let core = 0.215, z = 0.32, flat = 0.44, specks = 9, coreMat = HEART, speck = GOLD, collar = 1, grain = 1;
+      let core = 0.215, z = 0.32, flat = 0.44, specks = 9, coreMat = HEART, speck = STAMEN_MAT, collar = 1, grain = 1;
       if (kind === 'rose') {
         whorl(6, 1, 0.71, -0.16, 0, 0.64, 0.014);
         whorl(5, 0.72, 0.77, 0.07, 0.53, 0.58, 0);
@@ -1187,7 +1213,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         whorl(8, 1, 0.4, -0.1, 0, 0, 0, { point: 0.5, cup: 0.3, rise: 0.2 });
         whorl(8, 0.84, 0.4, -0.03, TAU / 16, 0, 0, { point: 0.5, cup: 0.46, rise: 0.44 });
         whorl(6, 0.62, 0.46, 0.06, 0.2, 0, 0, { point: 0.45, cup: 0.55, rise: 0.78 });
-        core = 0.2; z = 0.3; flat = 0.6; coreMat = GOLD; speck = HEART; specks = 7;
+        core = 0.2; z = 0.3; flat = 0.6; coreMat = GOLD; speck = STAMEN_LOTUS; specks = 7;
       } else if (kind === 'tulip') {
         // Six petals closing into one tall cup.
         const cupped = { point: 0.3, fold: 0.3, radial: (u) => 0.12 + 0.52 * Math.sin(Math.PI * (0.08 + 0.72 * u)), lift: (u) => 1.22 * u };
@@ -1209,8 +1235,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         whorl(6, 1, 0.56, 0.3, 0, 0, 0.03, hung(1.05));
         whorl(5, 0.74, 0.6, 0.27, 0.6, 0, 0, hung(1.1));
         layer(0);
-        solid(m, LEAF, 0, 0, 0.36, 0.2, 0.2, 0.13, 0.7);
-        solid(m, GOLD, 0, 0, -0.5, 0.075, 0.075, 0.1, 1);
+        solid(m, CALYX_MAT, 0, 0, 0.36, 0.2, 0.2, 0.13, 0.7);
+        solid(m, STAMEN_MAT, 0, 0, -0.5, 0.075, 0.075, 0.1, 1);
         return finish(m);
       } else if (kind === 'thistle') {
         // A brush of needles standing out of a green, spiny bulb.
@@ -1241,7 +1267,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
           stalk(m, [0, 0, 0.16], p1, 0.017, PETAL);
           stalk(m, p1, p2, 0.016, PETAL);
           stalk(m, p2, p3, 0.015, PETAL);
-          solid(m, GOLD, ...p3, 0.05, 0.05, 0.05, 1);
+          solid(m, STAMEN_MAT, ...p3, 0.05, 0.05, 0.05, 1);
         }
         core = 0.1; z = 0.2; specks = 0; collar = 0.7;
       } else {
@@ -1257,10 +1283,14 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 
   function posedHead(f, spread) {
     const eco = thread ? f.climate : f.roomClimate || ecologySummary(), hold = brambleHooks[f.slot];
-    const wiltCurl = eco.wilt && !hold ? Math.round(eco.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5)) * 100) / 100 : 0;
+    const multi = ecoLayer.enabled && (thread || inRoom()) && multiAuthor();
+    const wiltCurl = eco.wilt && !hold
+      ? (multi ? smooth(clamp01((eco.wilt - .07) / .28)) : Math.round(eco.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5)) * 100) / 100)
+      : 0;
     const flourish = thread && sharePhase === 'bloom' ? Math.sin(Math.PI * shareElapsed / 6) ** 2 : 0;
     const spreadAtRest = thread && article?.bloomed ? f.goal : f.open;
-    const open = (spreadAtRest + (1-spreadAtRest)*flourish) * (1 - .78 * visualDry) * (1 - .34 * wiltCurl);
+    const wiltScale = multi ? .62 : .34;
+    const open = (spreadAtRest + (1-spreadAtRest)*flourish) * (1 - .78 * visualDry) * (1 - wiltScale * wiltCurl);
     const model = (f.size < 0.4 ? smallHeads : heads)[f.shown || f.kind];
     if (open >= 1 && spread === 1) return model;
     if (f.poseAt === open && f.poseWidth === spread && f.pose) return f.pose;
@@ -1410,6 +1440,16 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   });
   finish(fallenBlade);
   fallenBlade.face = REST_FACE;
+  const remnantCalyx = (() => {
+    const m = mesh();
+    solid(m, REMNANT_MAT, 0, 0, -0.10, 0.25, 0.25, 0.14, 0.46);
+    for (let k = 0; k < 5; k++)
+      patch(m, REMNANT_MAT, 3, 2, (u, v) => {
+        const a = (k * TAU) / 5 + (v - 0.5) * (1 - u) * 1.28, r = 0.09 + 0.50 * u;
+        return [Math.cos(a) * r, Math.sin(a) * r, -0.23 + 0.25 * u - 0.10 * u * u, 0.38 + 0.22 * u];
+      });
+    return finish(m);
+  })();
 
   // The first four are the shapes a character is born with; the rest are worn when a feeling is read.
   const BASE_KINDS = ['rose', 'peony', 'star', 'spray'];
@@ -1418,19 +1458,61 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   const smallHeads = Object.fromEntries(Object.keys(heads).map((kind) => [kind, flowerModel(kind, true)]));
   const foliage = binding();
   const freshFoliage = foliage.vertices.slice();
-  let foliagePose = -99;
+  const leafDirections = Array.from({ length: 16 }, (_, k) => [Math.sin(k * 2.39996), Math.cos(k * 2.39996)]);
+  const leafStride = foliage.leafEnd / 16, leafDroops = new Float32Array(16);
+  let foliagePose = -99, foliageStamp = '';
   function poseFoliage() {
     const eco = ecologySummary();
     const gain = eco.gain || 1;
     const droop = Math.round(clamp(visualDry + .56 * eco.wilt * gain - .18 * eco.flourish * gain * (1 - visualDry), -.26, 1) * 200) / 200;
-    if (foliagePose === droop) return;
     foliagePose = droop;
-    for (let i = 0; i < foliage.leafEnd; i += 7) {
-      const x=freshFoliage[i], y=freshFoliage[i+1], z=freshFoliage[i+2];
-      const bend=(x*x+z*z)*.42;
-      foliage.vertices[i+1]=y-bend*droop;
-      foliage.vertices[i]=x*(1-.24*droop*bend);
-      foliage.vertices[i+2]=z*(1-.12*droop*bend);
+    const partitioned = ecoLayer.enabled && (thread || inRoom()) && multiAuthor() && flowers?.length > 0;
+    if (!partitioned) {
+      const key = String(droop);
+      if (foliageStamp === key) return;
+      foliageStamp = key;
+      for (let i = 0; i < foliage.leafEnd; i += 7) {
+        const x=freshFoliage[i], y=freshFoliage[i+1], z=freshFoliage[i+2];
+        const bend=(x*x+z*z)*.42;
+        foliage.vertices[i+1]=y-bend*droop;
+        foliage.vertices[i]=x*(1-.24*droop*bend);
+        foliage.vertices[i+2]=z*(1-.12*droop*bend);
+      }
+      return;
+    }
+    let key = '';
+    for (let k = 0; k < 16; k++) {
+      const [cx, cz] = leafDirections[k];
+      let sum = visualDry * .10, weight = .10;
+      for (let j = 0; j < flowers.length; j++) {
+        const f = flowers[j];
+        if (!f.planted) continue;
+        const r = Math.hypot(f.wx, f.wz);
+        if (r < .12) continue;
+        const align = (f.wx * cx + f.wz * cz) / r;
+        if (align <= .15) continue;
+        const w = align * align;
+        const fe = thread ? (f.climate = headClimate(f)) : evalRoomClimate(f);
+        const fg = fe.gain || gain, fl = fe.visualLush ?? fe.flourish;
+        const local = clamp(visualDry + 1.18 * fe.wilt * fg - .54 * fl * fg * (1 - visualDry), -.52, 1.25);
+        sum += w * local;
+        weight += w;
+      }
+      const d = Math.round((sum / weight) * 100) / 100;
+      leafDroops[k] = d;
+      key += d + ',';
+    }
+    if (foliageStamp === key) return;
+    foliageStamp = key;
+    for (let k = 0; k < 16; k++) {
+      const d = leafDroops[k], start = k * leafStride, end = start + leafStride;
+      for (let i = start; i < end; i += 7) {
+        const x=freshFoliage[i], y=freshFoliage[i+1], z=freshFoliage[i+2];
+        const bend=(x*x+z*z)*.60;
+        foliage.vertices[i+1]=y-bend*d;
+        foliage.vertices[i]=x*(1-.30*d*bend);
+        foliage.vertices[i+2]=z*(1-.30*d*bend);
+      }
     }
   }
   function hsl(h, s, l) {
@@ -1442,7 +1524,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return channel(0) | (channel(8) << 8) | (channel(4) << 16);
   }
   const PALETTE_SIZE = 128,
-    palette = new Uint32Array((TABLE_RING + 12) * PALETTE_SIZE);
+    palette = new Uint32Array(PALETTE_MATS * PALETTE_SIZE);
   function dye(mat, h, sat, light = 1) {
     for (let k = 0; k < PALETTE_SIZE; k++) {
       const t = k / (PALETTE_SIZE - 1);
@@ -1477,6 +1559,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   dye(WEED, 86, .46, 1.04);
   dye(CHAFF, 46, .60, 1.02);
   dye(WEEDS[1], 86, .46, 1.04); dye(WEEDS[2], 86, .46, 1.04);
+  [42, 177, 321].forEach((h, s) => {
+    dye(CALYX_SEAT[s], lerpHue(153, h, .38), .44, .74);
+    dye(STAMEN_SEAT[s], h, .64, .78);
+  });
+  dye(REMNANT_MAT, 24, .30, .42);
   // The reflected colour follows the existing material shading. A turning
   // phrase leaves its old colour down in the glaze and its new one on the lip of the wood.
   const reflectingMaterials=[GLAZE,WOOD_BEAD].map(mat=>({
@@ -1503,15 +1590,21 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (stamp !== reflectedEcoStamp) {
       reflectedEcoStamp = stamp;
       const spec = BIOMES[eco.biome] || BIOMES.spring, d = eco.depth;
+      const leafHue = d ? lerpHue(153, spec.leaf[0], d) : 153;
+      const leafSat = d ? .48 + (spec.leaf[1] - .48) * d : .48;
+      const leafLight = d ? 1 + (spec.leaf[2] - 1) * d : 1;
       if (!d) {
         dye(LEAF, 153, .48, 1);
         dye(VEIN, 94, .58, 1);
         dye(STEM, 104, .42, 1);
       } else {
-        dye(LEAF, lerpHue(153, spec.leaf[0], d), .48 + (spec.leaf[1] - .48) * d, 1 + (spec.leaf[2] - 1) * d);
+        dye(LEAF, leafHue, leafSat, leafLight);
         dye(VEIN, lerpHue(94, spec.vein[0], d), .58 + (spec.vein[1] - .58) * d, 1 + (spec.vein[2] - 1) * d);
         dye(STEM, lerpHue(104, spec.stem[0], d), .42 + (spec.stem[1] - .42) * d, 1 + (spec.stem[2] - 1) * d);
       }
+      [42, 177, 321].forEach((h, s) => {
+        dye(CALYX_SEAT[s], lerpHue(leafHue, h, .38), clamp(leafSat * .86 + .06, .24, .52), .74 * leafLight);
+      });
     }
   }
   let lipHue = 351, lastLipHue = -100;
@@ -1527,6 +1620,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   const PLAIN_HEAD = (MAXF + 1) * 4;
   const FOLIAGE_FACE = PLAIN_HEAD + MAXF;
   foliage.face = FOLIAGE_FACE;
+  remnantCalyx.face = FOLIAGE_FACE;
   // The high byte is written by the depth winner. Count supersamples on inspection.
   function countBouquetCells() {
     let count = 0;
@@ -1595,7 +1689,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       depth[i]=z;
     }
   }
-  function raster(m, basis, tx, ty, tz, scale, petalMat, pulse, viewMap=null) {
+  function raster(m, basis, tx, ty, tz, scale, petalMat, pulse, viewMap=null, calyxMat=LEAF, stamenMat=GOLD, stamenLotusMat=HEART) {
     const zBuffer=depth, colorBuffer=samples, scanX=m.scanX, scanY=m.scanY;
     const width=sceneWidth, height=sceneHeight;
     const plainOwner = m===tabletop ? TABLE_FACE << 24 : m===placeRing ? (TABLE_FACE+2)<<24 : petalMat ? (PLAIN_HEAD + petalMat - 10) << 24 : (m.face || 0) << 24;
@@ -1714,7 +1808,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       if (viewMap && !viewMap.done) mapTriangle(viewMap,t,a,b,c,ax,ay,dx1,dy1,dx2,dy2,det);
       const surface = m===tabletop && materials[t]>=TABLE_RING ? WOOD : materials[t];
       const letterFace = surface >= LETTER_PETAL && surface < LETTER_PETAL + 4;
-      const mat = (surface === PETAL || letterFace ? petalMat : surface) * PALETTE_SIZE;
+      const resolved = surface === PETAL || letterFace ? petalMat : surface === CALYX_MAT ? calyxMat :
+        surface === STAMEN_MAT ? stamenMat : surface === STAMEN_LOTUS ? stamenLotusMat : surface;
+      const mat = resolved * PALETTE_SIZE;
       // Six bits identify the flower and two distinguish neighbouring petal faces.
       const ownerBits = letterFace ? (((petalMat - 9) << 2) | (surface - LETTER_PETAL)) << 24 : surface===WOOD_BEAD ? (TABLE_FACE+3)<<24 : surface===EDGE_WOOD ? (TABLE_FACE+1)<<24 : plainOwner;
       const yStart = y0 + 0.5 - ay,
@@ -1975,7 +2071,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     tendWind();
     const target = weedShares(), by = inRoom() && logic && logic.weedBy;
     for (let g = 0; g < 3; g++) weedShare[g] = MOTION < 1 ? target[g] : weedShare[g] + (target[g] - weedShare[g]) * Math.min(1, dt * 2.4);
-    const shade = Math.round(weedHeat * 16), tint = [0, 1, 2].map(g => Number(!!by && by[g] > .2)), key = shade + '/' + tint.join('');
+    const shade = Math.round(weedHeat * 16), multiWeeds = ecoLayer.enabled && multiAuthor();
+    const tint = [0, 1, 2].map(g => Number(multiWeeds && !!by && by[g] > .2)), key = shade + '/' + tint.join('');
     if (key !== weedDye) {
       // Idle mashing stays a green scrub; shouting and hammering parch it toward straw.
       weedDye = key;
@@ -5115,6 +5212,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       y: Number.isFinite(baseline.top - canvas.top) ? (baseline.top - canvas.top) / cw - .5 : undefined
     };
   }
+  function threadDropOrigin(d, item) {
+    const base = subtitleOrigin();
+    if (!thread || !ecoLayer.enabled || !multiAuthor() || !article) return base;
+    const index = article.lineOf[d.line], a = article.sentences[index]?.a ?? 0;
+    const lane = a === 0 ? .12 : a === 1 ? .66 : .39;
+    const progress = item.length > 1 ? (d.pos - 1) / (item.length - 1) : .5;
+    const jitter = faceHash(typed + 1, d.line, d.pos);
+    return { x: cols * (lane + .22 * (.68 * progress + .32 * jitter)), y: base.y };
+  }
   // ---- The bouquet as it stood at each sentence ----
   // When a sentence ends, every flower is noted with how many characters it will hold once those
   // still in the air have landed. A flower's numbers are taken the moment that count is reached,
@@ -5354,6 +5460,9 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         livingPalette(living.shown);
         thread.weather = null;
       }
+      if (thread && ecoLayer.enabled && multiAuthor()) {
+        for (const f of flowers) updateFlowerColor(f, 1);
+      }
       threadStill();
     } else if (livingOn() && !applyingView) livingTick();
     drawArc();
@@ -5437,7 +5546,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         g.beginPath(); g.arc(x(i), y(s.feel), 5.2 + 2.4 * s.tension, 0, TAU); g.stroke();
       }
     }
-    if (thread) {
+    if (thread && multiAuthor()) {
       let left = pad;
       for (const range of thread.ranges) {
         const right = range.end === n ? w-pad : x(range.end-.5);
@@ -5629,7 +5738,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         lastGlyph.textContent = c;
       }
       if (llm.script) llmScriptAt(article ? article.lineOf[d.line] : d.scriptIndex[d.line]);
-      drop(c, undefined, thread?.fast ? {} : subtitleOrigin());
+      drop(c, undefined, thread?.fast ? {} : threadDropOrigin(d, item));
       d.typed++;
       d.wait += strokeDelay(d, c);
       if (d.pos === item.length) d.wait += jitter(d, .38) + (d.afters ? d.afters[d.line] : 0);
@@ -12543,7 +12652,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       .sort((a,b)=>a.born-b.born)[0];
     if (spent) {
       if (cardFlower === spent || headPress?.flower === spent) closeCard();
-      shedOldHead(spent);
+      const oldChars = spent.chars.slice(), oldHue = spent.hue, oldSat = spent.displaySat ?? spent.sat;
+      const ecoReplace = thread && !thread.fast && ecoLayer.enabled && multiAuthor();
+      if (!ecoReplace) shedOldHead(spent);
       for (const tag of tags) if (tag.word && tag.flower === spent && !heldLoad(tag.load, simTime)) retireTag(tag);
       spent.born = typed;
       spent.replacement = nextInfo(info);
@@ -12552,11 +12663,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       spent.words = [];
       spent.full = false;
       spent.delivered = 0;
+      if (ecoReplace) ecoDestroy(spent, article.sentences[article.lineOf[recital.line]].a, oldChars, oldHue, oldSat);
       return spent;
     }
     return flowers[typed % flowers.length];
   }
   function shedOldHead(f) {
+    if (MOTION < 1) return;
     const chars = f.chars.length ? f.chars : ['af7ul'[f.slot] || '✿'];
     for (let i=0;i<Math.min(12,chars.length);i++) {
       shed(f,false,i);
@@ -12727,8 +12840,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (thread) {
         const index = article.lineOf[recital.line], a = article.sentences[index].a;
         source.credit = {index,a,born:target.born};
-        source.headColor = source.tailColor = seatColors[a];
-        if (target.born === typed) noteBirth(target,source.credit);
+        if (multiAuthor()) source.headColor = source.tailColor = seatColors[a];
+        if (target.born === typed) {
+          noteBirth(target,source.credit);
+          if (!target.replacement) ecoSprout(target,a);
+        }
         // Count the seed letter too. Reservations already fix the destination, even in flight.
         const {slot,born} = target, hits = thread.records[index].landings;
         const hit = hits.find(h=>h.slot===slot && h.born===born);
@@ -13043,11 +13159,6 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function hitHead(e) {
     const rect = cv.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - (rect.top || 0);
-    // A band can sit in front of another head. Pick the band as painted.
-    if (thread || inRoom()) {
-      const band = ribbonHits.findLast(p=>Math.abs(x-p.x)<=p.half+3 && Math.abs(y-p.y+1.5)<=6);
-      if (band) return band.flower;
-    }
     let best = null;
     for (const f of flowers) {
       if (f.replacement || !f.planted || !(f.headRadius > 0)) continue;
@@ -13257,6 +13368,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const extra = !recital && f.sem.n && f.sem.v > .35 ? Math.round(f.sem.v * Math.min(3, Math.max(0, f.delivered - 1)) * .55) : 0;
     const previous = f.steps;
     f.steps = Math.max(f.steps, Math.min(STEPS, f.delivered - 1 + extra));
+    if (b.credit && thread && !thread.fast) (thread.arrivalAt ||= [])[b.credit.index] ??= ecoTime;
     if (b.credit && f.born === b.credit.born && f.steps > previous) noteGrowth(f,b.credit,f.steps-previous);
     openTo(f, f.steps / STEPS);
   }
@@ -13273,11 +13385,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const a = first ? f.waist : f.neck,
         z = first ? f.neck : f.tip;
       const t = first ? b.t / 0.43 : (b.t - 0.43) / 0.57;
-      const scale = f.stemScale;
+      const scale = f.stemScale, bow = first ? 1 : 1 + ((f.bowScale || 1) - 1) * t * t;
       project(
-        f.waist[0] + (a[0] + (z[0] - a[0]) * t - f.waist[0]) * scale,
+        f.waist[0] + (a[0] + (z[0] * bow - a[0]) * t - f.waist[0]) * scale,
         f.waist[1] + (a[1] + (z[1] - a[1]) * t - (first ? 0 : (f.wy - f.tipY) * t*t) - f.waist[1]) * scale,
-        f.waist[2] + (a[2] + (z[2] - a[2]) * t - f.waist[2]) * scale,
+        f.waist[2] + (a[2] + (z[2] * bow - a[2]) * t - f.waist[2]) * scale,
         b
       );
       beads[keep++] = b;
@@ -13399,6 +13511,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           startBead(f, p.c, classify(p.c).hue);
           continue;
         }
+      } else if (p.eco) {
+        if (!stepEcoPetal(p)) continue;
       } else {
         p.x = p.x0 + (Math.sin(t * 6 + p.wave) - Math.sin(p.wave)) * cols * 0.018 * MOTION;
         p.y = p.y0 + ((t * t * H) / cw) * 0.35;
@@ -13408,7 +13522,61 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     petals.length = keep;
   }
+  function stepEcoPetal(p) {
+    const t = Math.min(1, p.age / p.span);
+    project(p.landX, TABLE_Y + .02, p.landZ, point);
+    const drop = smooth(t);
+    const pop = p.pop ? Math.sin(Math.PI * Math.min(1, t * 1.45)) * p.pop * (1 - drop * .55) : 0;
+    const lift = p.lift ? Math.sin(Math.PI * Math.min(1, t * 1.7)) * p.lift * (1 - drop) : 0;
+    p.x = p.x0 + (point.x - p.x0) * drop + pop + (Math.sin(t * 5 + p.wave) - Math.sin(p.wave)) * p.drift * (1 - drop);
+    p.y = p.y0 + (point.y - p.y0) * t * t - lift;
+    if (t === 1) {
+      if (p.blade) pushEcoBlade(p.blade);
+      return false;
+    }
+    return true;
+  }
+  function updateEcoPetals(dt) {
+    if (!petals.length) return;
+    let keep = 0;
+    for (const p of petals) {
+      if (p.eco) {
+        p.age += dt;
+        if (!stepEcoPetal(p)) continue;
+      }
+      petals[keep++] = p;
+    }
+    petals.length = keep;
+  }
 
+  function activeQuenchGust(slot) {
+    if (!ecoLayer.active.length) return 0;
+    let best = 0;
+    for (const ev of ecoLayer.active) {
+      if (ev.kind !== 'quench' || !ev.targets.includes(slot)) continue;
+      const u = clamp01((ecoTime - ev.at) / Math.max(1, ev.until - ev.at));
+      if (u <= 0 || u >= 1) continue;
+      best = Math.max(best, Math.sin(Math.PI * clamp01((u - .06) / .88)));
+    }
+    return best;
+  }
+
+  function evalRoomClimate(f) {
+    if (!f.roomClimateTarget) return f.roomClimate || ecologySummary();
+    if (f.roomClimateDone || MOTION < 1 || !ecoLayer.enabled) return f.roomClimate = f.roomClimateTarget;
+    const elapsed = Math.max(simTime - f.roomClimateSimAt, roomClock - f.roomClimateRoomAt);
+    const t = smooth(clamp01(elapsed / ECO_ROOM_EASE_MS));
+    if (t >= 1) {
+      f.roomClimateDone = true;
+      return f.roomClimate = f.roomClimateTarget;
+    }
+    const from = f.roomClimateFrom, to = f.roomClimateTarget;
+    return f.roomClimate = {
+      gain: to.gain,
+      wilt: from.wilt * (1 - t) + to.wilt * t,
+      flourish: from.flourish * (1 - t) + to.flourish * t
+    };
+  }
   function stemWilt(eco,sem) {
     const gain = eco.gain || 1, base = eco.gain ? .78 : .55;
     return eco.wilt ? Math.round(eco.wilt * gain * (base + (1 - base) * clamp01(-sem.v / 1.5)) * 200) / 200 : 0;
@@ -13419,25 +13587,38 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const hook=brambleHooks[f.slot];
     // A held cup stays open and strains slowly against its cane.
     const strain=hook && MOTION===1 ? .018*Math.sin(TAU*(inRoom() ? roomClock : simTime)/5000+f.slot) : 0;
-    const eco = thread ? (f.climate = headClimate(f)) : f.roomClimate || ecologySummary();
+    const eco = thread ? (f.climate = headClimate(f)) : inRoom() ? evalRoomClimate(f) : ecologySummary();
     const gain = eco.gain || 1, base = eco.gain ? .78 : .55;
     const localWilt = stemWilt(eco,f.sem);
     const localLush = eco.flourish ? Math.round(eco.flourish * gain * (base + (1 - base) * clamp01(f.sem.v / 1.5)) * 200) / 200 : 0;
     const free = 1 - clamp01(hook);
     const bend = stemBend(visualDry,localWilt,localLush,free);
-    const pitch=f.sem.n ? .087*f.sem.v*(.75+.125*f.sem.a)*(1-visualDry) : 0;
-    const tiltBias = (localLush * .11 * (1 - visualDry) - localWilt * .44) * free;
-    const drying=f.bendAt!==bend || f.hookAt!==hook;
+    const amp = ecoLayer.enabled && (thread || inRoom()) && multiAuthor();
+    const wiltShare = amp ? smooth(clamp01((eco.wilt - .07) / .28)) * free : 0;
+    const lushShare = amp ? smooth(clamp01((eco.visualLush ?? eco.flourish) / .32)) * (1 - visualDry) * free : 0;
+    const pitch=f.sem.n ? (amp ? .125 : .087)*f.sem.v*(.75+.125*f.sem.a)*(1-visualDry) : 0;
+    const tiltBias = amp
+      ? lushShare * .34 + localLush * .18 * (1 - visualDry) * free - (localWilt * .55 + wiltShare * .72) * free
+      : (localLush * .11 * (1 - visualDry) - localWilt * .44) * free;
+    const reach = .30 + .28 * Math.hypot(f.wx, f.wz);
+    const drop = amp && !visualDry
+      ? (wiltShare > 0 ? bend * 1.55 + wiltShare * .20 : Math.min(0, bend) * 1.65 - lushShare * .08) * reach + HOOK_DROP * hook
+      : bend * reach + HOOK_DROP * hook * (1 - visualDry);
+    const bowOut = amp && !visualDry ? wiltShare * .15 : 0;
+    const drying=f.bendAt!==bend || f.hookAt!==hook || f.dropAt!==drop || f.bowOutAt!==bowOut;
     if (!drying && pitch===f.cupPitch && strain===f.strain && tiltBias===f.ecoTilt) return;
     f.cupPitch=pitch; f.strain=strain; f.ecoTilt=tiltBias;
     if (drying) {
-      f.bendAt = bend; f.hookAt = hook;
-      const drop = bend * (.30 + .28 * Math.hypot(f.wx, f.wz)) + HOOK_DROP * hook * (1 - visualDry);
+      f.bendAt = bend; f.hookAt = hook; f.dropAt = drop; f.bowOutAt = bowOut;
+      f.bowScale = 1 + bowOut;
       f.tipY = f.wy - drop;
       const src = f.stem.vertices, dst = f.bentStem.vertices;
-      for (let i = 1; i < src.length; i += 7) {
-        const height = clamp01((src[i] - f.neck[1]) / (f.wy - f.neck[1]));
-        dst[i] = src[i] - drop * height * height;
+      for (let i = 0; i < src.length; i += 7) {
+        const height = clamp01((src[i + 1] - f.neck[1]) / (f.wy - f.neck[1]));
+        const h2 = height * height, widen = 1 + bowOut * h2;
+        dst[i] = src[i] * widen;
+        dst[i + 1] = src[i + 1] - drop * h2;
+        dst[i + 2] = src[i + 2] * widen;
       }
     }
     // Tilt the cup outward about its horizontal tangent.
@@ -13453,15 +13634,24 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function poseSway(f, dt) {
     f.headBasis = f.posedBasis;
+    f.gustDrop = 0;
     f.spread = 1 + .05*(f.shared || 0);
-    const eco = thread ? f.climate : f.roomClimate || ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
+    const eco = thread ? f.climate : inRoom() ? evalRoomClimate(f) : ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
     if (f.sem.n) f.spread += .1 * (f.sem.a / 2);
-    const gain = eco.gain || 1, least = eco.gain ? .75 : .5;
-    if (eco.flourish) f.spread *= 1 + .08 * eco.flourish * gain * (least + (1 - least) * clamp01(f.sem.v / 2));
-    else if (eco.wilt && free > 0) f.spread *= 1 - .13 * eco.wilt * gain * free * (least + (1 - least) * clamp01(-f.sem.v / 2));
+    const gain = eco.gain || 1, least = eco.gain ? .75 : .5, amp = ecoLayer.enabled && (thread || inRoom()) && multiAuthor();
+    if (amp) {
+      const wiltShare = free > 0 ? smooth(clamp01((eco.wilt - .07) / .28)) * free : 0;
+      const lushShare = smooth(clamp01((eco.visualLush ?? eco.flourish) / .32));
+      if (wiltShare > 0) f.spread *= 1 - .38 * wiltShare;
+      else if (lushShare > 0) f.spread *= 1 + .26 * lushShare;
+    } else {
+      if (eco.flourish) f.spread *= 1 + .08 * eco.flourish * gain * (least + (1 - least) * clamp01(f.sem.v / 2));
+      else if (eco.wilt && free > 0) f.spread *= 1 - .13 * eco.wilt * gain * free * (least + (1 - least) * clamp01(-f.sem.v / 2));
+    }
     // A thicket jostles every head, read or not, each to its own irregular beat.
     const wild = MOTION < 1 ? 0 : clamp01((weedsShown - WEED_SHOWS) / 8) * (1 - visualDry);
-    if (!f.sem.n && !wild) return;
+    const gust = MOTION === 1 && amp ? activeQuenchGust(f.slot) : 0;
+    if (!f.sem.n && !wild && !gust) return;
     const intensity = f.sem.n ? f.sem.a / 2 : 0;
     if (MOTION < 1) return;
     f.swayPhase += dt * 1.4 * (.8 + .7 * intensity) * rhythmPace();
@@ -13472,13 +13662,26 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const beat = (inRoom() ? roomClock : simTime) / 1000 * (1 + 1.2 * weedHeat);
     const jostle = wild * (.030 + .038 * weedHeat) *
       (Math.sin(beat * (2.3 + (f.slot % 4) * .6) + f.slot * 1.9) + .6 * Math.sin(beat * (5.1 + f.slot % 3) + f.slot));
-    const angle = amplitude * Math.sin(f.swayPhase + apart) + Math.PI / 120 * intensity * quiver + jostle;
+    const gustShudder = gust ? gust * free * (.24 + .08 * Math.sin(ecoTime * .021 + f.slot * 1.9)) : 0;
+    f.gustDrop = gust ? gust * free * .085 : 0;
+    const angle = amplitude * Math.sin(f.swayPhase + apart) + Math.PI / 120 * intensity * quiver + jostle + gustShudder;
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const basis = f.posedBasis, out = f.swayBasis;
     for (let i = 0; i < 3; i++) {
       out[i] = basis[i];
       out[i+3] = cos * basis[i+3] + sin * basis[i+6];
       out[i+6] = cos * basis[i+6] - sin * basis[i+3];
+    }
+    if (gustShudder) {
+      const n = f.basis, nr = Math.hypot(n[6], n[8]) || 1;
+      const ax = -n[8] / nr, az = n[6] / nr;
+      const ga = -gustShudder * 1.15, gc = Math.cos(ga), gs = Math.sin(ga);
+      for (let i = 0; i < 9; i += 3) {
+        const x = out[i], y = out[i+1], z = out[i+2], dot = ax * x + az * z;
+        out[i] = x * gc - az * y * gs + ax * dot * (1 - gc);
+        out[i+1] = y * gc + (az * x - ax * z) * gs;
+        out[i+2] = z * gc + ax * y * gs + az * dot * (1 - gc);
+      }
     }
     f.headBasis = out;
   }
@@ -13489,8 +13692,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const own = Math.sin(f.slot * 2.39996 + 1), tone = Math.cos(f.slot * 7.19988 + .4);
     let targetHue = f.targetHue, targetSat = f.sat, targetLight = 1 + .085 * tone;
     const eco = ecologySummary();
-    const v = f.sem.n ? f.sem.v : eco.v * .45, strength = Math.abs(v);
-    if ((f.sem.n || eco.scored >= 3) && strength >= .15) {
+    const multi = ecoLayer.enabled && (thread || inRoom()) && multiAuthor();
+    const v = f.sem.n ? f.sem.v : (multi ? 0 : eco.v * .45), strength = Math.abs(v);
+    if ((f.sem.n || (!multi && eco.scored >= 3)) && strength >= .15) {
       const offset = Math.sin(f.targetHue * Math.PI / 180);
       // The species brings its own colour when it agrees with the warmth read; otherwise warm is gold and cold is blue.
       const type = f.sem.n ? FEELINGS[f.feeling] : null, vivid = f.feeling === 7 || f.feeling === 9;
@@ -13500,9 +13704,34 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       // of one mood is still a bouquet of different flowers.
       const pull = f.sem.n ? Math.min(.7, strength * .7) : Math.min(.36, strength * .4);
       targetHue = lerpHue(f.targetHue, feelHue, pull);
-      targetSat = v > 0 ? Math.min(96, f.sat + 10 + 6 * eco.flourish) : f.sat * (1 - (vivid ? .04 : .22 + .12 * eco.wilt) * Math.min(1.5, strength));
-      if (v < 0) targetLight -= (.05 + .04 * eco.wilt) * Math.min(1.5, strength);
-      else targetLight += .04 * eco.flourish;
+      const envWilt = multi ? 0 : eco.wilt, envLush = multi ? 0 : eco.flourish;
+      targetSat = v > 0 ? Math.min(96, f.sat + 10 + 6 * envLush) : f.sat * (1 - (vivid ? .04 : .22 + .12 * envWilt) * Math.min(1.5, strength));
+      if (v < 0) targetLight -= (.05 + .04 * envWilt) * Math.min(1.5, strength);
+      else targetLight += .04 * envLush;
+    }
+    if (multi) {
+      const localEco = thread ? (f.climate = headClimate(f)) : evalRoomClimate(f);
+      const w = smooth(clamp01((localEco.wilt - .07) / .28));
+      const fl = smooth(clamp01((localEco.visualLush ?? localEco.flourish) / .32));
+      if (w > 0) {
+        targetHue = lerpHue(targetHue, 224, .32 * w);
+        targetSat *= 1 - .58 * w;
+        targetLight = Math.max(.38, targetLight * (1 - .42 * w));
+      } else if (fl > 0) {
+        targetSat = Math.min(99, targetSat + 14 * fl);
+        targetLight = Math.min(1.22, targetLight * (1 + .13 * fl));
+      }
+    }
+    const curBorn = inRoom() ? f.roomBorn : f.born;
+    if (MOTION === 1 && ecoLayer.enabled && f.sproutAt != null && f.sproutAt >= 0 && f.sproutBorn === curBorn && multiAuthor()) {
+      const age = ecoTime - f.sproutAt;
+      if (age >= 0 && age < ECO_SPROUT_MS) {
+        const mix = 1 - smooth(age / ECO_SPROUT_MS);
+        targetHue = lerpHue(targetHue, seatHues[f.sproutAuthor], .92 * mix);
+        targetSat = targetSat + (94 - targetSat) * .80 * mix;
+        targetLight = targetLight + (1.14 - targetLight) * .55 * mix;
+        ease = Math.max(ease, .55 * mix);
+      } else if (age >= ECO_SPROUT_MS) f.sproutAt = null;
     }
     // What was said shows over what was meant: the petals breathe towards the colour of the words
     // on every heartbeat, as far as the two lie apart.
@@ -13611,6 +13840,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           }
         }
       } else if (f.planted) f.s = Math.min(1, f.s + dt / 0.74);
+      if (f.planted && !f.replacement && f.sproutAuthor !== undefined && f.sproutAt === null &&
+          (inRoom() ? f.roomBorn : f.born) === f.sproutBorn) {
+        f.sproutAt = MOTION === 1 ? ecoTime : -1e9;
+      }
       f.stemScale = smooth(Math.min(1, f.s * 1.65));
       if (f.motions.length) {
         let pending = 0,
@@ -13646,17 +13879,18 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           for (const g of f.grains) if (g.ch) f.inkAlpha.set(g.ch, Math.max(f.inkAlpha.get(g.ch) || 0, 1 - g.alpha));
         }
       }
-      const z = ca * f.wz - sa * f.wx,
-        zoom = CAMERA / (CAMERA - CP * z - SP * f.tipY);
-      f.x = (centreX + unit * zoom * (ca * f.wx + sa * f.wz)) / SS;
-      f.y = (centreY / ar - unit * zoom * (CP * f.tipY - SP * z)) / SS;
+      const bow = f.bowScale || 1, rwx = f.wx * bow, rwz = f.wz * bow, rty = f.tipY - (f.gustDrop || 0);
+      const z = ca * rwz - sa * rwx,
+        zoom = CAMERA / (CAMERA - CP * z - SP * rty);
+      f.x = (centreX + unit * zoom * (ca * rwx + sa * rwz)) / SS;
+      f.y = (centreY / ar - unit * zoom * (CP * rty - SP * z)) / SS;
       {
         const stem = f.stemScale, inv = 1 - stem;
         const radius = f.size * f.big * smooth(f.s) * (1 + .06 * f.pulse + .032 * vigor);
         const lift = radius * (.42 - .18 * f.open);
-        const x = f.wx * stem + f.waist[0] * inv + f.headBasis[6] * lift;
-        const y = f.tipY * stem + f.waist[1] * inv + f.headBasis[7] * lift;
-        const z = f.wz * stem + f.waist[2] * inv + f.headBasis[8] * lift;
+        const x = rwx * stem + f.waist[0] * inv + f.headBasis[6] * lift;
+        const y = rty * stem + f.waist[1] * inv + f.headBasis[7] * lift;
+        const z = rwz * stem + f.waist[2] * inv + f.headBasis[8] * lift;
         project(x, y, z, point);
         f.headWorldX = x; f.headWorldY = y; f.headWorldZ = z;
         f.headX = point.x * cw;
@@ -13675,24 +13909,35 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       headOrder[j] = i;
     }
     if (!paint) return;
+    const showOrgans = ecoLayer.enabled && multiAuthor();
     for (let i = 0; i < flowers.length; i++) {
       const f = flowers[headOrder[i]];
       const stem = f.stemScale,
         inv = 1 - stem;
       if (stem <= 0) continue;
       raster(f.bentStem, identity, f.waist[0] * inv, f.waist[1] * inv, f.waist[2] * inv, stem, 0, 0);
+      const bow = f.bowScale || 1;
+      const tx = f.wx * bow * stem + f.waist[0] * inv;
+      const ty = (f.tipY - (f.gustDrop || 0)) * stem + f.waist[1] * inv;
+      const tz = f.wz * bow * stem + f.waist[2] * inv;
+      if (ecoLayer.enabled && f.remnantAt !== undefined && (inRoom() ? f.roomBorn : f.born) === f.remnantBorn) {
+        const remAge = ecoTime - f.remnantAt;
+        const remShow = MOTION < 1 ? f.open < 1 : remAge >= 0 && remAge < ECO_DESTROY_MS;
+        if (remShow) {
+          const half = ECO_DESTROY_MS * .5;
+          const fade = MOTION < 1 ? 1 : 1 - .45 * smooth(clamp01((remAge - half) / half));
+          raster(remnantCalyx, f.posedBasis, tx, ty, tz, f.size * f.big * (.48 + .18 * fade), 0, 0);
+        }
+      }
       const radius = f.size * f.big * smooth(f.s) * (1 + 0.06 * f.pulse + 0.032 * vigor) * f.lookScale;
-      if (radius > 0.009)
-        raster(
-          posedHead(f, f.spread),
-          livingHead(f),
-          f.wx * stem + f.waist[0] * inv,
-          f.tipY * stem + f.waist[1] * inv,
-          f.wz * stem + f.waist[2] * inv,
-          radius,
-          f.mat,
-          0.14 * f.pulse
-        );
+      if (radius > 0.009) {
+        const planter = showOrgans ? flowerPlanter(f) : -1;
+        const irrigator = showOrgans ? flowerIrrigator(f) : -1;
+        const cMat = planter >= 0 ? CALYX_SEAT[planter] : LEAF;
+        const sMat = irrigator >= 0 ? STAMEN_SEAT[irrigator] : GOLD;
+        const slMat = irrigator >= 0 ? STAMEN_SEAT[irrigator] : HEART;
+        raster(posedHead(f, f.spread), livingHead(f), tx, ty, tz, radius, f.mat, 0.14 * f.pulse, null, cMat, sMat, slMat);
+      }
     }
   }
 
@@ -13712,7 +13957,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     a.shadowBlur = 10;
     for (let i = 0; i < t.word.length; i++) {
       const x = TAG_PAD + (i + 0.5) * t.advance;
-      if (t.seats) a.shadowColor = seatColors[t.seats[i % t.seats.length]];
+      if (t.seats && multiAuthor()) a.shadowColor = seatColors[t.seats[i % t.seats.length]];
       a.beginPath();
       a.ellipse(x, 19 + 1.6 * Math.sin(4 * i), 5.1, 3.1 + (i % 3) * 0.65, 0, 0, TAU);
       a.fill();
@@ -13909,11 +14154,28 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function drawRestedPetals() {
     const now=petalClock();
-    for (const p of restingAt(now,650)) {
-      const age=(now-touchTime(p))/1000;
-      fallenBlade.ink=p.release.restInk;
-      fallenBlade.opacity=restOpacity(age)*smooth(clamp01(1+age/.65));
-      raster(fallenBlade,p.basis,p.landX,TABLE_Y,p.landZ,.72+.46*p.size,0,0);
+    if (ecoLayer.blades.length) {
+      ecoLayer.blades = ecoLayer.blades.filter(b => now - b.touchAt < REST_SECONDS * 1000);
+    }
+    const wordRested = restingAt(now,650);
+    if (!ecoLayer.enabled || !ecoLayer.blades.length) {
+      for (const p of wordRested) {
+        const age=(now-touchTime(p))/1000;
+        fallenBlade.ink=p.release.restInk;
+        fallenBlade.opacity=restOpacity(age)*smooth(clamp01(1+age/.65));
+        raster(fallenBlade,p.basis,p.landX,TABLE_Y,p.landZ,.72+.46*p.size,0,0);
+      }
+      return;
+    }
+    const combined = [
+      ...wordRested.map(p => ({ at: touchTime(p), ink: p.release.restInk, basis: p.basis, x: p.landX, z: p.landZ, size: p.size, calm: false })),
+      ...ecoLayer.blades.map(b => ({ at: b.touchAt, ink: b.ink, basis: b.basis, x: b.landX, z: b.landZ, size: b.size, calm: b.calm }))
+    ].sort((a, b) => b.at - a.at).slice(0, REST_LIMIT);
+    for (const b of combined) {
+      const age = (now - b.at) / 1000;
+      fallenBlade.ink = b.ink;
+      fallenBlade.opacity = b.calm ? .82 : restOpacity(age) * smooth(clamp01(1 + age / .65));
+      raster(fallenBlade, b.basis, b.x, TABLE_Y, b.z, .72 + .46 * b.size, 0, 0);
     }
   }
   // Sample the scene luminance that supplies the two bloom canvases. The sparse
@@ -14331,7 +14593,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const y = t.labelY, x = t.x;
       const knot = x + clamp(t.ax - x, -t.half, t.half);
       ctx.strokeStyle = t.color;
-      if (t.seats?.length>1) {
+      const multiTag = multiAuthor();
+      if (t.seats?.length>1 && multiTag) {
         const gradient = ctx.createLinearGradient(t.ax,t.ay,knot,y+3);
         t.seats.forEach((s,i)=>gradient.addColorStop(i/(t.seats.length-1),seatColors[s]));
         ctx.strokeStyle = gradient;
@@ -14349,11 +14612,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       ctx.globalAlpha = t.alpha * dim;
       drawTagInk(t,x,y);
       if (t.seats) {
-        ctx.globalAlpha = t.alpha;
-        if (t.seats.length>1) t.seats.forEach((s,i)=>{
-          ctx.fillStyle = seatColors[s]; ctx.beginPath();
-          ctx.arc(x+(i-(t.seats.length-1)/2)*5,y+9*t.scale,1.5*t.scale,0,TAU); ctx.fill();
-        });
+        if (t.seats.length>1 && multiTag) {
+          ctx.globalAlpha = t.alpha;
+          t.seats.forEach((s,i)=>{
+            ctx.fillStyle = seatColors[s]; ctx.beginPath();
+            ctx.arc(x+(i-(t.seats.length-1)/2)*5,y+9*t.scale,1.5*t.scale,0,TAU); ctx.fill();
+          });
+        }
         continue;
       }
       if (MOTION < 1 || t.age >= 0.52 || t.fade >= 0) continue;
@@ -14714,6 +14979,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const bloom = visualBloomTime();
     const brightness = 1 - .075 * stillness;
     const hasWave = paintWordWaves(x0, x1, y0, y1);
+    const hasEco = paintEcoLight(x0, x1, y0, y1);
     lum.fill(0);
     for (let y = y0; y <= y1; y++) {
       const front = .85 - (1 - recovery) * .94;
@@ -14786,6 +15052,27 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         r = clamp(gray + (r - gray) * sat, 0, 255);
         g = clamp(gray + (g - gray) * sat, 0, 255);
         blue = clamp(gray + (blue - gray) * sat, 0, 255);
+        if (hasEco) {
+          const fAny = (a || b || c || d) >>> 24;
+          if (fAny >= 4 && fAny <= FOLIAGE_FACE) {
+            const warm = ecoWarm[i], chill = ecoChill[i];
+            if (warm > 0) {
+              const srgb = ecoSeatRGB[ecoWarmSeat[i]] || ecoSeatRGB[0], am = ecoWarmAuthor[i];
+              const wr = srgb[0] * am + 255 * (1 - am);
+              const wg = srgb[1] * am + 236 * (1 - am);
+              const wb = srgb[2] * am + 166 * (1 - am);
+              r = clamp(r + (wr - r) * warm, 0, 255);
+              g = clamp(g + (wg - g) * warm, 0, 255);
+              blue = clamp(blue + (wb - blue) * warm, 0, 255);
+            }
+            if (chill > 0) {
+              const frost = (54 * r + 183 * g + 19 * blue) / 256;
+              r = clamp(r + (frost * .48 - r) * chill, 0, 255);
+              g = clamp(g + (frost * .66 + 12 - g) * chill, 0, 255);
+              blue = clamp(blue + (Math.min(255, frost * .95 + 46) - blue) * chill, 0, 255);
+            }
+          }
+        }
         if (tint > 0 || stillness > 0 || band > 0) {
           r = Math.min(255, brightness * (r + tint * (30 + gray * .76 - r)) + band * 38);
           g = Math.min(255, brightness * (g + tint * (25 + gray * .65 - g)) + band * 27);
@@ -14971,8 +15258,35 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   // null denotes an original head. Undefined means the legend is off.
   let writerFocus;
-  const ribbonHits = [];
-  function ribbonColors(f) {
+  function threadAuthorCount(data) {
+    if (!data) return 0;
+    if (!Array.isArray(data.turns)) return 1;
+    const seen = new Set();
+    for (const t of data.turns) if (Number.isInteger(t?.a)) seen.add(t.a);
+    return seen.size;
+  }
+  function seatActive(b, s) {
+    return !!(b && (b.counts[s] > 0 || b.weedBy[s] > 0 ||
+      b.accounts[s].planted || b.accounts[s].steps || b.accounts[s].down || b.accounts[s].up));
+  }
+  function roomAuthorCount(extraSeat = -1) {
+    let mask = 0;
+    if (logic) for (let s = 0; s < 3; s++) if (seatActive(logic, s)) mask |= 1 << s;
+    if (fallers) for (const f of fallers) if (validSeat(f.seat)) mask |= 1 << f.seat;
+    for (const e of pendingOrder) if (!e.k && validSeat(e.s)) mask |= 1 << e.s;
+    if (validSeat(extraSeat)) mask |= 1 << extraSeat;
+    return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
+  }
+  function effectiveAuthors() {
+    if (inRoom()) return roomAuthorCount();
+    if (thread) return threadAuthorCount(thread.data);
+    if (viewing && shareData) return threadAuthorCount(shareData);
+    return typed > 0 || recital || article ? 1 : 0;
+  }
+  function multiAuthor() {
+    return effectiveAuthors() > 1;
+  }
+  function headAuthors(f) {
     const head = thread.heads.get(headKey(f.slot,f.born));
     if (!head) return [];
     const colors = [head.who];
@@ -14983,45 +15297,540 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     return colors;
   }
-  function drawRibbons(ribbons,lit) {
-    ctx.save();
-    const focus = historyDialog.open && flowers.filter(f=>f.planted)[historyIndex];
-    ribbonHits.length = 0;
-    // A short curved band in screen space stays in front of the lower petals.
-    for (const [i,f] of flowers.entries()) {
-      const colors = ribbons[i];
-      if (!f.planted || f.replacement || f.stemScale < .9 || !colors.length) continue;
-      const half = clamp(13+f.headRadius*.09,15,22);
-      const cx = f.headX, base = f.headY+Math.max(10,f.headRadius*.72);
-      let cy = base;
-      for (const offset of [0,12,-12,24,-24]) {
-        if (!ribbonHits.some(p=>Math.abs(cx-p.x)<half+p.half+3 && Math.abs(base+offset-p.y)<11)) {
-          cy = base+offset;
-          break;
+  function primaryRoomIrrigator(book) {
+    let s0 = 0, s1 = 0, s2 = 0;
+    for (const g of book.growth) {
+      if (g.a === 0) s0 += g.steps;
+      else if (g.a === 1) s1 += g.steps;
+      else if (g.a === 2) s2 += g.steps;
+    }
+    for (let s = 0; s < 3; s++) {
+      if ((book.up >> s) & 1) {
+        if (s === 0) s0 += 2; else if (s === 1) s1 += 2; else s2 += 2;
+      }
+    }
+    for (const p of book.pairs) for (const s of p.authors) {
+      if (s === 0) s0 += 2; else if (s === 1) s1 += 2; else if (s === 2) s2 += 2;
+    }
+    const best = Math.max(s0, s1, s2);
+    return best <= 0 ? -1 : best === s0 ? 0 : best === s1 ? 1 : 2;
+  }
+  function flowerPlanter(f) {
+    if (inRoom()) return f.roomWho ?? -1;
+    if (!thread || !article) return -1;
+    const head = thread.heads.get(headKey(f.slot, f.born));
+    if (!head || head.who === null || (article.view !== null && head.index > article.view)) return -1;
+    return head.who;
+  }
+  function flowerIrrigator(f) {
+    if (inRoom()) return f.roomIrrigator ?? -1;
+    if (!thread || !article) return -1;
+    const head = thread.heads.get(headKey(f.slot, f.born));
+    if (!head) return -1;
+    const until = article.view ?? Infinity;
+    let s0 = 0, s1 = 0, s2 = 0;
+    for (const e of head.events) {
+      if (e.index > until || e.a === null) continue;
+      const w = e.steps ? e.steps : e.delta < 0 ? 2 : 0;
+      if (!w) continue;
+      if (e.a === 0) s0 += w;
+      else if (e.a === 1) s1 += w;
+      else if (e.a === 2) s2 += w;
+    }
+    const best = Math.max(s0, s1, s2);
+    return best <= 0 ? -1 : best === s0 ? 0 : best === s1 ? 1 : 2;
+  }
+  function ecoPrune() {
+    if (!ecoLayer.active.length) return;
+    let keep = 0;
+    for (const ev of ecoLayer.active) if (ecoTime < ev.until) ecoLayer.active[keep++] = ev;
+    ecoLayer.active.length = keep;
+  }
+  function ecoClear() {
+    ecoLayer.active.length = 0;
+    ecoLayer.log.length = 0;
+    ecoLayer.blades.length = 0;
+    ecoTime = typeof simTime === 'number' ? simTime : 0;
+    if (petals?.length) petals = petals.filter(p => !p.eco);
+    if (flowers?.length) {
+      for (const f of flowers) {
+        f.sproutAuthor = undefined;
+        f.sproutAt = undefined;
+        f.remnantAt = undefined;
+        f.gustDrop = 0;
+        f.bowScale = 1;
+        f.dropAt = undefined;
+        f.bowOutAt = undefined;
+      }
+    }
+  }
+  function uniqueSlots(list) {
+    const out = [];
+    for (const s of list) if (Number.isInteger(s) && !out.includes(s)) out.push(s);
+    return out;
+  }
+  function ecoPush(kind, author, sources, targets, duration) {
+    if (!ecoLayer.enabled || !multiAuthor() || thread?.fast) return null;
+    ecoPrune();
+    const ev = {
+      id: ++ecoLayer.seq,
+      kind,
+      author,
+      sources: uniqueSlots(sources),
+      targets: uniqueSlots(targets),
+      at: ecoTime,
+      until: ecoTime + duration
+    };
+    ecoLayer.active.push(ev);
+    if (ecoLayer.active.length > ECO_ACTIVE_CAP) ecoLayer.active.shift();
+    ecoLayer.log.push(ev);
+    if (ecoLayer.log.length > ECO_LOG_LIMIT) ecoLayer.log.shift();
+    return ev;
+  }
+  function ecoBladeInk(hue, sat = .46, light = .84) {
+    const h = Math.round(((hue % 360) + 360) % 360 / 6) * 6;
+    const key = h + '/' + Math.round(sat * 20) + '/' + Math.round(light * 20);
+    if (ecoLayer.inks.has(key)) return ecoLayer.inks.get(key);
+    dye(REST_INK, h, sat, light);
+    const ink = palette.slice(REST_INK * PALETTE_SIZE, (REST_INK + 1) * PALETTE_SIZE);
+    if (ecoLayer.inks.size >= 24) ecoLayer.inks.delete(ecoLayer.inks.keys().next().value);
+    ecoLayer.inks.set(key, ink);
+    return ink;
+  }
+  function pushEcoBlade(blade) {
+    blade.touchAt = petalClock();
+    ecoLayer.blades.push(blade);
+    if (ecoLayer.blades.length > REST_LIMIT) ecoLayer.blades.splice(0, ecoLayer.blades.length - REST_LIMIT);
+  }
+  function authorSideX(author) {
+    if (inRoom()) return [0.05, 0.50, 0.95][author] * W;
+    return (author === 0 ? 0.05 : author === 1 ? 0.95 : 0.50) * W;
+  }
+  function authorWindDir(author) {
+    if (inRoom()) return author === 0 ? 1 : author === 2 ? -1 : 0;
+    return author === 0 ? 1 : author === 1 ? -1 : 0;
+  }
+  function ecoWaveAt(slot) {
+    if (MOTION < 1) return;
+    const f = flowers.find(x => x.slot === slot && x.planted);
+    if (!f) return;
+    let wx = f.headX, wy = f.headY;
+    if (!Number.isFinite(wx)) {
+      project(f.wx, f.tipY ?? f.wy, f.wz, point);
+      wx = point.x * cw; wy = point.y * cw;
+    }
+    if (wordWaves.length === 3) wordWaves.shift();
+    wordWaves.push({ x: wx / cw, y: wy / ch, born: simTime });
+  }
+  function ecoSprout(f, author) {
+    if (!ecoLayer.enabled || !multiAuthor() || thread?.fast) return;
+    f.sproutAuthor = author;
+    f.sproutBorn = inRoom() ? f.roomBorn : f.born;
+    f.sproutAt = f.planted && !f.replacement ? (MOTION === 1 ? ecoTime : -1e9) : null;
+    ecoPush('sprout', author, [f.slot], [f.slot], ECO_SPROUT_MS);
+  }
+  function ecoIrrigate(author, sources, targets) {
+    const ev = ecoPush('irrigate', author, sources, targets, ECO_IRRIGATE_MS);
+    if (ev && ev.sources.length) ecoWaveAt(ev.sources[0]);
+  }
+  function ecoLift(author, sources, targets) {
+    const ev = ecoPush('lift', author, sources, targets, ECO_LIFT_MS);
+    if (ev && ev.sources.length) ecoWaveAt(ev.sources[0]);
+    if (ev) for (const s of ev.targets.slice(0, 2)) ecoWaveAt(s);
+  }
+  function makeEcoBlade(f, author, ch, seedA, seedB, pushWind, hue, sat, light) {
+    const h1 = faceHash(seedA, seedB, 1), h2 = faceHash(seedA, seedB, 2), h3 = faceHash(seedA, seedB, 3);
+    const dir = authorWindDir(author);
+    const screenRightX = Number.isFinite(ca) ? ca : 1, screenRightZ = Number.isFinite(sa) ? sa : 0;
+    const drift = pushWind * (.26 + .34 * h1);
+    const angle = Math.atan2(f.wz, f.wx) + (h2 - .5) * .95;
+    let lx = f.wx + dir * drift * screenRightX + Math.cos(angle) * (.20 + .30 * h2);
+    let lz = f.wz + dir * drift * screenRightZ + Math.sin(angle) * (.20 + .30 * h2);
+    const r = Math.hypot(lx, lz) || .001, clamped = clamp(r, .48, TABLE_RADIUS - .16);
+    lx *= clamped / r; lz *= clamped / r;
+    const twist = TAU * h3, cs = Math.cos(twist), sn = Math.sin(twist);
+    return {
+      c: ch,
+      author,
+      slot: f.slot,
+      landX: lx,
+      landZ: lz,
+      size: .66 + .36 * h1,
+      basis: [cs, 0, -sn, 0, 1, 0, sn, 0, cs],
+      ink: ecoBladeInk(hue, sat, light),
+      calm: MOTION < 1,
+      touchAt: petalClock()
+    };
+  }
+  function ecoQuench(author, sources, targets) {
+    const ev = ecoPush('quench', author, sources, targets, ECO_QUENCH_MS);
+    if (!ev) return;
+    const dir = authorWindDir(author) || (faceHash(ev.id, author, 9) < .5 ? -1 : 1);
+    let spawned = 0;
+    for (const slot of ev.targets) {
+      const f = flowers.find(x => x.slot === slot && x.planted && !x.replacement);
+      if (!f) continue;
+      const pool = f.chars.length ? f.chars : ['af7ul'[f.slot] || '✿'];
+      const count = MOTION < 1 ? Math.min(2, pool.length) : Math.min(ECO_QUENCH_PETALS_HEAD, Math.max(2, pool.length));
+      const sat = clamp(((f.displaySat ?? f.sat) / 100) * .72, .24, .58);
+      for (let k = 0; k < count && spawned < ECO_QUENCH_PETALS_CAP; k++, spawned++) {
+        const ch = pool[(pool.length - 1 - (k % pool.length) + pool.length) % pool.length];
+        const seedA = ev.id * 31 + slot, seedB = k * 17 + author;
+        const blade = makeEcoBlade(f, author, ch, seedA, seedB, 1.15, f.hue, sat, .80);
+        if (MOTION < 1) {
+          if (k < 2) pushEcoBlade(blade);
+        } else if (petals.length < ECO_AIR_PETAL_CAP) {
+          if (!Number.isFinite(f.x) || (!f.x && !f.y)) project(f.wx, f.tipY ?? f.wy, f.wz, f);
+          const h = faceHash(seedA, seedB, 4), h2 = faceHash(seedA, seedB, 6);
+          petals.push({
+            c: ch,
+            f,
+            burst: false,
+            eco: true,
+            age: 0,
+            span: 1.25 + .60 * h,
+            x: f.x,
+            y: f.y,
+            x0: f.x + (h2 - .5) * 3.2,
+            y0: f.y + (h - .5) * 2.4,
+            landX: blade.landX,
+            landZ: blade.landZ,
+            pop: dir * cols * (.028 + .034 * h2),
+            lift: 0,
+            drift: dir * cols * (.026 + .024 * h),
+            wave: h * TAU,
+            color: `hsl(${Math.round(f.hue)},${Math.round(sat * 100)}%,76%)`,
+            blade: k < 2 ? blade : null
+          });
         }
       }
-      ribbonHits.push({x:cx,y:cy,half,flower:f});
-      ctx.globalAlpha = !lit || lit[i] ? 1 : .17;
-      const band = (x0,x1,color,width) => {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(cx+half*x0,cy-3*x0*x0);
-        ctx.quadraticCurveTo(cx+half*(x0+x1)/2,cy-3*x0*x1,cx+half*x1,cy-3*x1*x1);
-        ctx.stroke();
-      };
-      ctx.lineCap = 'round';
-      band(-1,1,'#100817',10);
-      ctx.lineCap = 'butt';
-      colors.forEach((a,j)=>band(2*j/colors.length-1+.02,2*(j+1)/colors.length-1-.02,
-        a===null ? '#d2c5da' : seatColors[a],6));
-      if (f===focus) {
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = '#fff4da'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(f.headX,f.headY,f.headRadius+4,0,TAU); ctx.stroke();
+    }
+  }
+  function ecoDestroy(f, author, oldChars, oldHue, oldSat) {
+    const ev = ecoPush('destroy', author, [f.slot], [f.slot], ECO_DESTROY_MS);
+    if (!ev) return;
+    const curBorn = inRoom() ? f.roomBorn : f.born;
+    f.remnantAt = ecoTime;
+    f.remnantBorn = curBorn;
+    f.sproutAuthor = author;
+    f.sproutBorn = curBorn;
+    f.sproutAt = f.planted && !f.replacement ? (MOTION === 1 ? ecoTime : -1e9) : null;
+    const pool = oldChars?.length ? oldChars : f.chars.length ? f.chars : ['af7ul'[f.slot] || '✿'];
+    const sat = clamp(((oldSat ?? f.sat) / 100) * .72, .22, .58);
+    const count = MOTION < 1 ? Math.min(6, Math.max(3, pool.length)) : ECO_DESTROY_PETALS;
+    for (let k = 0; k < count; k++) {
+      const ch = pool[k % pool.length];
+      const seedA = ev.id * 37 + f.slot, seedB = k * 19 + author;
+      const blade = k < 6 ? makeEcoBlade(f, author, ch, seedA, seedB, .85, oldHue ?? f.hue, sat, .76) : null;
+      if (MOTION < 1) {
+        if (blade) pushEcoBlade(blade);
+      } else if (petals.length < ECO_AIR_PETAL_CAP) {
+        if (!Number.isFinite(f.x) || (!f.x && !f.y)) project(f.wx, f.tipY ?? f.wy, f.wz, f);
+        const h = faceHash(seedA, seedB, 5), h2 = faceHash(seedA, seedB, 7);
+        const radial = TAU * (k / count) + (h2 - .5) * .45;
+        petals.push({
+          c: ch,
+          f,
+          burst: false,
+          eco: true,
+          age: 0,
+          span: 1.35 + .75 * (k / Math.max(1, count - 1)),
+          x: f.x,
+          y: f.y,
+          x0: f.x,
+          y0: f.y,
+          landX: blade ? blade.landX : f.wx + Math.cos(radial) * (.38 + .32 * h),
+          landZ: blade ? blade.landZ : f.wz + Math.sin(radial) * (.32 + .28 * h2),
+          pop: Math.cos(radial) * cols * (.038 + .034 * h),
+          lift: (H / cw) * (.022 + .026 * Math.max(0, -Math.sin(radial) * .5 + .5 * h2)),
+          drift: Math.cos(radial) * cols * (.024 + .022 * h2),
+          wave: h * TAU,
+          color: `hsl(${Math.round(oldHue ?? f.hue)},${Math.round(sat * 100)}%,74%)`,
+          blade
+        });
+      }
+    }
+  }
+  function flowerScreenPoint(slot, out) {
+    const f = flowers.find(x => x.slot === slot && x.planted && !x.replacement);
+    if (!f) return false;
+    if (Number.isFinite(f.headX) && f.headRadius > 0) {
+      out.x = f.headX; out.y = f.headY; out.r = f.headRadius;
+      return true;
+    }
+    const bow = f.bowScale || 1;
+    project(f.wx * bow, f.tipY ?? f.wy, f.wz * bow, point);
+    out.x = point.x * cw; out.y = point.y * cw; out.r = 14;
+    return Number.isFinite(out.x) && Number.isFinite(out.y);
+  }
+  const ecoSrcPt = { x: 0, y: 0, r: 12 }, ecoDstPt = { x: 0, y: 0, r: 12 };
+  function nearestSourcePoint(sources, tx, ty, out) {
+    let best = Infinity, found = false;
+    for (const s of sources) {
+      if (!flowerScreenPoint(s, ecoSrcPt)) continue;
+      const d = Math.hypot(ecoSrcPt.x - tx, ecoSrcPt.y - ty);
+      if (d < best) {
+        best = d; found = true;
+        out.x = ecoSrcPt.x; out.y = ecoSrcPt.y; out.r = ecoSrcPt.r; out.slot = s;
+      }
+    }
+    return found;
+  }
+  const ecoSeatRGB = [[255, 218, 136], [112, 226, 220], [244, 150, 212]];
+  let ecoWarm, ecoWarmAuthor, ecoWarmSeat, ecoChill;
+  function paintEcoCapsule(x0, x1, y0, y1, sx, sy, ex, ey, rad, peak, author, authorBias) {
+    const lx = Math.max(x0, Math.floor(Math.min(sx, ex) - rad));
+    const rx = Math.min(x1, Math.ceil(Math.max(sx, ex) + rad));
+    const radY = rad * ar;
+    const ty = Math.max(y0, Math.floor(Math.min(sy, ey) - radY));
+    const by = Math.min(y1, Math.ceil(Math.max(sy, ey) + radY));
+    if (lx > rx || ty > by) return;
+    const dx = ex - sx, dyAr = (ey - sy) / ar;
+    const len2 = dx * dx + dyAr * dyAr;
+    for (let y = ty; y <= by; y++) {
+      const wyAr = (y - sy) / ar;
+      let i = y * cols + lx;
+      for (let x = lx; x <= rx; x++, i++) {
+        const wx = x - sx;
+        const proj = len2 > 1e-4 ? clamp01((wx * dx + wyAr * dyAr) / len2) : 0;
+        const dist = Math.hypot(wx - dx * proj, wyAr - dyAr * proj);
+        if (dist >= rad) continue;
+        const val = peak * smooth(1 - dist / rad);
+        if (val > ecoWarm[i]) {
+          ecoWarm[i] = val;
+          ecoWarmAuthor[i] = clamp01(authorBias * (1 - .62 * proj));
+          ecoWarmSeat[i] = author;
+        }
+      }
+    }
+  }
+  function paintEcoChillDisc(x0, x1, y0, y1, cx, cy, rad, peak) {
+    const lx = Math.max(x0, Math.floor(cx - rad));
+    const rx = Math.min(x1, Math.ceil(cx + rad));
+    const radY = rad * ar;
+    const ty = Math.max(y0, Math.floor(cy - radY));
+    const by = Math.min(y1, Math.ceil(cy + radY));
+    if (lx > rx || ty > by) return;
+    for (let y = ty; y <= by; y++) {
+      const dyAr = (y - cy) / ar;
+      let i = y * cols + lx;
+      for (let x = lx; x <= rx; x++, i++) {
+        const dist = Math.hypot(x - cx, dyAr);
+        if (dist >= rad) continue;
+        const val = peak * smooth(1 - dist / rad);
+        if (val > ecoChill[i]) ecoChill[i] = val;
+      }
+    }
+  }
+  function paintEcoLight(x0, x1, y0, y1) {
+    if (MOTION < 1 || !ecoLayer.enabled || !ecoLayer.active.length || !multiAuthor()) return false;
+    ecoPrune();
+    if (!ecoLayer.active.length) return false;
+    if (ecoWarm?.length !== lum.length) {
+      ecoWarm = new Float32Array(lum.length);
+      ecoWarmAuthor = new Float32Array(lum.length);
+      ecoWarmSeat = new Uint8Array(lum.length);
+      ecoChill = new Float32Array(lum.length);
+    }
+    const spanStart = y0 * cols, spanEnd = Math.min(lum.length, (y1 + 1) * cols);
+    ecoWarm.fill(0, spanStart, spanEnd);
+    ecoChill.fill(0, spanStart, spanEnd);
+    const liftedSlots = new Set();
+    for (const ev of ecoLayer.active) if (ev.kind === 'lift') for (const s of ev.targets) liftedSlots.add(s);
+    let touched = false;
+    for (const ev of ecoLayer.active) {
+      const span = Math.max(1, ev.until - ev.at), u = clamp01((ecoTime - ev.at) / span);
+      if (u <= 0 || u >= 1) continue;
+      const env = Math.sin(Math.PI * u);
+      if (ev.kind === 'lift' || ev.kind === 'irrigate') {
+        const isLift = ev.kind === 'lift';
+        const front = smooth(clamp01(u * 1.38));
+        for (const slot of ev.targets) {
+          if (!isLift && liftedSlots.has(slot)) continue;
+          if (!flowerScreenPoint(slot, ecoDstPt)) continue;
+          const tx = ecoDstPt.x / cw, ty = ecoDstPt.y / ch, tr = Math.max(4, ecoDstPt.r / cw);
+          const hasSrc = nearestSourcePoint(ev.sources, ecoDstPt.x, ecoDstPt.y, ecoSrcPt);
+          const sx = hasSrc ? ecoSrcPt.x / cw : tx, sy = hasSrc ? ecoSrcPt.y / ch : ty;
+          const sr = hasSrc ? Math.max(4, ecoSrcPt.r / cw) : tr;
+          const ex = sx + (tx - sx) * front, ey = sy + (ty - sy) * front;
+          const rad = Math.max(9, (tr + sr) * .62 + (isLift ? 7 : 5));
+          paintEcoCapsule(x0, x1, y0, y1, sx, sy, ex, ey, rad, (isLift ? .72 : .48) * env, ev.author, .82);
+          if (front > .45) {
+            const arrive = smooth((front - .45) / .55);
+            paintEcoCapsule(x0, x1, y0, y1, tx, ty, tx, ty, tr * 1.55 + (isLift ? 6 : 4), (isLift ? .76 : .52) * env * arrive, ev.author, .36);
+          }
+          touched = true;
+        }
+      } else if (ev.kind === 'sprout') {
+        for (const slot of ev.targets) {
+          if (!flowerScreenPoint(slot, ecoDstPt)) continue;
+          const tx = ecoDstPt.x / cw, ty = ecoDstPt.y / ch, tr = Math.max(4, ecoDstPt.r / cw);
+          paintEcoCapsule(x0, x1, y0, y1, tx, ty, tx, ty, tr * 1.65 + 5, .64 * env, ev.author, .88);
+          touched = true;
+        }
+      } else if (ev.kind === 'quench') {
+        const gust = Math.sin(Math.PI * clamp01((u - .04) / .90));
+        if (gust <= 0) continue;
+        for (const slot of ev.targets) {
+          if (!flowerScreenPoint(slot, ecoDstPt)) continue;
+          const tx = ecoDstPt.x / cw, ty = ecoDstPt.y / ch, tr = Math.max(4, ecoDstPt.r / cw);
+          paintEcoChillDisc(x0, x1, y0, y1, tx, ty, tr * 1.45 + 5, .62 * gust);
+          touched = true;
+        }
+      }
+    }
+    return touched;
+  }
+  const ECO_WIND_R = ['╲', '\\', '~', '～', '—', '-', '·', ',', '`', '丶'];
+  const ECO_WIND_L = ['╱', '/', '~', '～', '—', '-', '·', ',', '´', '丶'];
+  const ECO_POLLEN_GLYPHS = ['✦', '✧', '°', '+', '·', '*'];
+  const ECO_SPROUT_GLYPHS = ['✧', '·', '+', '°'];
+  const ECO_BREAK_GLYPHS = ['·', ',', "'", '`', '-', '丶'];
+  function drawEcoEvents() {
+    if (MOTION < 1 || !ecoLayer.enabled || !ecoLayer.active.length || !multiAuthor()) return;
+    ecoPrune();
+    if (!ecoLayer.active.length) return;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const windFont = '700 ' + Math.max(13, cw * 2.05).toFixed(1) + 'px ' + FONT;
+    const pollenFont = '700 ' + Math.max(12, cw * 1.85).toFixed(1) + 'px ' + FONT;
+    const liftedSlots = new Set();
+    for (const ev of ecoLayer.active) if (ev.kind === 'lift') for (const s of ev.targets) liftedSlots.add(s);
+    for (const ev of ecoLayer.active) {
+      const span = Math.max(1, ev.until - ev.at), u = clamp01((ecoTime - ev.at) / span);
+      if (u <= 0 || u >= 1) continue;
+      const env = Math.sin(Math.PI * u);
+      const authorInk = seatColors[ev.author] || '#ffda88';
+      if (ev.kind === 'lift' || ev.kind === 'irrigate') {
+        ctx.font = pollenFont;
+        const isLift = ev.kind === 'lift';
+        const perHead = isLift ? ECO_POLLEN_PER_HEAD : 4;
+        let drawn = 0;
+        for (const slot of ev.targets) {
+          if (!isLift && liftedSlots.has(slot)) continue;
+          if (!flowerScreenPoint(slot, ecoDstPt)) continue;
+          const tx = ecoDstPt.x, ty = ecoDstPt.y, tr = Math.max(12, ecoDstPt.r);
+          const hasSrc = nearestSourcePoint(ev.sources, tx, ty, ecoSrcPt);
+          const sx = hasSrc ? ecoSrcPt.x : tx, sy = hasSrc ? ecoSrcPt.y : ty;
+          if (hasSrc && ecoSrcPt.slot !== slot) {
+            for (let c = 0; c < (isLift ? 3 : 2) && drawn < ECO_POLLEN_CAP; c++) {
+              const hc = faceHash(ev.id, slot, 40 + c);
+              const cu = clamp01((u - .07 * c) / .78);
+              if (cu <= 0 || cu >= 1) continue;
+              const prog = smooth(cu);
+              const arcY = Math.min(sy, ty) - (18 + 16 * hc);
+              const px = (1 - prog) * (1 - prog) * sx + 2 * (1 - prog) * prog * ((sx + tx) * .5) + prog * prog * tx;
+              const py = (1 - prog) * (1 - prog) * sy + 2 * (1 - prog) * prog * arcY + prog * prog * ty;
+              ctx.fillStyle = prog < .42 ? authorInk : '#ffe8a4';
+              ctx.globalAlpha = clamp01((isLift ? .84 : .64) * Math.sin(Math.PI * cu));
+              ctx.fillText(ECO_POLLEN_GLYPHS[(c + slot) % ECO_POLLEN_GLYPHS.length], px, py);
+              drawn++;
+            }
+          }
+          for (let m = 0; m < perHead && drawn < ECO_POLLEN_CAP; m++) {
+            const h1 = faceHash(ev.id, slot, m + 1), h2 = faceHash(ev.id, slot, m + 11), h3 = faceHash(ev.id, slot, m + 21);
+            const delay = .08 * m + .10 * h3;
+            const mu = clamp01((u - delay) / Math.max(.35, .86 - delay * .4));
+            if (mu <= 0 || mu >= 1) continue;
+            const mx = tx + (h1 - .5) * tr * 2.1 + Math.sin(mu * 4.5 + h2 * TAU) * (6 + 5 * h3);
+            const my = ty + (h3 - .35) * tr * .6 - mu * (isLift ? 44 + 30 * h2 : 30 + 22 * h2);
+            ctx.fillStyle = mu < .36 ? authorInk : mu < .70 ? '#ffe8a4' : '#fff5d6';
+            ctx.globalAlpha = clamp01((isLift ? .88 : .70) * Math.sin(Math.PI * mu));
+            ctx.fillText(ECO_POLLEN_GLYPHS[(m + slot) % ECO_POLLEN_GLYPHS.length], mx, my);
+            drawn++;
+          }
+        }
+      } else if (ev.kind === 'sprout') {
+        ctx.font = pollenFont;
+        for (const slot of ev.targets) {
+          if (!flowerScreenPoint(slot, ecoDstPt)) continue;
+          const tx = ecoDstPt.x, ty = ecoDstPt.y, tr = Math.max(10, ecoDstPt.r);
+          for (let m = 0; m < ECO_SPROUT_HALO_GLYPHS; m++) {
+            const h1 = faceHash(ev.id, slot, m + 51), ang = (TAU * m) / ECO_SPROUT_HALO_GLYPHS + h1 * .4;
+            const mu = clamp01((u - .04 * (m % 3)) / .90);
+            if (mu <= 0 || mu >= 1) continue;
+            const rad = tr * (.55 + 1.05 * smooth(mu)) + 8 * mu;
+            const mx = tx + Math.cos(ang) * rad, my = ty + Math.sin(ang) * rad * .82 - 8 * mu;
+            ctx.fillStyle = mu < .62 ? authorInk : '#fff2cf';
+            ctx.globalAlpha = clamp01(.82 * Math.sin(Math.PI * mu));
+            ctx.fillText(ECO_SPROUT_GLYPHS[m % ECO_SPROUT_GLYPHS.length], mx, my);
+          }
+        }
+      } else if (ev.kind === 'destroy') {
+        ctx.font = pollenFont;
+        for (const slot of ev.targets) {
+          if (!flowerScreenPoint(slot, ecoDstPt)) continue;
+          const tx = ecoDstPt.x, ty = ecoDstPt.y, tr = Math.max(10, ecoDstPt.r);
+          for (let m = 0; m < 6; m++) {
+            const h1 = faceHash(ev.id, slot, m + 71), ang = (TAU * m) / 6 + h1 * .5;
+            const mu = clamp01(u / .68);
+            if (mu <= 0 || mu >= 1) continue;
+            const rad = tr * (.4 + 1.25 * smooth(mu)) + 10 * mu;
+            const mx = tx + Math.cos(ang) * rad, my = ty + Math.sin(ang) * rad * .7 + 14 * mu * mu;
+            ctx.fillStyle = m % 2 === 0 ? authorInk : '#b9a69c';
+            ctx.globalAlpha = clamp01(.74 * Math.sin(Math.PI * mu));
+            ctx.fillText(ECO_BREAK_GLYPHS[m % ECO_BREAK_GLYPHS.length], mx, my);
+          }
+        }
+      } else if (ev.kind === 'quench') {
+        ctx.font = windFont;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxR = 16, countPts = 0;
+        for (const slot of ev.targets) {
+          if (!flowerScreenPoint(slot, ecoDstPt)) continue;
+          minX = Math.min(minX, ecoDstPt.x); maxX = Math.max(maxX, ecoDstPt.x);
+          minY = Math.min(minY, ecoDstPt.y); maxY = Math.max(maxY, ecoDstPt.y);
+          maxR = Math.max(maxR, ecoDstPt.r);
+          countPts++;
+        }
+        for (const slot of ev.sources) {
+          if (!flowerScreenPoint(slot, ecoSrcPt)) continue;
+          minX = Math.min(minX, ecoSrcPt.x); maxX = Math.max(maxX, ecoSrcPt.x);
+          minY = Math.min(minY, ecoSrcPt.y); maxY = Math.max(maxY, ecoSrcPt.y);
+        }
+        if (!countPts) continue;
+        const meanX = (minX + maxX) * .5;
+        let dir = authorWindDir(ev.author);
+        if (!dir) dir = meanX >= W * .5 ? 1 : -1;
+        const ox = authorWindDir(ev.author)
+          ? authorSideX(ev.author)
+          : clamp(W * .5 - dir * 76, 24, W - 24);
+        const farX = dir > 0 ? Math.min(W - 14, Math.max(maxX + maxR + 54, ox + 240)) : Math.max(14, Math.min(minX - maxR - 54, ox - 240));
+        const padY = Math.max(46, maxR + 28);
+        let bandTop = Math.max(34, minY - padY), bandBot = Math.min(H - 36, maxY + padY);
+        if (bandBot - bandTop < 110) {
+          const midY = (bandTop + bandBot) * .5;
+          bandTop = Math.max(30, midY - 56);
+          bandBot = Math.min(H - 30, midY + 56);
+        }
+        const chars = dir > 0 ? ECO_WIND_R : ECO_WIND_L;
+        for (let g = 0; g < ECO_WIND_GLYPHS; g++) {
+          const h1 = faceHash(ev.id, g, 1), h2 = faceHash(ev.id, g, 2), h3 = faceHash(ev.id, g, 3);
+          const delay = .42 * (g / ECO_WIND_GLYPHS) + .08 * h1;
+          const dur = .46 + .12 * h2;
+          const p = (u - delay) / dur;
+          if (p <= 0 || p >= 1) continue;
+          const laneY = bandTop + (bandBot - bandTop) * ((g * .61803399 + h2 * .19) % 1);
+          const sy = laneY - (30 + 20 * h3), ey = laneY + (24 + 22 * h3);
+          const sx = ox + dir * (h1 - .5) * 26, ex = farX + dir * (16 + 30 * h1);
+          const ep = p * (.62 + .38 * p);
+          const gx = sx + (ex - sx) * ep;
+          const gy = sy + (ey - sy) * ep + Math.sin(p * 5.2 + h3 * TAU) * 5;
+          const alpha = clamp01((.72 + .22 * h2) * Math.sin(Math.PI * p));
+          if (alpha < .04) continue;
+          ctx.fillStyle = p < .30 ? authorInk : p < .54 ? '#c6e2fc' : '#8fb7e3';
+          ctx.globalAlpha = alpha;
+          const glyph = chars[(g + Math.floor(h3 * 3)) % chars.length];
+          ctx.fillText(glyph, gx, gy);
+          if ((g & 1) === 0 && p > .08) {
+            ctx.globalAlpha = clamp01(alpha * .48);
+            ctx.fillText(chars[(g + 4) % chars.length], gx - dir * 11, gy - 4.5);
+          }
+        }
       }
     }
     ctx.restore();
+    ctx.globalAlpha = 1;
   }
   function render() {
     traceGhostEdges();
@@ -15030,8 +15839,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const y0 = Math.max(0, (topRow >> 1) - 1),
       y1 = Math.min(rows - 1, (bottom >> 1) + 1);
     const hasFamilies = flowers.some(f => f.cat || f.turned < 64);
-    const ribbons = inRoom() ? flowers.map(f=>f.roomColors || []) : thread && article && flowers.map(ribbonColors);
-    const lit = ribbons && writerFocus!==undefined && ribbons.map(colors=>colors.includes(writerFocus));
+    const authors = writerFocus !== undefined
+      ? (inRoom() ? flowers.map(f => f.roomColors || []) : thread && article && flowers.map(headAuthors))
+      : null;
+    const lit = authors && authors.map(colors => colors.includes(writerFocus));
     shadeCells(x0,x1,y0,y1,hasFamilies,lit);
     chooseGlyphs(x0,x1,y0,y1,hasFamilies);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -15048,7 +15859,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const exSat = mode === 'solo' ? ex.mult.sat : 1;
     for (const p of petals) {
       if (p.release) continue;
-      ctx.globalAlpha = p.burst ? 0.86 : Math.min(0.75, (1 - p.age / p.span) * 2);
+      ctx.globalAlpha = p.burst ? 0.86 : p.eco ? clamp01(Math.min(0.92, (1 - p.age / p.span) * 3.2)) : Math.min(0.75, (1 - p.age / p.span) * 2);
       ctx.fillStyle = exSat < 0.05 ? '#a8a4ae' : p.color;
       ctx.fillText(p.c === ' ' ? '␣' : p.c, p.x * cw, p.y * cw);
     }
@@ -15077,6 +15888,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       ctx.fillText(f.display, (f.x + 0.5) * cw, (f.y + 0.5) * cw);
     }
     drawResonance();
+    drawEcoEvents();
     drawEcology();
     drawGlow();
     drawWeather();
@@ -15102,7 +15914,19 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     drawGathers();
     if (clipped) ctx.restore();
     drawExtreme();
-    if (ribbons) drawRibbons(ribbons,lit);
+    if (historyDialog.open) {
+      const focus = flowers.filter(f => f.planted)[historyIndex];
+      if (focus && !focus.replacement && focus.stemScale >= .9 && focus.headRadius > 0) {
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#fff4da';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(focus.headX, focus.headY, focus.headRadius + 4, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
   }
   const preview = el('preview'),
     status = el('exportStatus');
@@ -15620,6 +16444,30 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const bend = stemBend(0,stemWilt(climate,sem),0,free);
       return {slot,born,v:sem.v,d,weight,climate,free,wilt:bend};
     });
+    mark.ecoAt = ecoTime;
+  }
+  const threadVisualPose = new WeakMap();
+  function threadVisualLushAt(index, i, born) {
+    if (index < 0 || !thread?.records) return 0;
+    const targetRec = thread.records[index], targetPose = targetRec?.poses?.[i];
+    if (!targetPose || targetPose.born !== born) return 0;
+    if (!threadVisualPose.has(targetRec)) {
+      for (let k = 0; k <= index; k++) {
+        const rec = thread.records[k];
+        if (!rec?.poses || threadVisualPose.has(rec)) continue;
+        const prevRec = k > 0 ? thread.records[k - 1] : null;
+        const prevList = prevRec ? threadVisualPose.get(prevRec) : null;
+        const prevPoses = prevRec?.poses;
+        const drive = sentenceDrive(article.sentences[k]);
+        threadVisualPose.set(rec, rec.poses.map((p, idx) => {
+          const priorSigned = prevPoses?.[idx]?.born === p.born && prevList ? prevList[idx] : 0;
+          return milli(priorSigned * (1 - p.weight) + p.weight * drive);
+        }));
+      }
+    }
+    if (targetPose.climate.wilt > .07) return 0;
+    const signed = threadVisualPose.get(targetRec)?.[i] ?? 0;
+    return Math.max(targetPose.climate.flourish, Math.max(0, -signed));
   }
   function headClimate(f) {
     if (!article) return stillClimate;
@@ -15627,14 +16475,33 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const pose = thread.records[index]?.poses?.[i];
     if (!pose || pose.born!==f.born) return stillClimate;
     const to = pose.climate;
-    if (article.view!==null || article.bloomed || MOTION<1) return to;
-    const t = smooth(clamp01((simTime-article.marks[index].at)/550));
-    if (t===1) return to;
+    if (!ecoLayer.enabled || !multiAuthor()) {
+      if (article.view!==null || article.bloomed || MOTION<1) return to;
+      const t0 = smooth(clamp01((simTime-article.marks[index].at)/550));
+      if (t0===1) return to;
+      const p0 = thread.records[index-1]?.poses?.[i];
+      const f0 = p0?.born===f.born ? p0.climate : stillClimate;
+      return {gain:to.gain,wilt:f0.wilt*(1-t0)+to.wilt*t0,flourish:f0.flourish*(1-t0)+to.flourish*t0};
+    }
+    const toVLush = threadVisualLushAt(index, i, f.born);
+    if (article.view!==null || thread.fast || MOTION<1) {
+      return {gain:to.gain,wilt:to.wilt,flourish:to.flourish,visualLush:toVLush};
+    }
     const prior = thread.records[index-1]?.poses?.[i];
-    const from = prior?.born===f.born ? prior.climate : stillClimate;
-    return {gain:to.gain,wilt:from.wilt*(1-t)+to.wilt*t,flourish:from.flourish*(1-t)+to.flourish*t};
+    const samePrior = prior?.born===f.born;
+    const from = samePrior ? prior.climate : stillClimate;
+    const fromVLush = samePrior ? threadVisualLushAt(index - 1, i, f.born) : 0;
+    const arrived = thread.arrivalAt?.[index];
+    if (arrived === undefined) return {gain:from.gain || to.gain,wilt:from.wilt,flourish:from.flourish,visualLush:fromVLush};
+    const startAt = Math.max(article.marks[index].ecoAt ?? article.marks[index].at, arrived);
+    const lifting = to.wilt < from.wilt - .005 || (from.wilt <= .005 && toVLush > fromVLush + .005);
+    const span = lifting ? ECO_THREAD_LIFT_EASE_MS : ECO_THREAD_WILT_EASE_MS;
+    const t = smooth(clamp01((ecoTime - startAt) / span));
+    if (t >= 1) return {gain:to.gain,wilt:to.wilt,flourish:to.flourish,visualLush:toVLush};
+    return {gain:to.gain,wilt:from.wilt*(1-t)+to.wilt*t,flourish:from.flourish*(1-t)+to.flourish*t,visualLush:fromVLush*(1-t)+toVLush*t};
   }
   function settleSentence(mark,index) {
+    if (thread && !thread.fast) (thread.arrivalAt ||= [])[index] ??= ecoTime;
     const record = thread.records[index], {a} = record, {eco} = article.sentences[index];
     const drive = sentenceDrive(article.sentences[index]);
     record.dry = mark.dry;
@@ -15643,6 +16510,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (eco.label) record.season = eco.biomeName || eco.label;
     }
     for (const row of mark.rows) delete row.f;
+    const quenched = [], lifted = [];
     for (const {slot,born,wilt,weight} of record.poses) {
       const head = thread.heads.get(headKey(slot,born));
       const from = head.wilt, delta = milli(wilt-from);
@@ -15653,9 +16521,17 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const event = {slot,born,index,a:credited ? a : null,delta,from,to:wilt};
       record.moves.push(event);
       if (!credited) continue;
-      if (delta>0) head.balance[a] += delta;
+      if (delta>0) { head.balance[a] += delta; quenched.push(slot); }
+      else lifted.push(slot);
       if (!head.colors.includes(a)) head.colors.push(a);
       head.events.push(event);
+    }
+    if (!thread.fast && ecoLayer.enabled && multiAuthor()) {
+      const sources = record.landings.map(h => h.slot);
+      const grown = record.growth.map(g => g.slot);
+      if (grown.length) ecoIrrigate(a, sources, grown);
+      if (quenched.length) ecoQuench(a, sources, quenched);
+      if (lifted.length) ecoLift(a, sources, lifted);
     }
   }
   function settleThread() {
@@ -15762,8 +16638,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function recapState() {
     const rows = thread?.frames.slice(0,thread.data.turns.length-1) || [];
     const chosen = reducedShare ? rows : recapSelection(rows);
+    const multi = thread && threadAuthorCount(thread.data) > 1;
     const frames = chosen.map(({i,v,biome})=>{
-      const color = seatColors[thread.data.turns[i].a];
+      const color = multi ? seatColors[thread.data.turns[i].a] : '';
       return {i,v,biome,color,label:turnLabel(thread.data,i)+' · '+biome};
     });
     const ms = reducedShare || !frames.length ? 0 : Math.min(1200,8000/frames.length);
@@ -15773,7 +16650,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     node.replaceChildren(...frames.map(({label,color})=>{
       const line = document.createElement('div');
       line.textContent = label;
-      line.style.color = color;
+      if (color) line.style.color = color;
       return line;
     }));
     node.scrollTop = 0;
@@ -15831,7 +16708,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     thread.fast = !thread.all && index < data.turns.length-1;
     if (!thread.fast) {
-      lineInk.style.color = lastGlyph.style.color = seatColors[turn.a];
+      const multi = threadAuthorCount(data) > 1;
+      lineInk.style.color = lastGlyph.style.color = multi ? seatColors[turn.a] : '';
       el('shareCancel').hidden = true;
       el('shareToggle').hidden = false;
       sharePhaseTo('reading');
@@ -15894,8 +16772,9 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       return;
     }
     closeArticle();
+    ecoClear();
     thread = {data,all,index:0,frames:[],carry:{},records:[],heads:new Map(),ranges:[],settled:0,ends:[],
-      ticks:0,routeYaw:-.38,batches:0,rebuildMs:0};
+      ticks:0,routeYaw:-.38,batches:0,rebuildMs:0,arrivalAt:[],heldTurn:[],holdLeft:0,holdTotal:0};
     if (!all && data.turns.length>1) {
       sharePhaseTo('rebuild');
       el('shareProgress').hidden = el('shareCancel').hidden = false;
@@ -15915,7 +16794,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     setSharePanel(false);
     el('shareEnd').hidden = el('shareToggle').hidden = el('shareProgress').hidden = el('shareCancel').hidden = true;
     writerFocus = undefined;
-    ribbonHits.length = 0;
+    ecoClear();
     el('shareKey').hidden = true;
     lineInk.style.color = lastGlyph.style.color = '';
     el('shareCard').inert = false;
@@ -15925,6 +16804,36 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     sharePhaseTo('sealed');
     el('shareStart').focus();
   }
+  function turnCreditedMoves(turnIdx) {
+    const range = thread?.ranges?.[turnIdx];
+    if (!range) return { any: false, down: false, up: false };
+    let down = false, up = false;
+    for (let i = range.start; i < range.end; i++) {
+      const moves = thread.records[i]?.moves;
+      if (!moves) continue;
+      for (const m of moves) if (m.a !== null) {
+        if (m.delta > 0) down = true;
+        else if (m.delta < 0) up = true;
+      }
+    }
+    return { any: down || up, down, up };
+  }
+  function advanceEcoVisuals(dt) {
+    ecoTime += dt * 1000;
+    updateEcoPetals(dt);
+    const ease = 1 - Math.exp(-dt * 3.6);
+    for (let j = 0; j < flowers.length; j++) updateFlowerColor(flowers[j], ease);
+  }
+  function finishTurnTransition() {
+    captureTurn();
+    el('shareSummary').hidden = true;
+    if (thread.index+1<thread.data.turns.length) nextTurn();
+    else {
+      setSharePanel(false);
+      sharePhaseTo(reducedShare ? 'pause' : 'bloom');
+      if (!reducedShare) { shimmer(22,true); toast('繁花齊放'); }
+    }
+  }
   function advanceThread(seconds,paint) {
     if (recapDialog.open || thread.fast || (['letter','review'].includes(sharePhase) && !choicesDue)) return;
     threadFraction += seconds*60;
@@ -15933,26 +16842,39 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     let redraw = false;
     for (let i=0;i<ticks;i++) {
       if (sharePhase === 'reading') {
+        if (thread.holdLeft > 1e-9) {
+          thread.holdLeft = Math.max(0, thread.holdLeft - 1/60);
+          advanceEcoVisuals(1/60);
+          redraw = true;
+          if (thread.holdLeft <= 1e-9) finishTurnTransition();
+          continue;
+        }
         threadTick(paint && i===ticks-1);
         redraw = true;
         if (article.bloomed) {
-          captureTurn();
-          el('shareSummary').hidden = true;
-          if (thread.index+1<thread.data.turns.length) nextTurn();
-          else {
-            setSharePanel(false);
-            sharePhaseTo(reducedShare ? 'pause' : 'bloom');
-            if (!reducedShare) { shimmer(22,true); toast('繁花齊放'); }
-          }
+          const hasNext = thread.index+1<thread.data.turns.length;
+          const cred = ecoLayer.enabled && multiAuthor() ? turnCreditedMoves(thread.index) : { any: false, down: false };
+          const shouldHold = (hasNext ? cred.any : cred.down) && !(thread.heldTurn ||= [])[thread.index];
+          if (shouldHold) {
+            thread.heldTurn[thread.index] = true;
+            const span = reducedShare ? ECO_TURN_HOLD_CALM_S : ECO_TURN_HOLD_S;
+            thread.holdLeft = span;
+            thread.holdTotal = (thread.holdTotal || 0) + span;
+          } else finishTurnTransition();
         }
       } else if (sharePhase === 'bloom') {
         shareElapsed += 1/60;
+        advanceEcoVisuals(1/60);
         if (shareElapsed+1e-9 >= 6) sharePhaseTo('pause');
         redraw = true;
-      } else shareClosing(1/60);
+      } else {
+        advanceEcoVisuals(1/60);
+        shareClosing(1/60);
+        if (ecoLayer.active.length || petals.some(p => p.eco)) redraw = true;
+      }
     }
     if (redraw && paint) {
-      if (sharePhase==='reading') render();
+      if (sharePhase==='reading' && !(thread.holdLeft > 1e-9)) render();
       else threadStill();
     }
   }
@@ -16063,6 +16985,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function showWriters(data) {
     writerFocus = undefined;
+    if (threadAuthorCount(data) <= 1) {
+      el('shareKey').hidden = true;
+      el('shareLegend').replaceChildren();
+      return;
+    }
     el('shareKey').hidden = false;
     const original = el('shareOriginal');
     original.setAttribute('aria-pressed','false');
@@ -16078,12 +17005,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function sharedText(data) {
     highlighted = -1;
     sharedLines = [];
-    const nodes = [];
+    const nodes = [], multi = threadAuthorCount(data) > 1;
     (data.turns || [data]).forEach(({a,t},turn)=>{
       if (data.turns) {
         const title = document.createElement('b');
         title.textContent = turnLabel(data,turn);
-        title.style.color = seatColors[a];
+        if (multi) title.style.color = seatColors[a];
         nodes.push(title);
       }
       const ends = [], chars = articleChars(t);
@@ -16248,7 +17175,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (thread) article.path = threadPath();
     el('sharePath').textContent = (thread ? '這束花走過的路　' : '這篇走過的路　') + (article.path || '還沒換季');
     el('shareAgain').hidden = !thread || thread.data.turns.length<2;
-    el('shareTotals').hidden = el('shareInspect').hidden = !thread;
+    el('shareTotals').hidden = !thread || !multiAuthor();
+    el('shareInspect').hidden = !thread;
     historyIndex = 0;
     if (thread) el('shareTotals').textContent = threadAccounts().map(r=>writerName(thread.data,r.a)+
       '種下 '+r.planted+' 朵，養大 '+r.steps+' 步，讓 '+r.down+' 朵低垂、'+r.up+' 朵抬頭。').join('\n');
@@ -16490,6 +17418,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     simTime = 0;
   function update(dt, paint = true, virtual = false) {
     simTime += dt * 1000;
+    ecoTime += dt * 1000;
     if (simTime + 1e-6 >= nextPour) pourGlyph();
     if (hintUntil && simTime >= hintUntil) { hintUntil = 0; pourHint.classList.remove('on'); }
     if (inRoom()) tickRoom();
@@ -16567,7 +17496,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (t === 1) {
         if (f.seat === undefined) {
           f.bead = startBead(f.target, f.c, f.info.hue);
-          if (f.credit) { f.bead.credit = f.credit; f.bead.color = seatColors[f.credit.a]; }
+          if (f.credit) { f.bead.credit = f.credit; if (multiAuthor()) f.bead.color = seatColors[f.credit.a]; }
           extremeFallerLanded(f.c);
           if (waterLanding(soloWater, Math.round(soloClock))) soundRelief();
           if (f.waterBonus && soloWater.base > 0) {
@@ -16780,6 +17709,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
 
   function resetScene(randomSeed, restore = false) {
     closeArticle();
+    if (!thread || thread.index === 0) ecoClear();
     seed(randomSeed);
     if (restore) {
       restoreShape();
@@ -16810,12 +17740,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     balance:[0,0,0],local:0,wilt:0,dry:false,omitted:0});
   function roomGrow(b,f,a,n) {
     const steps = Math.min(STEPS-f.steps,n);
-    if (!steps) return;
+    if (!steps) return 0;
     f.steps += steps;
     b.accounts[a].steps += steps;
     const name = roomNameAt(b,a), last = f.book.growth.at(-1);
     if (last && last.a===a && last.name===name) last.steps += steps;
     else f.book.growth.push({a,name,steps});
+    return steps;
   }
   const roomClimate = local => ({wilt:Math.max(0,local),flourish:Math.max(0,-local),gain:1.45});
   function roomBend(f,level) {
@@ -16823,10 +17754,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const free = cane ? 1-Math.fround(caneHold(cane,level)) : 1;
     return stemBend(0,stemWilt(roomClimate(f.book.local),f.sem),0,free);
   }
-  function roomWord(b,authors,word,reading,sources) {
+  function roomWord(b,authors,word,reading,sources,ecoOut) {
     // The packet boundaries belong to the sender, not to the screen or local Intl.
     const hits = b.flowers.filter(f=>sources.some(t=>t.slot===f.slot && t.born===f.born));
     if (!hits.length) return;
+    const srcSlots = ecoOut ? hits.map(h=>h.slot) : null;
+    const quenched = ecoOut ? [[],[],[]] : null, lifted = ecoOut ? [[],[],[]] : null;
     const mean = b.readings.reduce((sum,r)=>sum+r.v,0)/b.readings.length;
     const drive = -.35*reading.v - .1*mean;
     for (const f of b.flowers) {
@@ -16850,10 +17783,19 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       for (const a of credited) {
         if (!(h[kind] & (1<<a))) b.accounts[a][kind]++;
         h[kind] |= 1<<a;
-        if (delta>0) h.balance[a] += delta/credited.length;
+        if (delta>0) {
+          h.balance[a] += delta/credited.length;
+          if (quenched) quenched[a].push(f.slot);
+        } else if (lifted) lifted[a].push(f.slot);
       }
       if (h.moves.length===6) { h.moves.shift(); h.omitted++; }
       h.moves.push({authors:credited,names:credited.map(a=>roomNameAt(b,a)),word:sentenceExcerpt(Array.from(word)),from,to,delta,localDrive});
+    }
+    if (ecoOut) {
+      for (const a of authors) {
+        if (quenched[a].length) ecoOut.push({kind:'quench',author:a,sources:srcSlots,targets:quenched[a]});
+        if (lifted[a].length) ecoOut.push({kind:'lift',author:a,sources:srcSlots,targets:lifted[a]});
+      }
     }
   }
   function roomColors(h) {
@@ -17087,6 +18029,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     b.locks=b.locks.filter(p=>at-p[1]<20000);
     for (const list of b.moods) while (list.length && at-list[0].t>60000) list.shift();
     const reader=b.readers[s];
+    const ecoEvents=[], irrigated=[], deliverySlots=[];
     const plotFor=source=>source.plot!==undefined && b.scenes[source.plot]?.born===source.born && b.scenes[source.plot];
     // Sense wears every seat's share of the weeds back alike.
     const calm=amount=>{
@@ -17104,7 +18047,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         b.bramble=brambleStep(b.bramble,reading);
         if (f || plot) (f || plot).sem=averageReading((f || plot).sem,reading);
         rememberRoomReading(b,reading);
-        if (!plot) roomWord(b,[s],word,reading,sources);
+        if (!plot) roomWord(b,[s],word,reading,sources,ecoEvents);
         const moment=roomFeeling(b,s,{base,...reading,t:at,target,word:sentenceExcerpt(Array.from(word))});
         if (moment) result.moment=moment;
       }
@@ -17126,7 +18069,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         }
         if (rememberRoomTag(b,h,at)) result.words.push(h);
         if (reading && reading.v>0 && f && f.chars.length && f.steps<STEPS) {
-          roomGrow(b,f,s,reading.v);
+          if (roomGrow(b,f,s,reading.v) && !irrigated.includes(f.slot)) irrigated.push(f.slot);
         }
         let fed=feedObject(b,word,base,reading,at,event.key);
         if (!fed && reading && b.readings.length>=6 && new Set(b.tags.map(t=>t.word.toLowerCase())).size>=5) {
@@ -17176,6 +18119,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (scene && scene.kind!==kind && finishSceneStroke(scene)) {
         b.focus=null; result.notice=sceneKinds.get(scene.kind).label+' 寫成了';
       }
+      if (irrigated.length) ecoEvents.push({kind:'irrigate',author:s,sources:irrigated,targets:irrigated});
+      if (ecoEvents.length) result.eco=ecoEvents;
       return result;
     }
     if (event.k) {
@@ -17217,14 +18162,19 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (/[\r\n]/.test(c)) continue;
       roomWater(b,at,s); b.total++; b.counts[s]++; b.fed++;
       const info=classify(c), chinese=hanChar.test(c) && Object.hasOwn(discoveries,c);
+      const wasCount=b.flowers.length;
       const f=roomTarget(b,info,chinese?[...hits,{word:c,special:true}]:hits,salt+b.total);
       if (f.born===b.total && f.special==='moon') b.moonUntil=at+8000;
       if (f.born===b.total && f.special==='雨') b.rainUntil=at+8000;
       result.deliveries.push({slot:f.slot,c});
+      if (!deliverySlots.includes(f.slot)) deliverySlots.push(f.slot);
       if (f.born===b.total) {
         f.book.who=s; f.book.name=roomNameAt(b,s);
         b.accounts[s].planted++;
-      } else if (f.chars.length) roomGrow(b,f,s,1);
+        ecoEvents.push({kind:b.flowers.length>wasCount ? 'sprout' : 'destroy',author:s,sources:[f.slot],targets:[f.slot],born:f.born});
+      } else if (f.chars.length) {
+        if (roomGrow(b,f,s,1) && !irrigated.includes(f.slot)) irrigated.push(f.slot);
+      }
       f.serial++; f.chars.push(c); if (f.chars.length>MEMORY) f.chars.shift();
       if (!f.special) {
         f.hue=Math.round(lerpHue(f.hue,info.hue,.2)*100)/100;
@@ -17248,7 +18198,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         const reading=wordReadings.get(h.word);
         if (reading) {
           f.sem=averageReading(f.sem,reading); rememberRoomReading(b,reading);
-          roomWord(b,h.seats,h.word,reading,b.wordTargets.slice(-h.word.length));
+          roomWord(b,h.seats,h.word,reading,b.wordTargets.slice(-h.word.length),ecoEvents);
         }
         Object.assign(h,{slot:f.slot,born:f.born,serial:b.total,start:b.total-h.word.length+1,
           hue:seatHues[s],reading,read:!!reading});
@@ -17263,6 +18213,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
       b.last=at;
     }
+    if (irrigated.length) ecoEvents.push({kind:'irrigate',author:s,sources:deliverySlots.length ? deliverySlots : irrigated,targets:irrigated});
+    if (ecoEvents.length) result.eco=ecoEvents;
     return result;
   }
   const validTime = (n) => Number.isSafeInteger(n) && n > 0;
@@ -17875,7 +18827,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     if (mode !== next) {
       if (historyDialog.open) historyDialog.close();
-      writerFocus = undefined; ribbonHits.length = 0;
+      writerFocus = undefined; ecoClear();
       clearPointerPhrase(); clearHeavy(); llmSettle();
       mode=next; livingReset();
     }
@@ -17893,6 +18845,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     resetLocalTiming();
     clearPointerPhrase();
     clearHeavy();
+    ecoClear();
     for (const history of roomHistory) history.length=0;
     logic = emptyBouquet(); brambleArrived = true;
     cursor = null;
@@ -17977,7 +18930,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         born,
         flower: flowers.find((f) => f.slot === h.slot),
         hue,
-        color: h.seats.length>1?seatColors[h.seats[0]]:`hsl(${hue},67%,84%)`, read:h.read,
+        color: h.seats.length>1 && multiAuthor()?seatColors[h.seats[0]]:`hsl(${hue},67%,84%)`, read:h.read,
         advance,
         textWidth: advance * h.word.length,
         fromAlpha: 0,
@@ -17991,7 +18944,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       });
     }
   }
-  function showModel(b, animate) {
+  function showModel(b, animate, climateAt = roomClock, skipShed = false) {
     flowers.length = Math.min(flowers.length, b.flowers.length);
     for (const [i, model] of b.flowers.entries()) {
       let f = flowers[i];
@@ -18004,7 +18957,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         f.sat !== model.sat
       ) {
         if (f && cardFlower===f) closeCard();
-        if (animate && f?.roomBorn !== undefined && f.slot === model.slot) shedOldHead(f);
+        if (animate && !skipShed && f?.roomBorn !== undefined && f.slot === model.slot) shedOldHead(f);
         const { kind, hue, sat, big, special } = model;
         f = newFlower({ kind, hue, sat, big, special }, false, model.slot, i);
         flowers[i] = f;
@@ -18020,8 +18973,21 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         f.motions.length = 0;
       } else openTo(f, model.steps / STEPS);
       if (!animate) f.words=roomHistory[model.slot].filter(w=>w.born===model.born);
-      f.roomClimate=roomClimate(model.book.local);
+      const nextClimate = roomClimate(model.book.local);
+      if (!animate || MOTION < 1 || !ecoLayer.enabled || !f.roomClimateTarget || f.roomClimateBorn !== model.born) {
+        f.roomClimate = f.roomClimateFrom = f.roomClimateTarget = nextClimate;
+        f.roomClimateDone = true;
+      } else if (nextClimate.wilt !== f.roomClimateTarget.wilt || nextClimate.flourish !== f.roomClimateTarget.flourish) {
+        f.roomClimateFrom = evalRoomClimate(f);
+        f.roomClimateTarget = nextClimate;
+        f.roomClimateSimAt = simTime;
+        f.roomClimateRoomAt = climateAt;
+        f.roomClimateDone = false;
+      }
+      f.roomClimateBorn = model.born;
       f.roomColors=roomColors(model.book);
+      f.roomWho = model.book.who;
+      f.roomIrrigator = primaryRoomIrrigator(model.book);
       f.sem=model.sem; f.shared=model.shared; updateFamily(f,!animate);
       f.steps = model.steps;
       if (animate && !f.full && model.steps === STEPS && roomClock >= b.peak + 6000) shimmer(model.hue);
@@ -18070,6 +19036,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function roomFalls(key, letters, s, started, waiting = false, origin) {
     const now = timeNow();
     if (now >= started + FALL || (logic.focus!==null && started+FALL-logic.focusAt<20000)) return;
+    const multi = roomAuthorCount(s) > 1;
+    if (multi) {
+      for (const g of fallers) if (validSeat(g.seat)) g.headColor = g.tailColor = seatColors[g.seat];
+      for (const b of beads) if (validSeat(b.seat)) b.color = seatColors[b.seat];
+    }
     const group = flightGroups.get(key) || [];
     const target = flowers.find((f) => !f.full) || flowers[0];
     for (const c of letters) {
@@ -18081,8 +19052,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         startTime: started, finishTime: started + FALL, fromAge: 0, waiting,
         seat: s,
         wob: salt * TAU,
-        tailColor: seatColors[s],
-        headColor: seatColors[s]
+        ...(multi && { tailColor: seatColors[s], headColor: seatColors[s] })
       });
       rateBins[rateSlot]++; rateCount++;
       group.push(f);
@@ -18091,6 +19061,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     flightGroups.set(key, group);
     activity[s] = now;
+    if (multi) drawSeats();
   }
   // A late event can change a match during replay. Emit each resulting hit
   // once per viewer, without adding presentation state to the checkpoint.
@@ -18382,12 +19353,21 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     ctx.globalAlpha=1;
   }
   function land(event, result) {
-    showModel(result.bouquet, true);
+    const multiRoom = event.k !== 'reset' && ecoLayer.enabled && roomAuthorCount(event.s) > 1;
+    const destroyed = new Map();
+    if (multiRoom && result.eco) {
+      for (const ev of result.eco) if (ev.kind === 'destroy') {
+        const slot = ev.targets[0], oldF = flowers.find(x => x.slot === slot);
+        if (oldF) destroyed.set(slot, { chars: oldF.chars.slice(), hue: oldF.hue, sat: oldF.displaySat ?? oldF.sat });
+      }
+    }
+    showModel(result.bouquet, true, event.t + FALL, destroyed.size > 0);
     if (event.k === 'reset') {
       for (const list of roomHistory) list.length=0;
       for (const f of flowers) f.words=[];
       closeCard(); closePalette(); sceneViews.fill(null);
       wordWaves.length = petals.length = beads.length = 0;
+      ecoClear();
       imageryReset();
     soundscapeReset();
     extremeReset();
@@ -18396,11 +19376,26 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       return;
     }
     const age = (roomClock - event.t - FALL) / 1000;
+    if (age < ECO_QUENCH_MS / 1000 && ecoLayer.enabled && multiAuthor() && result.eco) {
+      for (const ev of result.eco) {
+        if (ev.kind === 'sprout') {
+          const f = flowers.find(x => x.slot === ev.targets[0]);
+          if (f) ecoSprout(f, ev.author);
+        } else if (ev.kind === 'destroy') {
+          const f = flowers.find(x => x.slot === ev.targets[0]), snap = destroyed.get(ev.targets[0]);
+          if (f) ecoDestroy(f, ev.author, snap?.chars || [], snap?.hue ?? f.hue, snap?.sat ?? f.sat);
+        } else if (ev.kind === 'irrigate') ecoIrrigate(ev.author, ev.sources, ev.targets);
+        else if (ev.kind === 'lift') ecoLift(ev.author, ev.sources, ev.targets);
+        else if (ev.kind === 'quench') ecoQuench(ev.author, ev.sources, ev.targets);
+      }
+    }
     if (age < TRAVEL) {
+      const multi = multiAuthor();
       for (const { slot, c } of result.deliveries) {
         const f = flowers.find((f) => f.slot === slot);
         const bead = startBead(f, c, classify(c).hue);
-        bead.color = seatColors[event.s];
+        bead.seat = event.s;
+        if (multi) bead.color = seatColors[event.s];
         bead.t = Math.max(0, age / TRAVEL);
       }
       if (result.words.length) {
@@ -18475,6 +19470,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     pendingOrder.sort(compare);
     beads.length = 0;
     lastQuietPetal=null;
+    ecoClear();
     petals = petals.filter(p=>p.release?.event && cursor && compare(p.release.event,cursor)<=0);
     imagery.bursts.length = 0;
     imagery.lastBurstAt.fill(-1e9);
@@ -18499,6 +19495,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         if (replay && cursor && compare(snap.cursor, cursor) > 0) {
           // An unseen stretch of room history can include a reseed.
           petals.length = wordWaves.length = 0;
+          ecoClear();
           clearPointerPhrase();
           clearHeavy();
           imageryReset();
@@ -18627,10 +19624,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   for (let i=0;i<3;i++) el('person'+i).onclick = ()=>focusSeat(i);
   function drawSeats() {
     if (!available || mode === 'solo') return;
-    const now = timeNow();
+    const now = timeNow(), multi = inRoom() && multiAuthor();
     if (!validSeat(selected) || seats[selected]) selected = seats.findIndex((p) => !p);
     const stamp = JSON.stringify([
       mode,
+      multi,
       seats.map((p) => p && [p.id, p.name]),
       busy,
       connected,
@@ -18644,8 +19642,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const p = seats[i],
         button = el('seat' + i),
         person = el('person' + i);
-      button.style.setProperty('--seat', seatColors[i]);
-      person.style.setProperty('--seat', seatColors[i]);
+      if (multi) {
+        button.style.setProperty('--seat', seatColors[i]);
+        person.style.setProperty('--seat', seatColors[i]);
+      } else {
+        button.style.removeProperty ? button.style.removeProperty('--seat') : delete button.style['--seat'];
+        person.style.removeProperty ? person.style.removeProperty('--seat') : delete person.style['--seat'];
+      }
       button.textContent = p ? cleanName(p.name) : '空位';
       button.disabled = !!p || busy;
       button.setAttribute('aria-pressed', String(i === selected));
@@ -18696,6 +19699,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         blankLog();
         showModel(logic, false);
         fallers.length = beads.length = petals.length = 0;
+        ecoClear();
         imageryReset();
     soundscapeReset();
     extremeReset();
@@ -19084,6 +20088,53 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         heads:thread ? flowers.filter(f=>f.planted).map(({slot,born,steps,delivered,headX,headY,bendAt,spread})=>({slot,born,steps,delivered,headX,headY,bend:bendAt,spread})) : [],
         records:thread ? copy(thread.records) : [], batches:thread?.batches || 0, rebuildMs:thread?.rebuildMs || 0,
         article: article && copy(articleData(article))})
+    }),
+    ecology: Object.freeze({
+      authors: () => effectiveAuthors(),
+      multi: () => multiAuthor(),
+      constants: () => ({
+        sproutMs: ECO_SPROUT_MS, irrigateMs: ECO_IRRIGATE_MS, liftMs: ECO_LIFT_MS,
+        quenchMs: ECO_QUENCH_MS, destroyMs: ECO_DESTROY_MS,
+        turnHoldS: ECO_TURN_HOLD_S, turnHoldCalmS: ECO_TURN_HOLD_CALM_S,
+        threadWiltEaseMs: ECO_THREAD_WILT_EASE_MS, threadLiftEaseMs: ECO_THREAD_LIFT_EASE_MS, roomEaseMs: ECO_ROOM_EASE_MS,
+        windGlyphs: ECO_WIND_GLYPHS, pollenPerHead: ECO_POLLEN_PER_HEAD, pollenCap: ECO_POLLEN_CAP,
+        sproutHaloGlyphs: ECO_SPROUT_HALO_GLYPHS, quenchPetalsPerHead: ECO_QUENCH_PETALS_HEAD,
+        quenchPetalsCap: ECO_QUENCH_PETALS_CAP, destroyPetals: ECO_DESTROY_PETALS,
+        activeCap: ECO_ACTIVE_CAP, airPetalCap: ECO_AIR_PETAL_CAP
+      }),
+      hold: () => ({
+        active: !!(thread && thread.holdLeft > 1e-9),
+        left: +(thread?.holdLeft || 0).toFixed(3),
+        total: +(thread?.holdTotal || 0).toFixed(3)
+      }),
+      queue: () => {
+        ecoPrune();
+        return ecoLayer.active.map(({ id, kind, author, sources, targets, at, until }) => ({
+          id, kind, author, sources: sources.slice(), targets: targets.slice(), at: Math.round(at), until: Math.round(until)
+        }));
+      },
+      events: () => ecoLayer.log.map(({ id, kind, author, sources, targets, at, until }) => ({
+        id, kind, author, sources: sources.slice(), targets: targets.slice(), at: Math.round(at), until: Math.round(until)
+      })),
+      blades: () => ecoLayer.blades.map(b => ({
+        c: b.c, author: b.author, slot: b.slot, x: +b.landX.toFixed(4), z: +b.landZ.toFixed(4), calm: !!b.calm
+      })),
+      remnants: () => flowers.filter(f => f.planted && !f.replacement && f.remnantAt !== undefined &&
+        (inRoom() ? f.roomBorn : f.born) === f.remnantBorn && (MOTION < 1 ? f.open < 1 : ecoTime - f.remnantAt < ECO_DESTROY_MS))
+        .map(f => f.slot),
+      organs: () => (ecoLayer.enabled && multiAuthor()) ? flowers.filter(f => f.planted && !f.replacement).map(f => ({
+        slot: f.slot, born: inRoom() ? f.roomBorn : f.born, calyx: flowerPlanter(f), stamen: flowerIrrigator(f)
+      })) : [],
+      enabled: () => ecoLayer.enabled,
+      enable: (on) => {
+        ecoLayer.enabled = !!on;
+        if (!ecoLayer.enabled) ecoClear();
+        foliageStamp = '';
+        weedDye = '';
+        for (const f of flowers) { f.pose = null; f.poseAt = -1; f.dropAt = undefined; f.bowOutAt = undefined; f.bowScale = 1; }
+        return ecoLayer.enabled;
+      },
+      clear: () => { ecoClear(); }
     }),
     living: livingAPI,
     version: BUILD_LABEL,

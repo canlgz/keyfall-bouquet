@@ -483,12 +483,38 @@ function client(local = true, fast = true, options = {}) {
         bands() {
           const saved=ctx.stroke, lines=[];
           ctx.stroke=()=>{
-            if (ctx.lineWidth===6 && ['#d2c5da',...seatColors].includes(ctx.strokeStyle))
-              lines.push([ctx.strokeStyle,ctx.globalAlpha]);
+            if ((ctx.lineWidth===6 || ctx.lineWidth===10) && ['#100817','#d2c5da',...seatColors].includes(ctx.strokeStyle))
+              lines.push([ctx.strokeStyle,ctx.lineWidth,ctx.globalAlpha]);
           };
           try { render(); } finally { ctx.stroke=saved; }
-          return ribbonHits.map(({flower:f,x,y,half})=>({slot:f.slot,born:f.roomBorn??f.born,x,y,half,lines:lines.splice(0,f.roomColors?.length??ribbonColors(f).length)}));
+          return lines;
         },
+        authorInk() {
+          const palette=new Set(seatColors), hits=[];
+          const saved={};
+          for (const name of ['stroke','fill','fillText','fillRect']) {
+            saved[name]=ctx[name];
+            ctx[name]=(...args)=>{
+              const style=name==='stroke'?ctx.strokeStyle:ctx.fillStyle;
+              if (palette.has(style)) hits.push([name,style]);
+              return saved[name].apply(ctx,args);
+            };
+          }
+          try { render(); } finally { Object.assign(ctx,saved); }
+          return hits;
+        },
+        ecoInk() {
+          const calls=[], saved={};
+          for (const name of ['stroke','fill','fillRect','fillText']) {
+            saved[name]=ctx[name];
+            ctx[name]=(...args)=>calls.push([name,ctx.globalAlpha,name==='stroke'?ctx.strokeStyle:ctx.fillStyle,...args]);
+          }
+          try { drawEcoEvents(); } finally { Object.assign(ctx,saved); }
+          return calls;
+        },
+        fallerStarts() { return fallers.map(f=>({x:f.start,cols,a:f.credit?.a??f.seat??null,headColor:f.headColor})); },
+        leafSectors() { return Array.from(leafDroops); },
+        ecoPetals() { return petals.filter(p=>p.eco).length; },
         hiddenHeads(before) {
           return samples.some((c,i)=>before[i] && (c>>>24)>=OBJECT_FACE && (c>>>24)<OBJECT_FACE+6);
         },
@@ -1947,14 +1973,7 @@ async function testShare() {
   assert.deepEqual(pressed(),['false','false','true']);
   assert.deepEqual(frozen(),untouched);
   const filtered = view.headInk();
-  const bands = view.bands();
-  assert.equal(bands.length,11);
-  assert(bands.every(b=>b.half>=15));
-  assert(bands.some(b=>b.lines.length===2 && b.lines[0][0]==='#ffda88' && b.lines[1][0]==='#70e2dc'));
-  for (const b of bands) {
-    const alpha = log.history(b.slot,b.born).colors.includes(1) ? 1 : .17;
-    assert(b.lines.length && b.lines.every(line=>line[1]===alpha));
-  }
+  assert.deepEqual(view.bands(),[],'no ribbon bands drawn even while filtering by writer');
   assert(filtered.some((n,i)=>n<bright[i]*.2));
   assert(filtered.some((n,i)=>n && n===bright[i]));
   for (const [i,h] of snapshot.heads.entries()) {
@@ -1972,9 +1991,12 @@ async function testShare() {
   assert.deepEqual(pressed(),['false','false','false']);
   assert.deepEqual(frozen(),untouched);
   assert.deepEqual(view.headInk(),bright);
-  const band = bands.at(-1);
-  garden.element('view').handlers.pointerdown({button:0,isPrimary:true,clientX:band.x,clientY:band.y,preventDefault(){}});
-  assert(garden.element('shareHistoryText').textContent.endsWith(log.history(band.slot,band.born).text));
+  const lowHead = snapshot.heads.reduce((a,b)=>a.headY>b.headY ? a : b);
+  garden.element('view').handlers.pointerdown({button:0,isPrimary:true,clientX:2,clientY:2,preventDefault(){}});
+  assert(!garden.element('shareHistory').open,'a click away from every flower head opens nothing (headY+36 can lie inside a large head)');
+  garden.element('view').handlers.pointerdown({button:0,isPrimary:true,clientX:lowHead.headX,clientY:lowHead.headY,preventDefault(){}});
+  assert(garden.element('shareHistory').open);
+  assert(snapshot.heads.some(h=>garden.element('shareHistoryText').textContent.endsWith(log.history(h.slot,h.born).text)));
   escape(garden);
   garden.k.arcView(0);
   const early = view.headInk();
@@ -5976,7 +5998,19 @@ async function benchRoom() {
     for (let j=0;j<60;j++) a.k.advance(1/60);
     times.push((performance.now()-start)/60);
   }
-  console.log(a.k.version,'38 heads median ms/frame',times.sort((x,y)=>x-y)[4].toFixed(3));
+  const v35Median=times.sort((x,y)=>x-y)[4];
+  a.k.ecology.enable(false);
+  a.k.advance(.2);
+  const offTimes=[];
+  for (let i=0;i<9;i++) {
+    const start=performance.now();
+    for (let j=0;j<60;j++) a.k.advance(1/60);
+    offTimes.push((performance.now()-start)/60);
+  }
+  const offMedian=offTimes.sort((x,y)=>x-y)[4];
+  a.k.ecology.enable(true);
+  console.log(a.k.version,'38 heads median ms/frame:',v35Median.toFixed(3),'(eco off:',offMedian.toFixed(3)+')');
+  assert(v35Median < 1000/60, '3-seat 38-head frame stays well within 60 Hz budget');
   for (const x of table) await x.k.solo();
 }
 async function testRoomDirection() {
@@ -6051,19 +6085,21 @@ async function testRoomAttribution() {
     const pose=r.poses().find(p=>p.slot===h.slot && p.born===h.born);
     assert.equal(Math.max(0,pose.bend),h.wilt);
   }
-  const before=roomBooks(a), unchanged=hash(a);
+  const before=roomBooks(a), unchanged=hash(a), brightRoom=a.inspect.headInk();
   a.element('person0').onclick();
   assert.equal(r.focus(),0);
   assert.equal(a.element('person0').getAttribute('aria-pressed'),'true');
-  const bands=a.inspect.bands();
-  assert(bands.length>=5);
-  for (const band of bands) {
-    const h=r.history(band.slot,band.born);
-    assert.equal(band.lines.length,h.colors.length);
-    assert(band.lines.every(([,alpha])=>alpha===(h.colors.includes(0)?1:.17)));
-  }
+  assert.deepEqual(a.inspect.bands(),[],'no ribbon bands drawn in room even when seat filter is active');
+  const dimmedRoom=a.inspect.headInk();
+  r.heads().forEach((h,i)=>{
+    if (!brightRoom[i]) return;
+    if (h.colors.includes(0)) assert.equal(dimmedRoom[i],brightRoom[i]);
+    else assert(dimmedRoom[i]<=brightRoom[i]*.2);
+  });
   a.dispatch('keydown',{key:'Escape',preventDefault(){}});
   assert.equal(r.focus(),null);
+  a.inspect.bands(); // redraw once: headInk reads the last painted frame
+  assert.deepEqual(a.inspect.headInk(),brightRoom);
   a.element('person1').onclick();
   assert.equal(a.element('shareLive').textContent,'只亮阿明種下或影響過的花');
   a.element('person1').onclick();
@@ -6317,6 +6353,339 @@ async function testQuietRoomPetal() {
     'a checkpoint supplies the same wordless table petal in reduced motion');
   assert.equal(state(writer).typed,72);
   await writer.k.leave(); await watcher.k.solo();
+}
+
+async function testEcologySpeaks() {
+  const plain = x => JSON.parse(JSON.stringify(x));
+  const rawPayload = obj => 'u' + Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const openShare = async (obj, opts = {}) => {
+    const c = client(false, false, {benchmark:true, inspect:true, ritual:true, width:800, height:600, hash:'#s='+rawPayload(obj), ...opts});
+    for (let i=0; i<100 && !c.k.share.state().data && !c.k.share.state().error; i++) await sleep(2);
+    return c;
+  };
+  const esc = c => c.dispatch('keydown',{key:'Escape',preventDefault(){}});
+  const seatPalette = new Set(['#ffda88','#70e2dc','#f496d4']);
+
+  // 1. Criterion 2 & 3: Solo, single-author letters (v1 & v2), and single-seat rooms have
+  //    zero ribbons, zero author colours, zero legends, and zero attribution events.
+  {
+    const solo = client(false, false, {benchmark:true, inspect:true, deny:true, width:800, height:600});
+    solo.k.reset(42);
+    assert.equal(solo.k.ecology.authors(), 0);
+    solo.k.feed('今天陽光好溫暖，我很開心。夜裡好冷，覺得好難過。asdf jkl; qwer uiop ');
+    solo.k.advance(2.5);
+    assert.equal(solo.k.ecology.authors(), 1);
+    assert.equal(solo.k.ecology.multi(), false);
+    assert.deepEqual(solo.inspect.bands(), []);
+    assert.deepEqual(solo.inspect.authorInk(), []);
+    assert.deepEqual(solo.k.ecology.events(), []);
+    assert.deepEqual(solo.k.ecology.queue(), []);
+    assert.deepEqual(solo.k.ecology.organs(), []);
+    assert(solo.element('shareKey').hidden);
+
+    // v1 single-author letter
+    const v1 = await openShare({v:1, seed:42, by:'小春', quick:true, t:'今天陽光好溫暖，我很開心。夜裡好冷，覺得好難過。'});
+    assert.equal(v1.k.ecology.authors(), 1);
+    v1.element('shareStart').onclick();
+    esc(v1);
+    v1.k.advance(.8);
+    assert.deepEqual(v1.inspect.bands(), []);
+    assert.deepEqual(v1.inspect.authorInk(), []);
+    for (let i=0; i<30 && v1.k.share.state().phase!=='letter'; i++) v1.k.advance(2);
+    assert.equal(v1.k.share.state().phase, 'letter');
+    assert(v1.element('shareKey').hidden);
+    assert.deepEqual(v1.k.ecology.events(), []);
+    assert.deepEqual(v1.inspect.authorInk(), []);
+
+    // v2 archive/thread where all turns belong to a single author (effectiveAuthors === 1)
+    const v2Single = await openShare({
+      v:2, eco:1, seed:42, people:[{n:'小春'}],
+      turns:[
+        {a:0, t:'今天陽光好溫暖，我很開心。', quick:true},
+        {a:0, t:'夜裡好冷，覺得好難過。', quick:true}
+      ]
+    });
+    assert.equal(v2Single.k.ecology.authors(), 1);
+    assert.equal(v2Single.k.ecology.multi(), false);
+    v2Single.k.share.playAll();
+    v2Single.k.advance(.8);
+    assert(v2Single.inspect.fallerStarts().every(f => !seatPalette.has(f.headColor)));
+    assert.deepEqual(v2Single.inspect.bands(), []);
+    assert.deepEqual(v2Single.inspect.authorInk(), []);
+    for (let i=0; i<30 && v2Single.k.share.state().phase!=='letter'; i++) v2Single.k.advance(2);
+    assert.equal(v2Single.k.share.state().phase, 'letter');
+    assert(v2Single.element('shareKey').hidden);
+    assert(v2Single.element('shareTotals').hidden);
+    assert(v2Single.element('shareText').children.every(n => !seatPalette.has(n.style.color)));
+    assert(v2Single.k.share.recap().frames.every(f => f.color === ''));
+    assert.deepEqual(v2Single.k.ecology.events(), []);
+    assert.deepEqual(v2Single.k.ecology.organs(), []);
+    esc(v2Single);
+    assert.equal(v2Single.k.share.state().phase, 'review');
+    assert(v2Single.element('shareKey').hidden);
+    assert.deepEqual(v2Single.inspect.bands(), []);
+    assert.deepEqual(v2Single.inspect.authorInk(), []);
+
+    // Single-seat room (only 1 seat has written)
+    disk.delete(roomKey);
+    const oneRoom = client(true, true, {benchmark:true, inspect:true, width:800, height:600, sessionByte:9});
+    assert(await oneRoom.k.join(0, '獨坐'));
+    assert.equal(oneRoom.k.ecology.authors(), 0);
+    await type(oneRoom, '溫暖 開心 難過 孤單 asdf jkl; qwer ');
+    oneRoom.k.advance(.05);
+    assert.equal(oneRoom.k.ecology.authors(), 1);
+    assert.equal(oneRoom.k.ecology.multi(), false);
+    assert(oneRoom.inspect.fallerStarts().every(f => !seatPalette.has(f.headColor)));
+    assert.deepEqual(oneRoom.inspect.authorInk(), []);
+    await advance([oneRoom], 1300);
+    assert.equal(oneRoom.k.ecology.authors(), 1);
+    for (let i=0; i<3; i++) {
+      assert(!oneRoom.element('person'+i).style['--seat'], 'no --seat colour on roster in 1-seat room');
+      assert(!oneRoom.element('seat'+i).style['--seat'], 'no --seat colour on seat button in 1-seat room');
+    }
+    assert.deepEqual(oneRoom.inspect.bands(), []);
+    assert.deepEqual(oneRoom.inspect.authorInk(), []);
+    assert.deepEqual(oneRoom.k.ecology.events(), []);
+    assert.deepEqual(oneRoom.k.ecology.organs(), []);
+    await oneRoom.k.leave();
+    await oneRoom.k.solo();
+  }
+
+  // 2. Criterion 4: Seed 42 小春／阿明 three-letter fixture — identical settled state/records/accounts
+  //    to v3.4, left/right screen-side faller starts, partitioned foliage, resting micro-organs,
+  //    and presentation queue emitting sprout -> quench (exact 6 wilted targets) -> lift (exact 3 lifted targets).
+  const letters = {
+    v:2, eco:1, seed:42, people:[{n:'小春'},{n:'阿明'}],
+    turns:[
+      {a:0, t:'今天陽光好溫暖，謝謝你陪著我，我很開心。春天到了，朋友們一起坐在樹下看著溫暖的陽光。', quick:true},
+      {a:1, t:'夜裡好冷，一個人哭了很久，覺得好難過。', quick:false},
+      {a:0, t:'我好開心！', quick:true}
+    ]
+  };
+  {
+    const g = await openShare(letters);
+    assert.equal(g.k.ecology.authors(), 2);
+    assert.equal(g.k.ecology.multi(), true);
+    g.k.share.playAll();
+    const startsByAuthor = [[], []];
+    let sawEcoCanvas = false, inkWarm = null, inkWilted = null, holdTotal = 0;
+    for (let step=0; step<120 && g.k.share.state().phase!=='letter'; step++) {
+      g.k.advance(.4);
+      for (const f of g.inspect.fallerStarts()) {
+        if (f.a === 0 || f.a === 1) startsByAuthor[f.a].push(f.x / f.cols);
+      }
+      if (g.k.ecology.queue().some(e => e.kind === 'quench' || e.kind === 'lift')) {
+        if (g.inspect.ecoInk().length > 0) sawEcoCanvas = true;
+      }
+      assert.deepEqual(g.inspect.bands(), []);
+      // bands() has just repainted, so headInk reads this frame.
+      if (!startsByAuthor[1].length) inkWarm = g.inspect.headInk();
+      const hold = g.k.ecology.hold();
+      if (g.k.ecology.events().some(e => e.kind === 'quench') && !g.k.ecology.events().some(e => e.kind === 'lift')) {
+        if (hold.active) holdTotal = Math.max(holdTotal, hold.total);
+        // Once the wind has passed, what is left is the settled wilt itself.
+        if (!g.k.ecology.queue().some(e => e.kind === 'quench')) inkWilted = g.inspect.headInk();
+      }
+    }
+    assert.equal(g.k.share.state().phase, 'letter');
+    assert(startsByAuthor[0].length > 0 && startsByAuthor[1].length > 0, 'captured fallers for both authors');
+    assert(startsByAuthor[0].every(x => x >= .10 && x <= .36), 'Author 0 fallers enter from left lane: ' + startsByAuthor[0]);
+    assert(startsByAuthor[1].every(x => x >= .64 && x <= .90), 'Author 1 fallers enter from right lane: ' + startsByAuthor[1]);
+    assert(sawEcoCanvas, 'causal waves/wind rendered during active ecological events');
+
+    const log = g.k.share, snap = log.state();
+    const golden = [snap.turns, snap.records, log.accounts(), snap.heads.map(h => log.history(h.slot, h.born))];
+    assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(golden)).digest('hex'),
+      'd3d17bd1bdc20569a00e356fafaa05d91e858e5235cf2b56347d015acb1760cc');
+
+    const [, , cold, warm] = snap.records;
+    const expectedDown = cold.moves.filter(m => m.a === 1 && m.delta > 0).map(m => m.slot).sort((a,b)=>a-b);
+    const expectedUp = warm.moves.filter(m => m.a === 0 && m.delta < 0).map(m => m.slot).sort((a,b)=>a-b);
+    assert.equal(expectedDown.length, 6);
+    assert(holdTotal >= g.k.ecology.constants().turnHoldS, 'the wilted bouquet rests before the next letter: ' + holdTotal);
+    // Only heads that already stood before the cold letter can be compared with themselves.
+    const sumInk = (ink, keep) => snap.heads.reduce((n, h, i) => n + (inkWarm[i] > 0 && keep(h.slot) ? ink[i] : 0), 0);
+    const isDown = slot => expectedDown.includes(slot);
+    const downRatio = sumInk(inkWilted, isDown) / sumInk(inkWarm, isDown);
+    const restRatio = sumInk(inkWilted, s => !isDown(s)) / sumInk(inkWarm, s => !isDown(s));
+    // The table turns, so every head's visible ink drifts; the quenched ones must fall well behind the rest.
+    assert(downRatio < restRatio * .75, 'quenched heads visibly fade against untouched ones: ' + downRatio + ' / ' + restRatio);
+    console.log('seed 42 wilt hold', holdTotal, 's; ink of quenched heads', downRatio.toFixed(2), 'vs others', restRatio.toFixed(2));
+    assert.equal(expectedUp.length, 3);
+
+    const evs = g.k.ecology.events();
+    const firstSprout = evs.findIndex(e => e.kind === 'sprout');
+    const quenchIdx = evs.findIndex(e => e.kind === 'quench');
+    const liftIdx = evs.findIndex(e => e.kind === 'lift');
+    assert(firstSprout >= 0 && firstSprout < quenchIdx && quenchIdx < liftIdx,
+      'chronological order sprout -> quench -> lift: ' + evs.map(e => e.kind).join(','));
+    const planters = snap.heads.slice(5).map(h => log.history(h.slot, h.born).who);
+    assert.deepEqual(evs.filter(e => e.kind === 'sprout').map(e => [e.targets[0], e.author]), snap.heads.slice(5).map((h, i) => [h.slot, planters[i]]));
+    assert.equal(evs[quenchIdx].author, 1);
+    assert.deepEqual(evs[quenchIdx].targets.slice().sort((a,b)=>a-b), expectedDown);
+    assert.deepEqual(evs[quenchIdx].sources, [...new Set(cold.landings.map(h => h.slot))]);
+    assert.equal(evs[liftIdx].author, 0);
+    assert.deepEqual(evs[liftIdx].targets.slice().sort((a,b)=>a-b), expectedUp);
+    assert.deepEqual(evs[liftIdx].sources, [...new Set(warm.landings.map(h => h.slot))]);
+
+    assert(g.k.ecology.blades().length > 0, 'quench shook character petals onto tabletop');
+    const organs = g.k.ecology.organs();
+    assert.equal(organs.length, 11);
+    assert(organs.slice(0, 5).every(o => o.calyx === -1), 'original flowers carry no planter calyx tint');
+    assert.deepEqual(organs.slice(5).map(o => o.calyx), planters, 'planted flowers carry their own planter calyx tint');
+    assert(organs.some(o => o.stamen === 0), 'irrigated flowers carry primary irrigator stamen tint');
+
+    esc(g);
+    g.k.arcView(2);
+    assert(new Set(g.inspect.leafSectors()).size >= 3, 'base foliage bends by directional sector rather than uniformly');
+    assert.deepEqual(g.inspect.bands(), []);
+  }
+
+  // 3. Criterion 5: Three-seat room — unchanged 3-seat + late watcher logicHash, 550ms climate transition,
+  //    head replacement triggers destroy + 3D remnant calyx, name filter dims to 17% without mutating state.
+  {
+    const runFixedRoom = async (ecoOn) => {
+      disk.delete(roomKey);
+      const savedClock = clock;
+      clock = 1775000000000;
+      const t = [1,2,3].map((sb, i) => client(true, true, {sessionByte:sb, reduced:i===2, benchmark:i===0, inspect:i===0, width:800, height:600}));
+      for (const c of t) c.k.ecology.enable(ecoOn);
+      const names = ['小春','阿明','阿綠'];
+      for (const [i, c] of t.entries()) assert(await c.k.join(i, names[i]));
+      const room = read(), warm = '開心 溫暖 。';
+      const words = [warm, '難過 孤單 害怕 哭 冷 。夜裡一個人好痛苦。', warm];
+      room.events = Object.fromEntries(['fix0','fix1','fix2'].map((key, s) =>
+        [key, {s, t:clock+s, c:words[s], m:room.seats[s].id+'|'+names[s]}]));
+      disk.set(roomKey, JSON.stringify(room));
+      for (const channel of channels) channel.onmessage?.();
+      await advance(t, 1400);
+      for (const c of t) c.k.advance(1);
+      agree(t);
+      const watcher = client(true, true);
+      watcher.k.ecology.enable(ecoOn);
+      assert(await watcher.k.watch());
+      await advance([...t, watcher], 0);
+      agree([...t, watcher]);
+      const out = {hash:hash(t[0]), watcherHash:hash(watcher), books:roomBooks(t[0])};
+      for (const c of [...t, watcher]) await c.k.solo();
+      disk.delete(roomKey);
+      clock = savedClock;
+      return out;
+    };
+    const roomOn = await runFixedRoom(true), roomOff = await runFixedRoom(false);
+    assert.equal(roomOn.hash, roomOff.hash, '3-seat room logicHash unchanged by ecological presentation layer');
+    assert.equal(roomOn.watcherHash, roomOff.hash, 'late watcher logicHash matches identically');
+    assert.equal(roomOn.books, roomOff.books);
+
+    // Live 3-seat room: 550ms climate transition, 39th head replacement destroy event, and name filter
+    disk.delete(roomKey);
+    const ra = client(true, true, {sessionByte:1, benchmark:true, inspect:true, width:800, height:600});
+    const rb = client(true, true, {sessionByte:2});
+    const rc = client(true, true, {sessionByte:3, reduced:true, benchmark:true, inspect:true, width:800, height:600});
+    const table = [ra, rb, rc];
+    for (const [i, x] of table.entries()) assert(await x.k.join(i, ['小春','阿明','阿綠'][i]));
+    await type(ra, '開心 溫暖 喜悅 ');
+    await advance(table, 1400);
+    for (const x of table) x.k.advance(1);
+    const poseBefore = ra.k.room.poses();
+    await type(rb, '難過 悲傷 痛苦 ');
+    await advance(table, 1250); // ~50ms after landing: inside 550ms transition on ra, already settled on reduced rc
+    const poseMid = ra.k.room.poses(), poseReduced = rc.k.room.poses();
+    assert.deepEqual(rc.inspect.ecoInk(), [], 'reduced motion room draws no transient风/波 ink');
+    assert.equal(rc.inspect.ecoPetals(), 0, 'reduced motion room spawns zero airborne eco petals');
+    assert(poseMid.some((p, i) => p.tilt !== poseBefore[i].tilt && p.tilt !== poseReduced[i].tilt),
+      'normal-motion room transitions local climate smoothly over 550ms instead of 1-frame snap');
+    for (const x of table) x.k.advance(.7);
+    assert.deepEqual(ra.k.room.poses(), rc.k.room.poses(), 'after 550ms transition normal and reduced poses converge');
+    const rcSettledOnce = rc.k.room.poses();
+    rc.k.advance(.3);
+    assert.deepEqual(rc.k.room.poses(), rcSettledOnce, 'reduced motion has zero multi-frame posture transition');
+
+    // Fill all 38 heads and trigger head replacement -> destroy event + 3D remnant calyx
+    for (const x of table) x.k.feed('x'.repeat(145));
+    await sleep(110);
+    await advance(table, 1400);
+    agree(table);
+    assert.equal(state(ra).flowers.length, 38);
+    assert(ra.k.ecology.events().some(e => e.kind === 'destroy'), 'head replacement in 3-seat room triggers destroy event');
+    assert(ra.k.ecology.remnants().length >= 1, 'replaced stem displays dark remnant calyx');
+    assert(ra.inspect.ecoPetals() >= 1, 'normal-motion room shatters old head into airborne petals');
+    assert(rc.k.ecology.blades().length >= 1, 'reduced-motion room places fallen blades directly on tabletop');
+    for (const x of table) x.k.advance(1.3);
+    assert(ra.k.ecology.remnants().length >= 1, 'remnant calyx remains visible through early bud opening');
+    assert(ra.k.ecology.blades().length >= 1, 'destroyed head leaves fallen blades on tabletop after flight');
+
+    for (const x of table) x.k.advance(1);
+    const hashBeforeFilter = hash(ra), booksBeforeFilter = roomBooks(ra), inkAll = ra.inspect.headInk();
+    ra.element('person0').onclick();
+    assert.deepEqual(ra.inspect.bands(), []);
+    const inkSeat0 = ra.inspect.headInk();
+    assert(inkSeat0.some((n, i) => inkAll[i] > 0 && n <= inkAll[i] * .2));
+    assert.equal(hash(ra), hashBeforeFilter);
+    assert.equal(roomBooks(ra), booksBeforeFilter);
+    esc(ra);
+    ra.inspect.bands(); // redraw once: headInk reads the last painted frame
+    assert.deepEqual(ra.inspect.headInk(), inkAll);
+    for (const x of table) await x.k.solo();
+    disk.delete(roomKey);
+  }
+
+  // 4. Criterion 6: Bit-for-bit identical simulation state and RNG cursor with ecology layer ON vs OFF
+  //    (including across >38-head replacements).
+  {
+    const heavyThread = {
+      ...letters,
+      turns:[
+        {a:0, t:('春天好溫暖，朋友們一起坐在樹下看著溫暖的陽光。').repeat(18), quick:true},
+        letters.turns[1],
+        letters.turns[2]
+      ]
+    };
+    const runThread = async (ecoOn) => {
+      const c = await openShare(heavyThread);
+      c.k.ecology.enable(ecoOn);
+      c.k.share.playAll();
+      for (let i=0; i<80 && c.k.share.state().phase!=='letter'; i++) c.k.advance(2);
+      assert.equal(c.k.share.state().phase, 'letter');
+      const s = c.k.share.state(), st = state(c);
+      return {
+        draws: c.platform.draws,
+        events: c.k.ecology.events().length,
+        turns: plain(s.turns),
+        records: plain(s.records),
+        accounts: plain(c.k.share.accounts()),
+        sim: plain({
+          typed: st.typed, fed: st.fed, yaw: st.yaw, ecology: st.ecology, bramble: st.bramble,
+          flowers: st.flowers.map(({hue, cupPitch, ...logicFields}) => logicFields)
+        })
+      };
+    };
+    const withEco = await runThread(true), withoutEco = await runThread(false);
+    assert(withEco.events > 0 && withoutEco.events === 0);
+    assert.equal(withEco.draws, withoutEco.draws, 'RNG draw cursor identical to the bit');
+    assert.deepEqual(withEco.turns, withoutEco.turns);
+    assert.deepEqual(withEco.records, withoutEco.records);
+    assert.deepEqual(withEco.accounts, withoutEco.accounts);
+    assert.deepEqual(withEco.sim, withoutEco.sim);
+  }
+
+  // 5. Criterion 7: Reduced motion (MOTION < 1) — zero displacement particles, zero wind/wave strokes,
+  //    no sprout hue flicker, direct static posture and static tabletop fallen blades.
+  {
+    const calm = await openShare(letters, {reduced:true});
+    calm.k.share.playAll();
+    for (let step=0; step<100 && calm.k.share.state().phase!=='letter'; step++) {
+      calm.k.advance(.4);
+      assert.equal(calm.inspect.ecoPetals(), 0, 'zero airborne displacement eco petals under MOTION < 1');
+      assert.deepEqual(calm.inspect.ecoInk(), [], 'zero wind/wave overlay strokes under MOTION < 1');
+      assert.deepEqual(calm.inspect.bands(), []);
+    }
+    assert.equal(calm.k.share.state().phase, 'letter');
+    assert(calm.k.ecology.events().some(e => e.kind === 'quench') && calm.k.ecology.events().some(e => e.kind === 'lift'));
+    const blades = calm.k.ecology.blades();
+    assert(blades.length > 0 && blades.every(b => b.calm), 'static tabletop fallen blades placed directly under MOTION < 1');
+  }
+  console.log('Passed v3.5 ecology speaks: zero ribbons, single-author cleanliness, left/right origins, amplified posture & sector foliage, 4 ecological events (Seed 42 6-down/3-up & 38-cap destroy), subtle 3D micro-organs, bit-identical RNG/state, and reduced motion.');
 }
 
 async function main() {
@@ -6601,6 +6970,7 @@ async function main() {
   await testDrama();
   await testLiving();
   await testShare();
+  await testEcologySpeaks();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -6628,7 +6998,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
+  const only = {ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {

@@ -667,3 +667,15 @@ Claude 已在內建瀏覽器（Chrome）驗收桌機與手機的逐格畫面、�
 原量測每五秒送一輪，檢查點每六秒才可寫一次。第八輪後讀到的快照雖有 38 朵，卻只收到第七輪的 630 字。現在多走 6.1 秒，確認 720 字、38 朵、事件清空、游標和 hash 都相符才量 `state.d`。完整快照為 7,413 位元組。這個案例限制在 8,192 位元組內，留 779 位元組給小幅增補，若意外恢復逐朵寫出全部欄名就會超標。
 
 `packedRoom` 只改排列方式，數值逐項照存。`readCheckpoint` 先還原欄位與空讀數，重新計算 hash 和寫入前比對。`testRoomAttribution` 驗證漏收「痛苦」時的修復與 38 朵晚到者，`testRoomDirection` 另驗無人記名的回升。兩者都用 `agree` 比對雜湊、花頭、履歷和帳目。
+
+## Spec v3.5　生態自己說出誰做了什麼
+
+拿掉花頭下方的作者色帶，改由方位、花叢與分區底葉姿態、四種生態事件與立體花朵微器官呈現歸屬。版本 `v3.5`，離線快取 `v56`；`SHARE_ECO` 維持 `1`，`ROOM_VERSION` 維持 `12`。詳見[規格與測試對照](SPEC-v3.5-ecology-speaks.md)。
+
+- **移除色帶與單作者零歸屬**：刪除 `drawRibbons`、`ribbonHits` 及 `hitHead` 對色帶的攔截；`render()` 只在開著履歷對話框時為目前檢視的那朵花畫一圈 1.5px 淺色提示環，且只在 `writerFocus !== undefined` 時組裝作者篩選陣列。`effectiveAuthors()` 統計實際寫過字的人數：自己玩、v1 單封信、只有同一人寫的 v2 往返、以及只有一席寫過字的房間（`<= 1`）一律關閉作者色、亂草席次染色、`#shareKey`、`#shareTotals`、曲線下方的輪次色帶、名牌 `--seat` 色框與歸屬事件。主動點花看履歷、點名字將其餘花退暗至 17%、Esc 還原、`aria-pressed` 與 `aria-live` 全部保留。
+- **固定畫面方位 × 事件當下的作者色**：房間沿用左、中、右名牌與 `roomFalls` 三欄起點；多位作者的 v2 信件由 `threadDropOrigin` 依句子作者把落字起點分到畫面左（`0.12..0.34 * cols`）、右（`0.66..0.88 * cols`）、中（`0.39..0.61 * cols`），抖動只用 `faceHash`，不呼叫花束 `random()`。落字與沿受灌花莖爬升的 `beads` 帶作者色，落定後花瓣維持冷暖與花種語意色。
+- **花形對比、分區底葉與房間過渡**：共用花束裡 `posedHead`、`poseStem`、`poseSway`、`updateFlowerColor` 放大局部茂密與低垂的仰垂角、花冠張幅、收攏與彩度對比，同時保持 `f.bendAt === stemBend(...)`（`max(0, bend) === wilt`）不變；`poseFoliage` 依十六片底葉的方位角對齊同側花群的局部冷暖分區昂垂；房間 `evalRoomClimate` 以 `event.t + FALL` 為錨點做 550 毫秒平滑過渡，`MOTION < 1` 或超過 550 毫秒後直接等於落定值。
+- **四種生態事件佇列（`ecoLayer`）**：全部只用 `faceHash`，並在 `thread.fast` 與房間 `replay` 時略過。`sprout` 讓新苞前 1.2 秒帶種植者作者色再退回語意色；`irrigate`／`lift` 從收字花向實際過門檻記名的鄰花畫暖色傳導弧與上浮花粉；`quench` 從作者方位吹過斜向冷風穿過收字花到受影響鄰花，震落花頭原有的 `chars` 字元花瓣落上桌面成 `fallenBlade`（與既有落花共用 12 片上限）；`destroy` 在 38 朵換頭時讓舊花崩散成字元落瓣，並在原莖頂短暫繪製立體暗色殘萼 `remnantCalyx` 托住新苞。
+- **靜態微器官線索**：多位作者時，立體模型的花萼（`CALYX_MAT`）向種植者色相微偏並壓低亮度（開場五朵維持原葉色），花心雄蕊微點／蓮蓬中心（`STAMEN_MAT`、`STAMEN_LOTUS`）向主要灌溉／扶起者色相微偏並壓低亮度，皆走同一套 3D 深度緩衝隨花擺動與被遮擋，不疊在花瓣之上。
+- **測試與減少動態**：`__kf.ecology` 暴露 `authors()`、`multi()`、`queue()`、`events()`、`blades()`、`remnants()`、`organs()`、`enable(on)`、`enabled()`、`clear()`。`tests/test-room.js` 新增 `testEcologySpeaks`（`--only ecologySpeaks`）驗證無色帶、單作者零歸屬、種子 42 三封信固定 SHA-256 與 `sprout -> quench(6) -> lift(3)` 事件序列、三席房間 hash 與換頭 `destroy`、開關表現層前後狀態與亂數游標逐位元一致，以及 `MOTION < 1` 零位移粒子與過渡；`roomBench`（`--only roomBench`）同時輸出表現層開啟與關閉時 38 朵每格中位數耗時。
+- **第二輪加強可見度（研究者看過截圖後要求）**：風與光改用字元與花葉明暗來畫（`ECO_WIND_GLYPHS = 44`、`ECO_POLLEN_PER_HEAD = 6`／`ECO_POLLEN_CAP = 36`、`ECO_QUENCH_PETALS_HEAD = 4`／`ECO_QUENCH_PETALS_CAP = 24`、`ECO_DESTROY_PETALS = 16`），事件拉長到 `ECO_SPROUT_MS = 1450`、`ECO_IRRIGATE_MS = 2250`、`ECO_LIFT_MS = 2600`、`ECO_QUENCH_MS = 2750`、`ECO_DESTROY_MS = 2600`；信與信之間在有記名低垂／抬頭時停 `ECO_TURN_HOLD_S = 2.2` 秒（減少動態 `0.9`）；信件姿態過渡 `ECO_THREAD_WILT_EASE_MS = 900`、`ECO_THREAD_LIFT_EASE_MS = 1450`。`__kf.ecology` 多了 `constants()` 與 `hold()`。測試新增：停留不短於 `turnHoldS`，以及風過之後被記低垂的花相對沒被記名的花，可見亮度比不到 75%（桌子在轉，所以比的是相對值）。實作由 Antigravity Carbon 寫到額度用完，測試與文件由 Claude 收尾。
