@@ -641,6 +641,8 @@ if (!location.hash.startsWith('#s=')) {
   const panel = el('panel');
   let viewing = location.hash.startsWith('#s='), fromArchive = false;
   let thread = null; // The active v2 simulation. shareData always keeps the received letter.
+  const HEAD_RELIEF = 30;
+  const HEAD_SHADE = .56;
   const ECO_LOG_LIMIT = 96;
   const ECO_SPROUT_MS = 1450;
   const ECO_IRRIGATE_MS = 2250;
@@ -15007,6 +15009,17 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const hasWave = paintWordWaves(x0, x1, y0, y1);
     const hasEco = paintEcoLight(x0, x1, y0, y1);
     lum.fill(0);
+    // How deep the heads reach in this frame, front to back.
+    let headBack = Infinity, headFront = -Infinity;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0, j = 2 * (y * sceneWidth + x0); x <= x1; x++, j += 2) {
+        if (!faceFlower[samples[j] >>> 24]) continue;
+        const z = depth[j];
+        if (z < headBack) headBack = z;
+        if (z > headFront) headFront = z;
+      }
+    }
+    const headSpan = headFront - headBack;
     for (let y = y0; y <= y1; y++) {
       const front = .85 - (1 - recovery) * .94;
       const band = recovery > 0 ? Math.max(0, 1 - Math.abs(y / rows - front) / .18) : 0;
@@ -15037,19 +15050,39 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
             far = depth[j - 3 * sceneWidth - 5];
           shadow -= 0.3 * clamp01((near - z - 0.015) * 19) + 0.15 * clamp01((far - z - 0.03) * 12);
         }
-        if (x > 1 && x < cols - 2 && y > 1 && y < rows - 2) {
-          // A flower standing in front of another flower, or of the leaves, keeps a dark seam
-          // behind its outline, so every head reads as its own.
-          const self = faceFlower[face], row = 2 * sceneWidth, edge = z + .012;
-          let other;
-          if (((other = faceFlower[samples[j - 2] >>> 24]) && other !== self && depth[j - 2] > edge) ||
-              ((other = faceFlower[samples[j + 3] >>> 24]) && other !== self && depth[j + 3] > edge) ||
-              ((other = faceFlower[samples[j - row] >>> 24]) && other !== self && depth[j - row] > edge) ||
-              ((other = faceFlower[samples[j + row + sceneWidth] >>> 24]) && other !== self && depth[j + row + sceneWidth] > edge)) shadow *= .30;
-          else if (((other = faceFlower[samples[j - 4] >>> 24]) && other !== self && depth[j - 4] > edge) ||
-              ((other = faceFlower[samples[j + 5] >>> 24]) && other !== self && depth[j + 5] > edge) ||
-              ((other = faceFlower[samples[j - 2 * row] >>> 24]) && other !== self && depth[j - 2 * row] > edge) ||
-              ((other = faceFlower[samples[j + 2 * row + sceneWidth] >>> 24]) && other !== self && depth[j + 2 * row + sceneWidth] > edge)) shadow *= .66;
+        let rim = 1;
+        if (x > 2 && x < cols - 3 && y > 2 && y < rows - 3) {
+          // Every head reads as its own. A head or leaf lying behind another head keeps a dark
+          // seam three cells deep along that outline, and the head in front a thin lit rim. Two
+          // heads meeting at the same depth still part: the later one takes the seam. Inside one
+          // head, a petal lying under its neighbour is shaded, so the flower's form shows face on.
+          const self = faceFlower[face], row = 2 * sceneWidth;
+          if (self) {
+            // Heads further back sit in shade, so the ones in front stand clear of them.
+            if (headSpan > .05) shadow *= HEAD_SHADE + (1.06 - HEAD_SHADE) * smooth(clamp01((z - headBack) / headSpan));
+          }
+          let seam = 1, fold = 1, hollow = 0, kin = 0;
+          for (let k = 1; k <= 3; k++) {
+            const tone = k === 1 ? .14 : k === 2 ? .40 : .72;
+            for (let side = 0; side < 4; side++) {
+              const o = side === 0 ? j - 2 * k : side === 1 ? j + 2 * k + 1 : side === 2 ? j - k * row : j + k * row + sceneWidth;
+              const sample = samples[o], other = faceFlower[sample >>> 24], dz = depth[o] - z;
+              if (self && other === self && k > 1) { hollow += dz; kin++; }
+              if (other && other !== self) {
+                if (dz > .012 || (self && dz > -.012 && other < self)) { if (tone < seam) seam = tone; }
+                else if (k === 1 && self && dz < -.012) rim = 1.22;
+              } else if (self && k === 1) {
+                if (other === self) { if (dz > .02) fold = .58; }
+                else if (sample && dz < -.012) rim = 1.22;
+              } else if (self && k === 2 && other === self && dz > .034 && fold === 1) fold = .8;
+            }
+            if (seam < 1) break;
+          }
+          // A cell lying lower than the petal around it is a crease, one standing proud a ridge.
+          const relief = kin ? clamp(1 - hollow / kin * HEAD_RELIEF, .5, 1.2) : 1;
+          shadow *= seam < 1 ? seam : Math.min(fold, relief);
+          if (seam < 1 || fold < 1 || relief < 1) rim = 1;
+          else if (relief > 1) rim = Math.max(rim, relief);
         }
         if (surfaceCell[i]===2 && x>0 && x<cols-1 && y>0 && y<rows-1) {
           const step=SS*sceneWidth;
@@ -15070,9 +15103,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           blue += (255 - blue) * beam;
         }
         if (hasWave) shadow *= waveLight[i];
-        r = CURVE[(r * shadow + 0.5) | 0];
-        g = CURVE[(g * shadow + 0.5) | 0];
-        blue = CURVE[(blue * shadow + 0.5) | 0];
+        shadow *= rim;
+        r = CURVE[Math.min(255, (r * shadow + 0.5) | 0)];
+        g = CURVE[Math.min(255, (g * shadow + 0.5) | 0)];
+        blue = CURVE[Math.min(255, (blue * shadow + 0.5) | 0)];
         const gray = (54 * r + 183 * g + 19 * blue) / 256,
           sat = Math.min(1.75, 1.15 * (mode === 'solo' ? ex.mult.sat : 1));
         r = clamp(gray + (r - gray) * sat, 0, 255);
