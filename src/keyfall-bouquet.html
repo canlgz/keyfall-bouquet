@@ -77,6 +77,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #plotPalette{right:12px;max-width:calc(100% - 24px);padding:9px 12px;color:#d4c8d9}
 #plotChoices{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 #plotChoices button{padding:4px 9px}
+#pourPot{position:absolute;z-index:2;right:12px;bottom:calc(60px + env(safe-area-inset-bottom,0px));min-width:44px;min-height:44px;max-width:44%;padding:6px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#141019e6;border:1px solid #514458;border-radius:22px;font-size:13px;color:#dacddb;letter-spacing:.08em}
+#pourPot[hidden]{display:none}
+@media (max-width:560px){#pourPot{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+#pourPot small{color:#9d8fa6;font-size:11px;margin-right:6px}
 #focusChip{left:50%;bottom:calc(36px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);white-space:nowrap;color:#dacddb}
 .plotPlace,.plotRemove{position:absolute;z-index:1;color:#d1c4d6}
 .plotPlace{top:0;left:0;width:28px;height:22px;border:0;padding:0;border-radius:50%;pointer-events:none;opacity:0}
@@ -523,6 +527,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   </div>
   <section id="plotPalette" hidden aria-labelledby="plotTitle"><div id="plotTitle">選一件桌上的物品</div><div id="plotChoices"></div></section>
   <span id="pourHint" aria-hidden="true"></span>
+  <button id="pourPot" type="button" hidden><small>澆</small><span id="pourPotWord"></span></button>
   <div id="plotSlots"></div><button id="focusChip" hidden></button>
   <div id="ime" aria-hidden="true"><small id="imeNote"></small><span id="imeText"></span></div>
   <div id="hint">按鍵或輕觸，讓字落進花束<i>_</i><small id="privacy">打下去的字不會被留下，只會變成花。</small></div>
@@ -544,7 +549,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.5 · 2026-12-15</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.6 · 2026-12-15</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -581,7 +586,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v3.5 · 2026-12-15</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v3.6 · 2026-12-15</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -609,7 +614,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v3.5', BUILD_DATE = '2026-12-15', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v3.6', BUILD_DATE = '2026-12-15', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -3824,7 +3829,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     resetRun();
   }
   function focusScene(slot) {
-    if (pour.length || hintUntil) interruptPour();
+    if (pouringNow()) interruptPour();
     if (inRoom()) {
       if (slot===null || (validSlot(slot) && logic.scenes[slot] && !logic.scenes[slot].done))
         sceneControl('focus',slot===null?'-':String(slot));
@@ -3837,7 +3842,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     syncPlots();
   }
   function placeScene(kind,slot,replace=false) {
-    if (pour.length || hintUntil) interruptPour();
+    if (pouringNow()) interruptPour();
     kind=sceneKinds.has(kind)?kind:sceneKeys.get(String(kind).toLowerCase()) || 'auto';
     if (inRoom()) {
       if (!validSlot(slot) || (logic.scenes[slot] && !logic.scenes[slot].seed)) return -1;
@@ -12712,6 +12717,17 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   const loanWord = '雨';
   let remembered = '', token = '', tokenScript = '', prefixes = [], tooLong = false;
   let pour = [], pointerIndex = 0, pourColumn = 0, nextPour = Infinity, hintUntil = 0;
+  // The pot: what a click or a held finger will pour. Rain is always in it, with the last few
+  // phrases typed here and three words lent by the biome. Nothing of it is stored.
+  const POT_TYPED = 5, POUR_AGAIN_MS = 450, HEAD_HOLD_MS = 280;
+  const BIOME_POUR = {
+    seed: ['陽光', '謝謝'], breeze: ['期待', '輕鬆', '喜歡'], spring: ['陽光', '開心', '溫暖'],
+    blaze: ['熱情', '興奮', '快樂'], mist: ['平靜', '安心', '溫柔'], star: ['夢想', '想念', '美好'],
+    study: ['回憶', '思念', '安靜'], dawn: ['希望', '謝謝', '勇氣'], dusk: ['寂寞', '疲倦', '失落'],
+    rain: ['難過', '眼淚', '孤單'], autumn: ['離別', '遺憾', '惆悵'], frost: ['寒冷', '絕望', '孤獨'],
+    weeds: ['迷惘', '煩躁', '混亂'], storm: ['憤怒', '害怕', '恐慌'], thorn: ['痛苦', '受傷', '恨']
+  };
+  let potTyped = [], potChoice = null, pourAim = null, pourTarget = null, pourPlant = null, pourByPointer = false, potShown = '';
   const pourHint = el('pourHint');
   function candidatePhrase() {
     if (!token || tooLong || (tokenScript === 'latin' && (enNeg.test(token) || enSoftNeg.test(token) || enEmphasis.test(token)))) return '';
@@ -12724,7 +12740,12 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function finishPointerToken() {
     if (!token) return;
-    remembered = candidatePhrase() || remembered;
+    const fresh = candidatePhrase();
+    if (fresh) {
+      remembered = fresh;
+      potTyped = [fresh, ...potTyped.filter(w => w !== fresh)].slice(0, POT_TYPED);
+      potChoice = null;
+    }
     if (!tooLong && tokenScript === 'latin' && (prefixes.length || enNeg.test(token) || enSoftNeg.test(token) || enEmphasis.test(token))) {
       const words = [...prefixes, token];
       const r = readPhrase(words.join(' '), silentRead);
@@ -12746,12 +12767,88 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       else tooLong = true;
     } else if (!/^[ \t]$/.test(c)) prefixes = [];
   }
-  function loadedPhrase() {
-    return candidatePhrase() || remembered || loanWord;
+  function potWords() {
+    const list = [], add = w => { if (w && !list.includes(w)) list.push(w); };
+    add(candidatePhrase());
+    potTyped.forEach(add);
+    add(remembered);
+    add(loanWord);
+    (BIOME_POUR[ecologySummary().biome] || BIOME_POUR.seed).forEach(add);
+    // A borrowed word that was chosen stays in the pot after the season that lent it has passed.
+    add(potChoice);
+    return list;
   }
+  function loadedPhrase() {
+    const list = potWords();
+    return potChoice && list.includes(potChoice) ? potChoice : list[0];
+  }
+  const potButton = el('pourPot'), potWord = el('pourPotWord');
+  function potVisible() {
+    return !viewing && !recital && !panel.open && !el('confirmReset').open && !el('shareDialog').open &&
+      (mode === 'solo' || (mode === 'seat' && connected && !busy));
+  }
+  function syncPot() {
+    const show = potVisible();
+    if (potButton.hidden !== !show) potButton.hidden = !show;
+    if (!show) return;
+    const word = loadedPhrase();
+    if (word === potShown) return;
+    potShown = word;
+    potWord.textContent = word;
+    potButton.setAttribute('aria-label', '要澆的詞：' + word + '。按一下換下一個');
+  }
+  function potStep(by) {
+    const list = potWords();
+    potChoice = list[(list.indexOf(loadedPhrase()) + by + list.length) % list.length];
+    // A phrase already falling finishes as it began.
+    syncPot();
+    return potChoice;
+  }
+  // Taking the pointer here must not take the keyboard from the page.
+  potButton.addEventListener('pointerdown', e => e.preventDefault());
+  potButton.addEventListener('click', () => potStep(1));
+  potButton.addEventListener('wheel', e => { e.preventDefault(); potStep(e.deltaY < 0 ? -1 : 1); }, {passive: false});
+  const canGrow = f => flowers.includes(f) && !f.full && f.delivered + f.reserved < STEPS + 1;
+  const aimPoint = {x: 0, y: 0};
+  function aimReach() {
+    // One full head's width on screen: the reach of a pointing finger at this size of bouquet.
+    const sizes = flowers.filter(f => f.headRadius > 0).map(f => f.headRadius).sort((a, b) => a - b);
+    return sizes.length ? sizes[sizes.length >> 1] * 1.1 : 0;
+  }
+  function aimDistance(p) {
+    project(p.wx, p.tipY ?? p.wy, p.wz, aimPoint);
+    return Math.hypot(pourAim.x - aimPoint.x * cw, pourAim.y - aimPoint.y * cw);
+  }
+  // A flower still growing near the pointer takes the phrase.
+  function aimedFlower() {
+    if (mode !== 'solo' || !pourAim) return null;
+    const reach = aimReach();
+    let best = null, near = reach;
+    for (const f of flowers) {
+      if (!canGrow(f)) continue;
+      const d = f.planted && f.headRadius > 0 && Number.isFinite(f.headX)
+        ? Math.hypot(pourAim.x - f.headX, pourAim.y - f.headY) : aimDistance(f);
+      if (d <= near) { near = d; best = f; }
+    }
+    return best;
+  }
+  // Otherwise the nearest empty stem within reach is where the next bud will open.
+  function aimedSlot() {
+    if (mode !== 'solo' || !pourAim || flowers.length >= MAXF) return null;
+    const reach = aimReach();
+    let best = null, near = reach;
+    for (let i = 5; i < MAXF; i++) {
+      if (flowers.some(f => f.slot === i)) continue;
+      const d = aimDistance(slots[i]);
+      if (d <= near) { near = d; best = i; }
+    }
+    return best;
+  }
+  const pouringNow = () => pour.length > 0 || hintUntil > 0 || nextPour !== Infinity;
   function stopPour() {
     pointerIndex = 0;
     pour = [];
+    pourTarget = pourPlant = null;
     nextPour = Infinity;
     pourHint.classList.remove('on');
     pourHint.textContent = '';
@@ -12768,6 +12865,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function clearPointerPhrase() {
     stopPour();
     remembered = token = tokenScript = '';
+    potTyped = [];
+    potChoice = pourTarget = pourPlant = pourAim = null;
     prefixes = [];
     tooLong = false;
   }
@@ -12777,7 +12876,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (life.letterOpen && !recitalOrigin) closeLetter();
     if (!recitalOrigin) { stopRecital(); closeArticle(); }
     const keyboard = column === undefined && !recitalOrigin;
-    if (keyboard && (pour.length || hintUntil)) interruptPour();
+    if (keyboard && pouringNow()) interruptPour();
     if (mode !== 'solo') return queueText(text,keyboard,origin ?? (column === undefined ? undefined : {x:column}));
     const parts = segmenter ? segmenter.segment(text) : text;
     for (const part of parts) {
@@ -12831,8 +12930,16 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       }
       const word = !letter && Object.hasOwn(discoveries, c) ? c : null;
       if (word) discover(word);
-      const info = classify(c),
-        target = route(info, word);
+      // A phrase poured by hand goes to the flower it was aimed at while that flower can take it.
+      const info = classify(c);
+      let target;
+      if (pourByPointer && pourTarget && canGrow(pourTarget)) target = pourTarget;
+      else if (pourByPointer && pourPlant !== null && flowers.length < MAXF && !flowers.some(f => f.slot === pourPlant)) {
+        // The bud opens on the stem that was pointed at, and takes the rest of the phrase.
+        target = pourTarget = newFlower(nextInfo(info), false, pourPlant);
+        flowers.push(target);
+        pourPlant = null;
+      } else target = route(info, word);
       target.reserved++;
       const start = recitalOrigin?.x ?? origin?.x ?? column ?? cols * soloColumn;
       soloColumn = 0.08 + random() * .84;
@@ -13029,7 +13136,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     });
   }
   kb.addEventListener('compositionstart', () => {
-    if (pour.length || hintUntil) interruptPour();
+    if (pouringNow()) interruptPour();
     if (cardFlower) closeCard();
     committed = null;
     composing = true;
@@ -13178,33 +13285,49 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   });
   let pointer = null,
     lastDrag = 0;
+  function loadPour() {
+    finishPointerToken();
+    prefixes = [];
+    pour = graphemes(loadedPhrase());
+    pourTarget = aimedFlower();
+    pourPlant = pourTarget ? null : aimedSlot();
+    pourHint.textContent = '↻ ' + pour.join('');
+    pourHint.classList.add('on');
+    hintUntil = simTime + 1400;
+  }
   function pourGlyph() {
-    if (!pour.length) return;
-    if (panel.open || el('confirmReset').open || recital || composing || activePlots().focus !== null ||
-        (mode !== 'solo' && (mode !== 'seat' || busy || !connected))) {
+    const blocked = panel.open || el('confirmReset').open || recital || composing || activePlots().focus !== null ||
+        (mode !== 'solo' && (mode !== 'seat' || busy || !connected));
+    if (!pour.length) {
+      // A finger still down pours the phrase again; a lifted one has finished.
+      if (pointer === null || blocked) { nextPour = Infinity; return; }
+      loadPour();
+    }
+    if (blocked) {
       interruptPour();
       return;
     }
     const first = pointerIndex === 0, c = pour[pointerIndex++];
     const last = pointerIndex === pour.length;
-    drop((first ? '\n' : '') + c + (last ? '\n' : ''), pourColumn);
+    pourByPointer = true;
+    try { drop((first ? '\n' : '') + c + (last ? '\n' : ''), pourColumn); }
+    finally { pourByPointer = false; }
     if (last) { pointerIndex = 0; pour = []; }
-    nextPour = last ? Infinity : simTime + 100;
+    nextPour = last ? (pointer !== null ? simTime + POUR_AGAIN_MS : Infinity) : simTime + 100;
+  }
+  function aimPour(e) {
+    const rect = cv.getBoundingClientRect();
+    const fraction = clamp((e.clientX - rect.left) / W, 0, 1);
+    pourAim = {x: e.clientX - rect.left, y: e.clientY - (rect.top || 0)};
+    pourColumn = clamp(fraction * W / cw, 0, cols - 1);
+    pourHint.style.left = clamp(fraction, .25, .75) * 100 + '%';
+    pourHint.style.top = (inRoom() ? 92 : 62) + 'px';
   }
   function touchDrop(e) {
     if (composing || activePlots().focus !== null || (mode !== 'solo' && (mode !== 'seat' || busy || !connected))) return;
-    if (!pour.length) {
-      finishPointerToken();
-      prefixes = [];
-      pour = graphemes(loadedPhrase());
-    }
-    const fraction = clamp((e.clientX - cv.getBoundingClientRect().left) / W, 0, 1);
-    pourColumn = clamp(fraction * W / cw, 0, cols - 1);
-    pourHint.textContent = '↻ ' + pour.join('');
-    pourHint.style.left = clamp(fraction, .25, .75) * 100 + '%';
-    pourHint.style.top = (inRoom() ? 92 : 62) + 'px';
-    pourHint.classList.add('on');
-    hintUntil = simTime + 1400;
+    aimPour(e);
+    if (!pour.length) loadPour();
+    else { pourHint.classList.add('on'); hintUntil = simTime + 1400; }
     pourGlyph();
     lastDrag = performance.now();
   }
@@ -13223,8 +13346,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (!recital && mode!=='watch' && plotPointer(e)) return;
     const head = hitHead(e);
     if (head) {
-      if (pour.length || hintUntil) interruptPour();
-      headPress = { flower: head, x: e.clientX, y: e.clientY, id: e.pointerId };
+      if (pouringNow()) interruptPour();
+      headPress = { flower: head, x: e.clientX, y: e.clientY, id: e.pointerId, since: simTime };
       if (capture) cv.setPointerCapture(e.pointerId);
       return;
     }
@@ -13244,7 +13367,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   cv.addEventListener('pointerdown', canvasDown);
   function canvasUp(e) {
-    if (e.pointerId === pointer) pointer = null;
+    if (e.pointerId === pointer) { pointer = null; if (!pour.length) nextPour = Infinity; }
     if (!headPress || e.pointerId !== headPress.id) return;
     const { flower: f, x, y } = headPress;
     headPress = null;
@@ -13268,7 +13391,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       touchDrop(e);
       return;
     }
-    if (e.pointerId === pointer && performance.now() - lastDrag >= 85) touchDrop(e);
+    // While a finger rests the phrase repeats on its own; moving only carries the aim along.
+    if (e.pointerId === pointer) { if (pour.length || nextPour !== Infinity) aimPour(e); else if (performance.now() - lastDrag >= 85) touchDrop(e); }
   });
   cv.addEventListener('lostpointercapture', () => {
     headPress = null;
@@ -17449,11 +17573,20 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   let lastT = 0,
     hudT = 0,
     paused = false,
+    potTick = 1,
     simTime = 0;
   function update(dt, paint = true, virtual = false) {
     simTime += dt * 1000;
     ecoTime += dt * 1000;
+    if (headPress && simTime - headPress.since >= HEAD_HOLD_MS && !viewing && !recital && mode !== 'watch') {
+      // A finger resting on a head waters it; a quick touch still opens its card.
+      const held = headPress;
+      headPress = null;
+      pointer = held.id;
+      touchDrop({clientX: held.x, clientY: held.y});
+    }
     if (simTime + 1e-6 >= nextPour) pourGlyph();
+    if ((potTick += dt) >= .25) { potTick = 0; syncPot(); }
     if (hintUntil && simTime >= hintUntil) { hintUntil = 0; pourHint.classList.remove('on'); }
     if (inRoom()) tickRoom();
     else {
@@ -20172,6 +20305,19 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }),
     living: livingAPI,
     version: BUILD_LABEL,
+    pot: {
+      words: () => potWords(), current: () => loadedPhrase(), next: () => potStep(1), prev: () => potStep(-1),
+      visible: () => { syncPot(); return !potButton.hidden; },
+      readable: word => { let ok = false; const accept = () => { ok = true; }; accept.plain = w => { if (feedKind(w, w)) ok = true; }; readPhrase(word, accept); return ok; },
+      biomes: () => JSON.parse(JSON.stringify(BIOME_POUR)), aimed: () => pourTarget?.slot ?? null,
+      stems: () => { const out = []; for (let i = 5; i < MAXF; i++) if (!flowers.some(f => f.slot === i)) { project(slots[i].wx, slots[i].tipY ?? slots[i].wy, slots[i].wz, aimPoint); out.push({slot: i, x: aimPoint.x * cw, y: aimPoint.y * cw}); } return out; }, reach: () => aimReach(),
+      holdMs: HEAD_HOLD_MS, againMs: POUR_AGAIN_MS,
+      heads: () => flowers.map(f => ({slot: f.slot, x: f.headX, y: f.headY, r: f.headRadius, got: f.delivered + f.reserved, grows: !!f.planted && f.headRadius > 0 && canGrow(f)}))
+    },
+    pour: {
+      down(x, y) { const rect = cv.getBoundingClientRect(); unlock(); canvasDown({pointerType:'mouse', isPrimary:true, button:0, pointerId:-2, clientX:rect.left + x, clientY:(rect.top || 0) + y, preventDefault() {}}, false); },
+      up(x, y) { const rect = cv.getBoundingClientRect(); canvasUp({pointerId:-2, clientX:rect.left + (x ?? 0), clientY:(rect.top || 0) + (y ?? 0)}); }
+    },
     tap, scene:placeScene, focus:focusScene, unscene:removeScene,
     saved: readShape,
     sem(text) {

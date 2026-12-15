@@ -680,3 +680,16 @@ Claude 已在內建瀏覽器（Chrome）驗收桌機與手機的逐格畫面、�
 - **測試與減少動態**：`__kf.ecology` 暴露 `authors()`、`multi()`、`queue()`、`events()`、`blades()`、`remnants()`、`organs()`、`enable(on)`、`enabled()`、`clear()`。`tests/test-room.js` 新增 `testEcologySpeaks`（`--only ecologySpeaks`）驗證無色帶、單作者零歸屬、種子 42 三封信固定 SHA-256 與 `sprout -> quench(6) -> lift(3)` 事件序列、三席房間 hash 與換頭 `destroy`、開關表現層前後狀態與亂數游標逐位元一致，以及 `MOTION < 1` 零位移粒子與過渡；`roomBench`（`--only roomBench`）同時輸出表現層開啟與關閉時 38 朵每格中位數耗時。
 - **第二輪加強可見度（研究者看過截圖後要求）**：風與光改用字元與花葉明暗來畫（`ECO_WIND_GLYPHS = 44`、`ECO_POLLEN_PER_HEAD = 6`／`ECO_POLLEN_CAP = 36`、`ECO_QUENCH_PETALS_HEAD = 4`／`ECO_QUENCH_PETALS_CAP = 24`、`ECO_DESTROY_PETALS = 16`），事件拉長到 `ECO_SPROUT_MS = 1450`、`ECO_IRRIGATE_MS = 2250`、`ECO_LIFT_MS = 2600`、`ECO_QUENCH_MS = 2750`、`ECO_DESTROY_MS = 2600`；信與信之間在有記名低垂／抬頭時停 `ECO_TURN_HOLD_S = 2.2` 秒（減少動態 `0.9`）；信件姿態過渡 `ECO_THREAD_WILT_EASE_MS = 900`、`ECO_THREAD_LIFT_EASE_MS = 1450`。`__kf.ecology` 多了 `constants()` 與 `hold()`。測試新增：停留不短於 `turnHoldS`，以及風過之後被記低垂的花相對沒被記名的花，可見亮度比不到 75%（桌子在轉，所以比的是相對值）。實作由 Antigravity Carbon 寫到額度用完，測試與文件由 Claude 收尾。
 - **花與花的邊界（上線後研究者回報正面時花糊在一起）**：只改 `shadeCells` 的上色。越後面的花頭越暗（`HEAD_SHADE = .56`，前後範圍每格現量，不可用上一格的值，否則同一靜止畫面連畫兩次亮度不同）；後面的花沿前面花頭的輪廓留一格暗縫加一格淡影（.26／.84；最初是三格 .14／.40／.72，研究者兩次要求收細），同深度的兩朵由編號較後的那朵讓出暗縫；前面那朵壓在別的花葉上的輪廓提亮 1.22；同一朵花內依深度起伏加陰影與亮脊（`HEAD_RELIEF = 30`）。花的位置、姿態與所有落定數值不變；版本維持 `v3.5`，離線快取升到 `v57`，收細後為 `v58`。
+
+## Spec v3.6　水壺：滑鼠灌溉的詞看得見、選得到、指得到
+
+研究者回報「使用滑鼠來出現灌溉字詞，這機制需要再規劃優化」。原機制的三個問題：要澆的詞只在左上角小字出現、沒打過字只有「雨」；點哪裡都一樣，位置沒有意義；點一下只落一個字、之後自己落完，按住與放開沒有差別。版本 `v3.6`，離線快取 `v59`；`ROOM_VERSION` 維持 `12`、`SHARE_ECO` 維持 `1`，`database.rules.json` 未改。完整規格見 `docs/SPEC-v3.6-pour-pot.md`。
+
+- **水壺 `#pourPot`**：`potWords()` 依序是進行中的候選詞、`potTyped`（最近 `POT_TYPED = 5` 個）、`remembered`、`loanWord`「雨」、`BIOME_POUR[生態]`，去重。`loadedPhrase()` 取 `potChoice`（仍在清單裡時），否則清單第一個，所以沒打字時仍是「雨」，舊測試不變。`finishPointerToken` 收到新詞時把 `potChoice` 清掉，水壺跳到新詞。`BIOME_POUR` 的每個詞都由測試確認辭典讀得出意思。
+- **選中的詞不跟著換季消失**：瀏覽器實測時發現選了「陽光」澆幾次後生態換了，「陽光」不在新生態的詞裡，水壺就跳回「雨」。`potWords()` 最後補上 `potChoice`，排在清單尾端（排前面會讓清單順序隨選擇變動，前後換詞會跳號）。寬度 560px 以下水壺上移到 `bottom: 84px`，避開兩行的統計列。
+- **按住才持續滴**：`pourGlyph` 落完一個詞後，指標還按著就排 `POUR_AGAIN_MS = 450` 之後 `loadPour()` 再來一次；`canvasUp` 時若沒有詞在落就把 `nextPour` 設回 `Infinity`。「正在澆」的判斷統一成 `pouringNow()`（含等待重複的空檔）。
+- **指哪裡長哪裡（只在 `mode === 'solo'`）**：`loadPour()` 記下 `pourTarget = aimedFlower()`，沒有才記 `pourPlant = aimedSlot()`。開場五朵是滿的、`route()` 一次只養一朵，所以「取最近可長的花」幾乎找不到對象；真正起作用的是 `aimedSlot()`：把 5..`MAXF` 的空花位頂點用 `project()` 投到畫面，取離指標最近且在 `aimReach()`（畫面上花頭半徑中位數 × 1.1）以內的那個，`drop()` 在那裡 `newFlower(nextInfo(info), false, slot)`，並把它設成 `pourTarget` 讓整個詞給它。只有 `pourByPointer` 的字走這條路；鍵盤、朗讀、分享重播、房間路由都不經過，測試以 `c.platform.draws` 與 `inspect.water()` 驗證空白處澆花和鍵盤打同一個詞完全等價。
+- **花頭短點與按住**：`headPress` 記 `since`，`update()` 裡滿 `HEAD_HOLD_MS = 280` 就轉成澆花並取消開卡。
+- **房間不做指定位置**：事件欄位被資料庫規則鎖在 `s,c,t`（選填 `k,m`），帶不了位置；本機先長在別處會和其他人的畫面分岔。要做得改線上規則與 `ROOM_VERSION`，這一版不碰。
+- **測試**：`testPourPot`（`--only pourPot`）；`__kf.pot`（`words/current/next/prev/visible/readable/biomes/aimed/stems/reach/heads/holdMs/againMs`）與 `__kf.pour.down/up`。
+- **沒驗到的**：觸控裝置實機、螢幕閱讀器朗讀水壺的 `aria-label`。

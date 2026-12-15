@@ -6355,6 +6355,105 @@ async function testQuietRoomPetal() {
   await writer.k.leave(); await watcher.k.solo();
 }
 
+function testPourPot() {
+  const c = client(false,false,{benchmark:true,inspect:true,deny:true,width:800,height:600});
+  const {k} = c, typed = ()=>k.state().typed, ink = ()=>c.inspect.water().glyphs;
+  // Nothing typed yet: rain and the seed's two words, and the pot is there to be seen.
+  k.reset(42);
+  assert.deepEqual(k.pot.words(),['雨','陽光','謝謝']);
+  assert(k.pot.visible());
+  assert.equal(c.element('pourPotWord').textContent,'雨');
+  k.tap(.04); k.advance(1);
+  assert(ink().endsWith('雨') && typed()===1,'one click pours the chosen word once');
+  // One drop of rain has already turned the weather, so the lent words are the new biome's.
+  const list = k.pot.words(), second = list[1];
+  assert.equal(list[0],'雨'); assert(list.length>=3);
+  assert.equal(k.pot.next(),second);
+  assert.equal(typed(),1,'changing the word pours nothing');
+  assert.equal(c.element('pourPotWord').textContent,second);
+  assert.equal(c.element('pourPot').getAttribute('aria-label'),'要澆的詞：'+second+'。按一下換下一個');
+  k.tap(.04); k.advance(1);
+  assert(ink().endsWith(second));
+  assert.equal(k.pot.current(),second,'the chosen word stays after it is poured');
+  assert.equal(k.pot.prev(),'雨'); assert.equal(k.pot.prev(),k.pot.words().at(-1));
+  // Every word a biome lends is one the dictionary reads.
+  const lent = k.pot.biomes();
+  assert.equal(Object.keys(lent).length,15);
+  for (const [biome,words] of Object.entries(lent)) {
+    assert.equal(words.length,biome==='seed' ? 2 : 3,biome);
+    for (const word of words) assert(k.pot.readable(word),biome+' lends an unreadable word: '+word);
+  }
+  // The last five phrases typed here, newest first, then rain, then the biome's own.
+  k.reset(42);
+  for (const word of ['開心','難過','謝謝','希望','溫暖','害怕']) k.feed(word+'。');
+  assert.deepEqual(k.pot.words().slice(0,6),['害怕','溫暖','希望','謝謝','難過','雨']);
+  assert(!k.pot.words().slice(0,6).includes('開心'),'the sixth phrase back has left the pot');
+  for (const word of lent[k.state().ecology.biome] || lent.seed) assert(k.pot.words().includes(word));
+  assert.equal(new Set(k.pot.words()).size,k.pot.words().length);
+  assert.equal(k.state().pointerPhrase,'害怕');
+  // A chosen word stays chosen until a new phrase is typed.
+  k.pot.next(); k.pot.next();
+  assert.equal(k.pot.current(),'希望');
+  k.advance(5);
+  assert.equal(k.pot.current(),'希望');
+  k.feed('快樂。');
+  assert.equal(k.pot.current(),'快樂');
+  // A chosen word stays chosen when pouring it moves the bouquet into another season.
+  k.reset(42); k.pot.next(); const kept = k.pot.current();
+  for (let i=0;i<4;i++) { k.pour.down(32,72); k.pour.up(32,72); k.advance(1.5); }
+  assert.equal(k.pot.current(),kept,'the chosen word outlasts the season that lent it');
+  // A quick touch on a head opens its card and pours nothing.
+  k.reset(42); k.advance(1);
+  const full = k.pot.heads()[0], count = typed();
+  k.pour.down(full.x,full.y); k.advance(.15); k.pour.up(full.x,full.y);
+  assert(k.state().card!==null,'a quick touch on a head opens its card');
+  assert.equal(typed(),count);
+  // Pointing at an empty stem opens the next bud there, and the bud keeps the phrases aimed at it.
+  k.reset(42); k.advance(1);
+  const usual = (()=>{ const r = client(false,false,{benchmark:true,inspect:true,deny:true,width:800,height:600}); r.k.reset(42); r.k.advance(1); r.k.feed('雨'); r.k.advance(1); return r.k.pot.heads().at(-1).slot; })();
+  const stem = k.pot.stems().filter(s=>s.slot!==usual && s.x>40 && s.x<760 && s.y>60 && s.y<420).at(-1);
+  assert(stem,'an empty stem other than the usual next one is on screen');
+  k.pour.down(stem.x,stem.y); k.advance(k.pot.holdMs/1000+.05);
+  assert.equal(k.state().card,null,'a held finger opens no card');
+  k.pour.up(stem.x,stem.y); k.advance(1.5);
+  assert.equal(typed(),1);
+  assert.equal(k.pot.heads().at(-1).slot,stem.slot,'the bud opened on the stem that was pointed at');
+  assert.equal(k.pot.heads().at(-1).got,1);
+  const bud = k.pot.heads().at(-1), buds = k.pot.heads().length;
+  k.pour.down(bud.x ?? stem.x,bud.y ?? stem.y); k.advance(k.pot.holdMs/1000+.05); k.pour.up(stem.x,stem.y); k.advance(1.5);
+  assert.equal(k.pot.heads().length,buds,'a second pour at the same place feeds the same bud');
+  assert.equal(k.pot.heads().at(-1).got,2);
+  // Away from every head the usual order decides, exactly as typing would.
+  const ref = client(false,false,{benchmark:true,inspect:true,deny:true,width:800,height:600});
+  k.reset(42); ref.k.reset(42);
+  k.feed('非常開心'); ref.k.feed('非常開心');
+  k.tap(.04); k.advance(1); ref.k.feed('非常開心\n');
+  assert.equal(k.pot.aimed(),null);
+  assert.deepEqual(c.inspect.water(),ref.inspect.water());
+  assert.equal(c.platform.draws,ref.platform.draws,'pouring by hand draws no extra random numbers');
+  // One click is one phrase; a finger held down pours it again until it lifts, and the last one finishes.
+  k.reset(42); k.tap(.04); k.advance(3);
+  assert.equal(typed(),1);
+  k.reset(42); k.pour.down(32,72); k.advance(3);
+  const held = typed();
+  assert(held>=5 && held<=8,'held for three seconds: '+held);
+  k.pour.up(32,72); k.advance(2);
+  assert.equal(typed(),held,'lifting the finger stops the pour');
+  k.reset(42); k.feed('非常開心'); k.pour.down(32,72); k.pour.up(32,72); k.advance(1.5);
+  assert.equal(typed(),8,'a phrase begun is finished after the finger lifts');
+  k.advance(2);
+  assert.equal(typed(),8);
+  // Typing stops a held pour at once.
+  k.reset(42); k.pour.down(32,72); k.advance(1); k.feed('好'); const cut = typed(); k.advance(2);
+  assert.equal(typed(),cut);
+  k.pour.up(32,72);
+  // No pot on a shared page.
+  const letter = 'u'+Buffer.from(JSON.stringify({v:2,eco:1,seed:42,people:[{n:'小春'}],turns:[{a:0,t:'我好開心。',quick:true}]})).toString('base64url');
+  const page = client(false,false,{benchmark:true,inspect:true,ritual:true,width:800,height:600,hash:'#s='+letter});
+  assert(!page.k.pot.visible());
+  console.log('Passed v3.6 pour pot: words, choosing, aimed heads, card on a quick touch, held pours, typed parity and no pot on a shared page.');
+}
+
 async function testEcologySpeaks() {
   const plain = x => JSON.parse(JSON.stringify(x));
   const rawPayload = obj => 'u' + Buffer.from(JSON.stringify(obj)).toString('base64url');
@@ -6691,6 +6790,7 @@ async function testEcologySpeaks() {
 async function main() {
   assert(!fs.readFileSync(__dirname + '/../src/keyfall-bouquet.html', 'utf8').includes('src="./firebase-config.js"'));
   testPointerPour();
+  testPourPot();
   testWeightedTags();
   testSoloWords();
   testFeelings();
@@ -6998,7 +7098,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
+  const only = {pourPot:testPourPot,ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {
