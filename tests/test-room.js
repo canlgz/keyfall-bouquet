@@ -4371,6 +4371,7 @@ async function testLiving() {
   console.log('Passed living ecology: weighted history, revisions, playback, poses, weather, sound, rings, recall and solo isolation.');
 }
 
+const MOB_CLAUSE = '今天窗邊的風吹過來我站在那裡看了很久之後覺得好喜';
 async function testExtreme() {
   const beforeKeys = new Set(disk.keys());
   const c = client(false, false, { width: 1280, height: 800 });
@@ -4601,10 +4602,10 @@ async function testExtreme() {
   assert.equal(k.extreme.sounds().chime, 1, 'ecstasy petalRecall chime sound intent recorded once');
   assert.equal(k.extreme.sounds().thud, 0, 'ecstasy has zero despair thud');
   assert.equal(ecSurprise, 'petalRecall', 'ecstasy surprise === petalRecall');
-  assert.equal(ecRecall, '今天天氣很好。', 'recall matches sentence before ecstasy: ' + ecRecall);
+  assert.equal(ecRecall, '喜', 'a run of one word comes back as that word alone: ' + ecRecall);
   assert(ecBurst > 0 && ecBurst <= 64, 'normal motion ecstasy burst petals in 1..64: ' + ecBurst);
-  assert(ecRecallItems && ecRecallItems.at(-1).c === '。' && ecRecallItems.at(-1).alpha >= 0.9, 'punctuation 。 is rendered at full recall alpha');
-  assert(ecRecallItems.every(it => it.fontSize >= 40), '1280x800 recall fontSize >= 40: ' + ecRecallItems[0].fontSize);
+  assert(ecRecallItems && ecRecallItems.length === 1 && ecRecallItems[0].key && ecRecallItems[0].alpha >= 0.9, 'the trigger word is rendered at full recall alpha');
+  assert(ecRecallItems.every(it => it.fontSize >= 72), '1280x800 the word alone is enlarged: ' + ecRecallItems[0].fontSize);
   assert(ecRecallItems.every(it => it.ty >= 62), 'recall line stays below topSafe 62');
   const ecYs = ecRecallItems.map(it => it.ty);
   const ecCy = (Math.min(...ecYs) + Math.max(...ecYs)) * 0.5;
@@ -4617,7 +4618,7 @@ async function testExtreme() {
     mob.k.reset(7);
     mob.k.feed('今天的天氣真的非常晴朗而且微風吹過窗邊很柔和。');
     mob.k.advance(0.5);
-    mob.k.feed('喜'.repeat(40));
+    mob.k.feed('喜'.repeat(30) + '。' + MOB_CLAUSE);
     let mobItems = null;
     runUntilDone(mob, 55, 1.0, st => {
       if (st.phase === 'surprise' && !mobItems) {
@@ -4626,6 +4627,8 @@ async function testExtreme() {
       }
     });
     assert(mobItems && mobItems.length > 10, 'mobile 2-line recall items created');
+    assert.equal(mobItems.map(it => it.c).join(''), MOB_CLAUSE);
+    assert(mobItems.at(-1).key && mobItems.at(-1).scale === 1 && mobItems.slice(0, -1).every(it => !it.key && it.scale < 1), 'only the trigger word stands at full size');
     assert(mobItems.every(it => it.fontSize >= 26 && it.fontSize <= 30), 'mobile 375x812 recall fontSize in 26..30: ' + mobItems[0].fontSize);
     const mobYs = [...new Set(mobItems.map(it => it.ty))];
     assert.equal(mobYs.length, 2, 'long recall wraps to 2 lines on 375x812');
@@ -4634,26 +4637,38 @@ async function testExtreme() {
     assert(mobCy >= 812 * 0.30 && mobCy <= 812 * 0.42, 'mobile 375x812 recall vertical center in 30%..42% of H: ' + mobCy);
   }
 
-  // Without any prior sentence -> recall === '靜'
-  k.reset(7);
-  k.feed('喜'.repeat(40));
-  let fallbackRecall = '';
-  runUntilDone(c, 55, 1.0, st => {
-    if (st.phase === 'surprise' && st.recall) fallbackRecall = st.recall;
-  });
-  assert.equal(fallbackRecall, '靜', 'no prior sentence falls back to 靜: ' + fallbackRecall);
-
-  // Sentence cap (max 6) and 24-char truncation
+  // The surprise is led by the word that carried the bouquet over the edge.
+  const led = (before, text) => {
+    k.reset(7);
+    if (before) { k.feed(before); k.advance(0.5); }
+    k.feed(text);
+    const out = { recall: '', trigger: '', keys: '', sprout: '', kind: '' };
+    runUntilDone(c, 60, 1.0, st => {
+      if (st.kind) out.kind = st.kind;
+      if (st.trigger) out.trigger = st.trigger;
+      if (st.phase === 'surprise' && st.recall) { out.recall = st.recall; out.keys = k.extreme.recallItems().map(it => it.key ? 1 : 0).join(''); }
+      if (st.sprouts) out.sprout = k.extreme.sprouts().at(-1).word;
+    });
+    return out;
+  };
+  // No earlier sentence: still the word itself, never a stand-in.
+  assert.deepEqual(led('', '喜'.repeat(40)), { recall: '喜', trigger: '喜', keys: '1', sprout: '', kind: 'ecstasy' });
+  // The clause the word was written in comes back with the word marked.
+  assert.deepEqual(led('', '喜'.repeat(30) + '今天窗邊的風吹過來，我覺得好喜'), { recall: '我覺得好喜', trigger: '喜', keys: '00001', sprout: '', kind: 'ecstasy' });
+  // An earlier calm sentence no longer takes the stage.
+  assert.equal(led('今天天氣很好。', '喜'.repeat(30) + '。我覺得好喜').recall, '我覺得好喜');
+  // Far into a long clause only the few characters leading up to the word are kept.
+  const far = led('', '開心快樂幸福狂喜'.repeat(8) + '。');
+  assert.equal(far.trigger, '狂喜');
+  assert(far.recall.startsWith('…') && far.recall.endsWith('狂喜') && Array.from(far.recall).length <= 13 && far.keys.endsWith('011'), 'long clause keeps a short lead: ' + far.recall);
+  const latin = led('', 'happy '.repeat(20) + 'I am so happy today');
+  assert.equal(latin.trigger, 'happy'); assert.equal(latin.recall, '…I am so happy'); assert.equal(latin.keys, '00000000011111');
+  // Despair: the white flower is cut from the word at the threshold, not the most frequent one.
+  const cold = led('', '死'.repeat(30) + '這個冬天真的太冷了，我好痛苦');
+  assert.deepEqual([cold.kind, cold.trigger, cold.sprout, cold.recall], ['despair', '痛苦', '痛苦', '']);
   k.reset(7);
   for (let i = 1; i <= 8; i++) k.feed('第' + i + '句今天的天氣真的非常晴朗而且微風吹過窗邊很柔和舒服。');
   assert.equal(k.extreme.sentences().length, 6, 'sentence memory caps at 6');
-  k.advance(0.5);
-  k.feed('喜'.repeat(40));
-  let truncRecall = '';
-  runUntilDone(c, 55, 1.0, st => {
-    if (st.phase === 'surprise' && st.recall) truncRecall = st.recall;
-  });
-  assert(Array.from(truncRecall).length === 25 && truncRecall.endsWith('…'), 'long recall truncates to 24 chars + …: ' + truncRecall);
 
   // 3. 停頓是安靜的: during pause, no v2.5 box/ambient in log, no face gather, no whisper change
   k.reset(9);
@@ -4851,7 +4866,7 @@ async function testExtreme() {
   });
   assert.deepEqual(stillPhases.filter(Boolean), ['build', 'peak', 'pause', 'surprise', 'recover'], 'reduced motion completes all phases: ' + stillPhases);
   assert.equal(stillSurprise, 'petalRecall', 'reduced motion surprise === petalRecall');
-  assert.equal(stillRecall, '今天天氣很好。', 'reduced motion recall text matches');
+  assert.equal(stillRecall, '喜', 'reduced motion recall text is the trigger word');
   assert.equal(stillMaxBurst, 0, 'reduced motion burst petal count === 0');
   assert.equal(still.k.extreme.state().flashes, 0, 'reduced motion ecstasy flashes === 0');
   assert.equal(still.k.extreme.state().dim, 0, 'reduced motion dim === 0 after recover');

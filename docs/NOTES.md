@@ -693,3 +693,14 @@ Claude 已在內建瀏覽器（Chrome）驗收桌機與手機的逐格畫面、�
 - **房間不做指定位置**：事件欄位被資料庫規則鎖在 `s,c,t`（選填 `k,m`），帶不了位置；本機先長在別處會和其他人的畫面分岔。要做得改線上規則與 `ROOM_VERSION`，這一版不碰。
 - **測試**：`testPourPot`（`--only pourPot`）；`__kf.pot`（`words/current/next/prev/visible/readable/biomes/aimed/stems/reach/heads/holdMs/againMs`）與 `__kf.pour.down/up`。
 - **沒驗到的**：觸控裝置實機、螢幕閱讀器朗讀水壺的 `aria-label`。
+
+## Spec v3.7　極端意外以跨過門檻的關鍵詞為主
+
+研究者回報：「極端情境意外發生時，應該根據導致極端發生的跨過門檻的條件，當時出現的關鍵詞彙為主。」原本絕望的白花用「最近十二個詞裡最常寫的詞」，狂喜的花瓣拼的是「進入狂喜之前、不屬狂喜方向的那一句」，兩者都不是讓花束越過門檻的那個詞。版本 `v3.7`，離線快取 `v60`。判定條件（`extremeCondition`）、各階段時間、聲音、照顧優先、亂數次數（`Math.random` 仍是 12）都沒改。
+
+- **門檻詞 `ex.trigger`**：`update` 第一次看到 `extremeCondition()` 成立、進入 `build` 的那一刻，由 `extremeTriggerWord(kind)` 取 `ex.words`（最近 12 個詞）裡最後一個朝該方向讀到頂的詞（`v <= -EX_WORD_V` 或 `v >= EX_WORD_V`）。之後 build 期間再寫的詞不會換掉它。`__kf.extreme.state().trigger` 可讀。
+- **絕望**：白花的 `sp.word` 改用門檻詞，沒有才退回 `dominantExtremeChar()`。拆字方式（精選部件、切片、英文字母）不變。
+- **狂喜**：`chooseRecallSentence()` 在 `ex.buf`（還沒寫完的句子）與最近六句裡由新到舊找門檻詞最後一次出現的位置，以 `，、；：。！？…` 與換行為界取出它所在的分句，並把門檻詞的位置記在 `ex.pendingKeys`。分句去掉門檻詞後是空的（整段都是同一個詞）就只回門檻詞。超過 `EX_RECALL_MAX_CHARS = 24`：門檻詞在前 24 字內就取前 24 字加「…」，否則只留門檻詞前 `EX_RECALL_LEAD = 10` 個字（英文退到空白處）並在前面加「…」。找不到原文就只回門檻詞。舊的「之前那一句／第一句／靜」只在沒有門檻詞時才會走到，正常流程不會發生。
+- **畫面主從**：`startPetalRecall` 把非門檻詞的字寬與字級乘 `EX_RECALL_REST_SCALE = .66`，繪製時透明度乘 `EX_RECALL_REST_ALPHA = .62`（`item.alpha` 本身不變，所以既有的淡入淡出測試不受影響）；只有門檻詞時字級乘 `EX_RECALL_ALONE_SCALE = 1.8`。`recallItems()` 多了 `key` 與 `scale`。
+- **測試**：`testExtreme` 改寫了狂喜的期望值（一長串「喜」→「喜」；「…，我覺得好喜」→「我覺得好喜」且只有「喜」是 key；前面有平靜句也不再搶戲；長分句與英文的截法；手機 375 寬兩行），並新增絕望在「死×30 + 這個冬天真的太冷了，我好痛苦」時白花用「痛苦」。
+- **限制**：門檻詞是「判定成立那一格往回看最後一個讀到頂的詞」。貼上一大段時整段在同一格讀完，取到的是那段的最後一個極端詞，不一定是人感覺上「壓垮」的那個。
