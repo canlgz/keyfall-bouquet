@@ -15053,7 +15053,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         let rim = 1;
         if (x > 2 && x < cols - 3 && y > 2 && y < rows - 3) {
           // Every head reads as its own. A head or leaf lying behind another head keeps a dark
-          // seam three cells deep along that outline, and the head in front a thin lit rim. Two
+          // seam a cell deep, fading over the next, along that outline, and the head in front a thin lit rim. Two
           // heads meeting at the same depth still part: the later one takes the seam. Inside one
           // head, a petal lying under its neighbour is shaded, so the flower's form shows face on.
           const self = faceFlower[face], row = 2 * sceneWidth;
@@ -15063,7 +15063,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           }
           let seam = 1, fold = 1, hollow = 0, kin = 0;
           for (let k = 1; k <= 3; k++) {
-            const tone = k === 1 ? .14 : k === 2 ? .40 : .72;
+            const tone = k === 1 ? .26 : k === 2 ? .84 : 1;
             for (let side = 0; side < 4; side++) {
               const o = side === 0 ? j - 2 * k : side === 1 ? j + 2 * k + 1 : side === 2 ? j - k * row : j + k * row + sceneWidth;
               const sample = samples[o], other = faceFlower[sample >>> 24], dz = depth[o] - z;
