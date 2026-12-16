@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const disk = new Map(),
   channels = new Set(),
   locks = new Map();
-const roomKey = 'keyfall.room.r-test~12';
+const roomKey = 'keyfall.room.r-test~13';
 const intervals = [];
 let clock = 1770000000000;
 
@@ -226,8 +226,22 @@ function client(local = true, fast = true, options = {}) {
       platform.stamped=Array.from({length:6},()=>new Set());
       platform.letterCells=[];
     }
-    const source=options.inspect ? script.replace('  window.__kf =', `
+    const page = options.lexicon === undefined ? script :
+      script.replace(/const LEXICON_2 = "[^"]*";/, 'const LEXICON_2 = "' + options.lexicon + '";');
+    const source=options.inspect ? page.replace('  window.__kf =', `
       window.inspectTable = {
+        lexiconTables() {
+          const {chars, words, open} = zhuyinBook();
+          return structuredClone([zhTable,zhPrefixes,wordReadings,soloWords,tagDictionary,chars,words,open]
+            .map(table => [...table]));
+        },
+        simplify, book: zhuyinBook,
+        discourse(text) {
+          const weights = [], emit = () => {};
+          emit.discourse = w => weights.push(w);
+          readPhrase(text,emit);
+          return weights;
+        },
         readerTables() {
           const book = zhuyinBook();
           return [zhTable.size,zhPrefixes.size,maxWordLength,wordReadings.size,soloWords.size,tagDictionary.size,
@@ -557,7 +571,7 @@ function client(local = true, fast = true, options = {}) {
       };
       window.__kf =`).replace('surfaceLetters.fill(null);','surfaceLetters.fill(null); letterCells.length=0;')
         .replace('surfaceLetters[cell]=letter.mask;',
-          'letterCells.push({cell,slot:view.slot,row:Math.floor(letter.index/TEXTURE_COLS)}); stamped[view.slot].add(letter.index); surfaceLetters[cell]=letter.mask;') : script;
+          'letterCells.push({cell,slot:view.slot,row:Math.floor(letter.index/TEXTURE_COLS)}); stamped[view.slot].add(letter.index); surfaceLetters[cell]=letter.mask;') : page;
     // Wrap the actual stream after each seed, including the unseeded first frame.
     const instrumented = options.ritual ? source.replace('} else random = Math.random;', `} else random = Math.random;
       const nextRandom = random;
@@ -1411,6 +1425,206 @@ function testArticle() {
 const judgeWord = (t, f, v, a, c = '無') => ({t, f, v, a, c});
 const judgePart = (f, v, a, c, ...words) => ({words, f, v, a, c});
 const judgeReply = (...parts) => ({parts, whole: {f: parts.at(-1).f, v: parts.at(-1).v, a: parts.at(-1).a, c: parts.at(-1).c}, echo: ''});
+async function testLexicon() {
+  const saved = new Map(disk);
+  disk.clear();
+  const page = (options = {}) => client(false,false,{benchmark:true,inspect:true,reduced:true,sessionByte:4,...options});
+  const src = __dirname + '/../src/keyfall-bouquet.html', source = fs.readFileSync(src,'utf8');
+  const builder = __dirname + '/../tools/build-lexicon.js', build = require(builder);
+  const rows = JSON.parse(fs.readFileSync(__dirname + '/../tools/lexicon-2.json','utf8'));
+  const packed = script.match(/const LEXICON_2 = "([^"]*)";/)[1];
+  const current = page(), {k,inspect} = current, lex = k.lexicon;
+  const first = page({lexicon:''}).inspect.lexiconTables();
+  const zh = new Map(first[0]), readings = new Map(first[2]), solo = new Set(first[3]), tags = new Map(first[4]);
+  const feelings = k.feelings(), seen = new Set();
+  assert.equal(lex.state().version,2);
+  assert.equal(lex.state().count,rows.length);
+  assert(rows.length > 0);
+  assert.deepEqual(rows.map(r=>r.w),rows.map(r=>r.w).sort());
+  assert.equal(packed,rows.map(({w,v,a,c,f})=>{
+    assert.match(w,/^(?:\p{Script=Han}{2,4}|[a-z]{3,14})$/u);
+    const alias = inspect.simplify(w);
+    assert(!seen.has(alias) && !zh.has(w) && !zh.has(alias) && !readings.has(w) && !solo.has(w) && !tags.has(w),w);
+    seen.add(alias);
+    assert([v,a,c,f].every(Number.isInteger));
+    assert(Math.abs(v)<=2 && a>=0 && a<=2 && c>=0 && c<=7 && f>=1 && f<=10 && (v || a));
+    assert(feelings[f-1].sign*v>=0);
+    for (const spelling of new Set([w,alias])) assert.deepEqual(k.sem(spelling),{v,a,c,f,base:w},spelling);
+    return w+':'+(6+3*v+a).toString(36)+c+f.toString(36);
+  }).join('|'));
+  require('node:child_process').execFileSync(process.execPath,[builder]);
+  assert(fs.readFileSync(src).equals(Buffer.from(source)),'Rebuilding the lexicon must not change the source');
+  const sample = {w:'時綿',v:2,a:0,c:4,f:4};
+  for (const patch of [{w:'Aaa'},{w:'aa'},{w:'a'.repeat(15)},{w:'開'},{w:'時綿'.repeat(3)},{w:'開心'},
+    {w:'开心'},{w:'happy'},{w:'sadness',v:-1,f:6},{v:3},{a:1.5},{a:3},{c:8},{f:11},{f:6},{v:0}])
+    assert.throws(()=>build(source,[{...sample,...patch}]),Error,JSON.stringify(patch));
+  assert.throws(()=>build(source,[sample,sample]),/Duplicate/);
+  assert.throws(()=>build(source,[{...sample,w:'痛苦不堪',v:-2,f:6}]),/hold back/);
+  assert.throws(()=>build(source,[sample,{...sample,w:'zenvora'}]),/order/);
+  const second = inspect.lexiconTables(), names = ['zhTable','zhPrefixes','wordReadings','soloWords','tagDictionary'];
+  for (const version of [1,2,1,2]) {
+    const before = inspect.book();
+    lex.use(version);
+    assert.equal(lex.state().version,version);
+    assert.notEqual(inspect.book(),before);
+    const expected = version===1 ? first : second;
+    names.forEach((key,i)=>assert.equal(lex.state()[key],expected[i].length));
+    assert.deepEqual(inspect.lexiconTables(),expected);
+    lex.use(version);
+    if (version===1) for (const {w} of rows) assert.notEqual(k.sem(w)?.base,w);
+  }
+  // Keep a readable zhuyin pair and a non-inferred type even after the data changes.
+  const lexicon = 'lumiven:c44|zenvora:456|時綿:c44|時綿開:c4a';
+  const fixture = (options = {}) => page({lexicon,...options});
+  const probe = fixture({lexicon:lexicon+'|寶贝你:c44|開心:456|happy:456'});
+  const p = probe.k, book = () => probe.inspect.book().words.get('g au0')?.some(([w])=>w==='時綿');
+  assert(book());
+  for (const word of ['開心','happy','宝贝你']) assert.deepEqual(p.sem(word),k.sem(word));
+  p.lexicon.use(1);
+  assert(!book());
+  assert.equal(p.sem('時綿'),null);
+  assert.equal(p.sem('zenvora'),null);
+  assert.deepEqual(probe.inspect.lexiconTables(),first);
+  p.lexicon.use();
+  assert(book());
+  assert.deepEqual(p.sem('时绵'),{base:'時綿',v:2,a:0,c:4,f:4});
+  assert.equal(p.sem('時綿開').f,10);
+  assert.equal(p.sem('不時綿').v,-2);
+  assert.equal(p.sem('很時綿').a,1);
+  assert.equal(p.sem('not zenvora').v,1);
+  assert.equal(p.sem('very zenvora').a,2);
+  assert.equal(p.sem('雖然時綿').v,1);
+  assert.deepEqual(probe.inspect.discourse('雖然時綿但zenvora'),[.45,1.9]);
+  const entry = {g:{'1:1':[3,2,1,2]},d:Math.floor(clock/86400000)};
+  disk.set('keyfall.words',JSON.stringify({v:1,w:{時綿:entry,zenvora:entry}}));
+  assert.equal(page({lexicon:''}).k.judge.learn.state().active,2);
+  assert.deepEqual(fixture().k.judge.learn.state().words,[]);
+  disk.clear();
+
+  const raw = data => 'u'+Buffer.from(JSON.stringify(data)).toString('base64url');
+  const access = [], text = '時綿。zenvora。', old = {v:1,t:text,seed:4,quick:true};
+  const chain = {v:2,eco:1,seed:4,people:[{n:''}],turns:[{a:0,t:text,quick:true}]};
+  const open = async (code,version,options={}) => {
+    const c = fixture({hash:'#s='+code,reads:access,mutations:access,...options});
+    for (let i=0;i<100 && !c.k.share.state().data;i++) await sleep(2);
+    assert(c.k.share.state().data);
+    assert.equal(c.k.lexicon.state().version,version);
+    const meta = c.element('shareMeta').textContent;
+    assert.doesNotMatch(meta,/舊版寫的/);
+    if (c.k.share.state().data.v===2) c.k.share.playAll();
+    else { c.element('shareStart').onclick(); c.element('shareSkip').onclick(); }
+    c.k.advance(30);
+    assert.equal(c.k.share.state().phase,'letter');
+    return c;
+  };
+  const result = c => ({
+    hash:hash(c), curve:c.k.judge.read(), words:c.k.judge.state().words,
+    marks:c.k.judge.read().map((_,i)=>c.k.living.mark(i)), flowers:state(c).flowers.map(f=>[f.kind,f.steps,f.feeling,f.sem])
+  });
+  const author = fixture(), original = page({lexicon:''});
+  assert.equal(k.share.eco,2);
+  for (const c of [author,original]) { assert(c.k.article(text,true)); c.k.advance(30); }
+  const received = await open(raw(old),1);
+  assert.deepEqual(result(received),result(original));
+  assert.deepEqual(result(await open(raw({...old,x:1}),1)),result(original));
+  author.element('shareArticle').onclick();
+  await author.element('shareMake').onclick();
+  const outgoing = author.element('shareUrl').value.split('#s=')[1];
+  assert.equal((await k.share.decode(outgoing)).x,2);
+  assert.deepEqual(result(await open(outgoing,2)),result(author));
+  assert.notEqual(hash(original),hash(author));
+  author.element('shareClose').onclick();
+  author.element('articleText').value = '時綿。';
+  author.element('shareDraft').onclick();
+  await author.element('shareMake').onclick();
+  assert.equal((await k.share.decode(author.element('shareUrl').value.split('#s=')[1])).x,2);
+  const previous = await open(raw(chain),1);
+  const baseline = (await open(raw(chain),1,{lexicon:''})).k.share.state().turns;
+  assert.deepEqual(previous.k.share.state().turns,baseline);
+  const latest = await open(raw({...chain,eco:2}),2);
+  assert.notDeepEqual(latest.k.share.state().turns[0].marks,baseline[0].marks);
+  for (const c of [previous,received,latest]) assert.doesNotMatch(c.element('shareMeta').textContent,/較新/);
+  assert.deepEqual(access,[]);
+  const archive = k.share.archive, imported = fixture({reads:access,mutations:access});
+  access.length = 0;
+  const input = imported.element('shareFile');
+  input.files = [new Blob([archive.encode(chain)])];
+  await input.onchange({target:input});
+  assert.equal(imported.k.lexicon.state().version,1);
+  imported.k.share.playAll(); imported.k.advance(30);
+  assert.deepEqual(imported.k.share.state().turns,baseline);
+  for (const c of [received,previous]) {
+    const el = c.element;
+    el('shareWrite').onclick();
+    el('shareDraftText').value = text;
+    el('shareQuick').checked = true;
+    await el('sharePreviewReply').onclick();
+    for (let i=0;i<500 && !el('shareCancel').hidden;i++) await sleep(5);
+    c.k.advance(30);
+    const draft = c.k.share.state();
+    assert.equal(draft.phase,'letter');
+    assert.equal(draft.thread.eco,1);
+    assert.deepEqual(draft.turns[0],baseline[0]);
+    assert(draft.turns[1].sentences.every(s=>s.read===0));
+    await el('shareConfirm').onclick();
+    const code = el('shareUrl').value.split('#s=')[1], sent = await k.share.decode(code);
+    assert.deepEqual(sent,draft.thread);
+    assert.deepEqual(archive.decode(archive.encode(sent)),draft.thread);
+    assert.deepEqual((await open(code,1)).k.share.state().turns,draft.turns);
+  }
+  for (const x of [null,false,'2',0,-1,1.5,{},[]]) assert.equal(await k.share.decode(raw({...old,x})),null);
+  for (const data of [{...old,x:99},{...chain,eco:99}]) {
+    const future = await open(raw(data),2);
+    assert.match(future.element('shareMeta').textContent,/較新的辭典/);
+    assert.deepEqual(result(future),result(data.v===1 ? author : latest));
+  }
+  const judged = [-2,1,7,9];
+  const model = {...old,t:'時綿。',j:[[judged,[['時綿',judged,0]],0,0,0,-1,-1,0,null,0,'']]};
+  const model1 = await open(raw(model),1), model2 = await open(raw({...model,x:2}),2);
+  assert.equal(model2.k.judge.read()[0].type,9);
+  assert.deepEqual(model2.k.judge.read(),model1.k.judge.read());
+  assert.deepEqual(model2.k.judge.state().words,['時綿*']);
+  assert.deepEqual(access,[]);
+  const group = [1,2].map(sessionByte=>client(true,true,{benchmark:true,lexicon,sessionByte}));
+  disk.set('keyfall.room.r-test~12','{}');
+  for (const [i,c] of group.entries()) {
+    assert(await c.k.join(i,'客'+i));
+    assert.equal(state(c).mp.key,'r-test~13');
+    c.k.lexicon.use(1);
+    assert.equal(c.k.lexicon.state().version,2);
+  }
+  await type(group[0],'時綿 ');
+  await advance(group,1300);
+  agree(group);
+  for (const c of group) assert(state(c).flowers.some(f=>f.feeling===4));
+  await type(group[1],'zenvora ');
+  await advance(group,1300);
+  agree(group);
+  for (const c of group) {
+    assert.deepEqual(state(c).moods.slice(0,2).map(m=>m.v),[2,-1]);
+    assert(state(c).flowers.some(f=>f.feeling===6));
+  }
+  await type(group[0],'lumi'); await type(group[1],'ven');
+  await advance(group,1300);
+  agree(group);
+  assert(state(group[0]).tags.some(t=>t.word==='lumiven' && t.seats.length===2));
+  for (const c of group) await c.k.leave();
+  assert.equal(disk.get('keyfall.room.r-test~12'),'{}');
+  const seeded = version => {
+    const c = page({ritual:true});
+    c.k.lexicon.use(version);
+    c.k.reset(728);
+    c.k.feed('今天好開心。A quiet, sunny day. 雨停了。');
+    c.k.advance(4);
+    assert(state(c).typed>0 && c.platform.draws>0);
+    return [hash(c),c.platform.draws,state(c).flowers.map(f=>f.sem)];
+  };
+  assert.deepEqual(seeded(1),seeded(2));
+  disk.clear();
+  for (const [key,value] of saved) disk.set(key,value);
+  console.log('Passed lexicon versions: validation, reversible tables, replay, replies, future versions, rooms, modifiers and seeded bouquets.');
+}
+
 async function testShare() {
   const head = html.split('<script type="text/javascript">')[1].split('</script>')[0];
   const additions = [];
@@ -1798,7 +2012,7 @@ async function testShare() {
     return c;
   };
   const cancelled = await open(raw({...chain,eco:99,people:[{n:''},{n:''}]}),{network});
-  assert.match(cancelled.element('shareMeta').textContent,/這串信是舊版寫的/);
+  assert.match(cancelled.element('shareMeta').textContent,/這封信用了較新的辭典，花的樣子可能和當時不同/);
   assert.match(cancelled.element('shareTitle').textContent,/第一位回了一段給你 · 第 3 封/);
   cancelled.element('shareRead').onclick();
   assert.match(cancelled.element('sharePreview').textContent,/第二位/);
@@ -6473,7 +6687,7 @@ async function testRoomAttribution() {
   const previousKey='keyfall.room.r-test~11', legacy=JSON.stringify({seats:{0:{name:'舊頁',id:'old-seat-id',t:clock}}});
   disk.set(previousKey,legacy);
   for (const [i,x] of table.entries()) assert(await x.k.join(i,names[i]));
-  assert.equal(state(a).mp.key,'r-test~12');
+  assert.equal(state(a).mp.key,'r-test~13');
   assert.equal(disk.get(previousKey),legacy);
   disk.delete(previousKey);
   const r=a.k.room, stories=()=>r.heads().map(h=>r.history(h.slot,h.born));
@@ -7480,6 +7694,7 @@ async function main() {
   await testShare();
   await testEcologySpeaks();
   await testSmoothMotion();
+  await testLexicon();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -7624,7 +7839,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {learn:testLearn,smoothMotion:testSmoothMotion,pourPot:testPourPot,ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
+  const only = {lexicon:testLexicon,learn:testLearn,smoothMotion:testSmoothMotion,pourPot:testPourPot,ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {
