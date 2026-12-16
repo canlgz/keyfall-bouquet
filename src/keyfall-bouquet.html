@@ -245,7 +245,11 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 #judge[aria-pressed="true"]{border-color:#6e8fa5;color:#d9eef6;background:#101a20}
 #judgeBox .choice,#lifeBox .choice{margin:8px 0}
 #lifeBox{border-top:1px solid var(--line);margin-top:14px;padding-top:2px}
-#lifeBox [aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#1a1120}
+#learnList>div{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0;font-size:13px}
+#learnList span{min-width:0;overflow-wrap:anywhere}
+#learnList button{flex:none}
+#judgeBox summary{cursor:pointer;font-size:14px}
+#learnToggle[aria-pressed=true],#lifeBox [aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#1a1120}
 #judgeBox [role=radio][aria-checked=true]{border-color:var(--accent);color:var(--accent);background:#1a1120}
 #judgeBox label{font-size:12px;color:#c3b9cc}
 #keyRow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
@@ -549,7 +553,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.8 · 2026-12-16</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.9 · 2026-12-16</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -570,13 +574,13 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>自己玩的時候，狀態列的「節奏」顯示手的狀態：<b>流暢</b>、<b>急促</b>、<b>斷續</b>、<b>徐緩</b>、<b>遲疑</b>（一句話寫到一半停下來，而且不只一次；句號之後的停頓只算換氣）。急促時花的擺動與空中的微景跟著加快；遲疑時慢下來，撥弦變輕、餘音變長。節奏只在頁面開著時存在，不會存檔。</p>
       <h3>讀一篇文章的起伏</h3>
       <p>自己玩的時候，「示範」最上面有「<b>讀我的文章</b>」：貼上一段文字（或選一個文字檔，最多 1,500 字），花會一句一句讀。每一句讀兩件事，一是字面的心意，二是句子的節奏：<b>急促</b>（很短的句子、接連的短句、驚嘆）、<b>層遞</b>（排比與重複的句首）、<b>頓挫</b>（一兩個字就一頓）、<b>綿長</b>（長句一氣呵成）、<b>徘徊</b>（刪節號、破折號、疊字）、<b>收束</b>（結尾忽然變短），其餘是<b>平穩</b>。文字照示範的方式從字幕飛進花束，花的生態跟著最近幾句生長或枯萎，寫得快慢與句間的停頓也照節奏走。</p>
-      <p>畫面下方的曲線一句一點：往上是暖、往下是冷，線越粗越緊繃。讀完後點曲線上的任一點（或用左右方向鍵）可以回到那一句：花的朵數、每朵開到哪裡、荊棘、亂草與生態都是那一句寫完時的樣子，再點一次或按 Esc 回到結尾。整篇讀完、最後幾個字落定之後，花束會<b>繁花齊放</b>一次；回看最後一句時，看到的是齊放之前那一句自己留下的樣子。存圖會把曲線一起存下來。文章只留在這一頁的記憶體裡，不存檔也不上傳，重新整理就消失。這是照規則讀的，不是語言模型，冷僻的詞與反諷可能讀不到。</p>
+      <p>畫面下方的曲線一句一點：往上是暖、往下是冷，線越粗越緊繃。讀完後點曲線上的任一點（或用左右方向鍵）可以回到那一句：花的朵數、每朵開到哪裡、荊棘、亂草與生態都是那一句寫完時的樣子，再點一次或按 Esc 回到結尾。整篇讀完、最後幾個字落定之後，花束會<b>繁花齊放</b>一次；回看最後一句時，看到的是齊放之前那一句自己留下的樣子。存圖會把曲線一起存下來。文章不存檔。選模型判讀會送到 OpenAI，分享會把全文放進連結。辭典照規則讀，冷僻的詞與反諷可能讀不到。</p>
       <h3>文章背後的隱藏心意與時光速度</h3>
       <p>「雖然…但是／可是／卻…」「although…but / yet…」會讓轉折後的真正心意主導生態與荊棘收放；反問（「難道…」）、委婉否定（「不太…」「不是真的…」「hardly…」）、選擇問句（「好不好」）與反差慣用語（「高興得要死」）都能讀出字面背後的情緒。右上角可隨時切換「<b>速度：一般</b>」（停筆八分鐘自然漸枯）與「<b>速度：快速</b>」（約二十秒縮時觀察枯榮）。</p>
       <h3>兩種判讀：辭典與模型</h3>
       <p>自己玩的時候，右上角的「判讀」可以換讀法。<b>辭典</b>是預設：用內建詞表與規則一個詞一個詞地讀，字不離開這一頁。<b>模型</b>把寫完的片段（一句話、夠長的逗號、或停筆一秒半）交給 OpenAI 的 gpt-6-luna：它挑出句子裡帶情感的詞，給每個詞在這句話裡的冷暖、張力、意象與情感類型，再給整句真正的心意。詞決定花種與花色，整句的讀數推動生態，所以反諷、否定與轉折會照整句的意思反映在桌上。等待時畫面下方那行字會淡淡呼吸，回應後並列模型與辭典兩組讀數；點花看花牌，刻度上實心格是模型、帶藍線的是辭典。模型沒回應就由辭典代讀。金鑰由你自己填、只存在這個瀏覽器；示範文學用的是事先讀好的讀數，不需要金鑰。</p>
       <h3>花束自己的生命：心語、羅盤與回信</h3>
-      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。<b>花靈</b>不再常駐，而是在換季、嚇一跳、睡著、全開或寫完一句時，由那個生態的天氣粒子在花束旁偶爾聚成一張歪斜的 ASCII 表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），停一兩秒再順著風散去；這些形狀是照讀數挑的固定符號，不代表它真的有感覺。如果連續寫滿極冷或極暖的詞，花束會短暫走過極端、停頓與一段意外（灰燼裡長出白花，或花瓣在半空拼回先前寫的一句話），幾秒內原樣回來；若句子像在求助，它不走極端，只安靜陪著並淡顯求助專線。它只在這個瀏覽器記下上次離開時的生態與時間，你寫的字一個都不留。同段連續兩句同向後翻面時天氣會倒流，隔句回來的同一個詞會聚成回聲，有張力的「……」「——」會讓天氣懸住，接著寫才落下；這些只看讀數、同詞與標點，不懂情節。「判讀」面板可以關掉心語、羅盤與表情。</p>
+      <p>自己玩的時候，花束有自己的<b>心情</b>：它慢半拍跟在你寫的句子後面，心跳隨張力加快，柔光跟著心跳與呼吸起伏；冷暖急轉時心會猛跳一下，等模型回應時屏住呼吸，停筆將近一分鐘會打瞌睡。左下角的<b>情緒羅盤</b>橫軸是冷暖、縱軸是張力：每寫完一句多一個點，細線照順序連起來（有圈的是模型讀的），會跳的大點是花束此刻的心情，下面一排字是每一句的情感類型。<b>心語</b>是花束自己的一句話：換季、長刺、你一再寫同一個詞、一段寫完、停筆很久、隔天回來時它會開口；模型判讀時由模型替它說，而且知道花束剛才經歷了什麼。按羅盤下方的<b>花的回信</b>，它會把這一路寫成一小段話：辭典判讀時在頁面上由它自己的紀錄拼成，模型判讀時由模型代筆。<b>花靈</b>不再常駐，而是在換季、嚇一跳、睡著、全開或寫完一句時，由那個生態的天氣粒子在花束旁偶爾聚成一張歪斜的 ASCII 表情（煙雨是 <code>T_T</code>、熾焰是 <code>XD</code>、靜水是 <code>-ω-</code>），停一兩秒再順著風散去；這些形狀是照讀數挑的固定符號，不代表它真的有感覺。如果連續寫滿極冷或極暖的詞，花束會短暫走過極端、停頓與一段意外（灰燼裡長出白花，或花瓣在半空拼回先前寫的一句話），幾秒內原樣回來；若句子像在求助，它不走極端，只安靜陪著並淡顯求助專線。它在這個瀏覽器記下上次離開時的生態與時間。開啟「學新詞」還會另外保存個人詞表。同段連續兩句同向後翻面時天氣會倒流，隔句回來的同一個詞會聚成回聲，有張力的「……」「——」會讓天氣懸住，接著寫才落下；這些只看讀數、同詞與標點，不懂情節。「判讀」面板可以關掉心語、羅盤與表情。</p>
       <h3>冷暖、張力與意象字元</h3>
       <p><i class="swatch" style="background:#637da9"></i>偏冷的字讓花偏藍，<i class="swatch" style="background:#e9aa5b"></i>偏暖的字讓花染上金橙色；平靜的字讓花輕輕慢搖，激烈的字讓花瓣張得更開並帶顫動。帶意象的詞落下時，會依意象冒出一小陣字元並發出對應的聲音。每個生態也帶一層極輕的空間底聲與殘響，聲音依畫面左右與前後遠近變化（建議戴耳機）。</p>
       <div id="legendFamilies"></div>
@@ -586,7 +590,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v3.8 · 2026-12-16</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v3.9 · 2026-12-16</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -595,14 +599,20 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <label for="llmKey">OpenAI API 金鑰</label>
       <div id="keyRow"><input id="llmKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><button id="llmSave">存在這個瀏覽器</button><button id="llmTry">測試</button><button id="llmForget">清除</button></div>
       <p id="llmStatus" role="status"></p>
-      <p>金鑰只存在這個瀏覽器，請求由你的瀏覽器直接送到 api.openai.com，不經過別的伺服器。這一頁不保存你寫的字；請求帶著不儲存回應的設定，OpenAI 怎麼處理 API 資料則依它自己的政策。一個片段大約 0.0002 美元，一篇 1,500 字的文章不到 0.001 美元。沒有金鑰時，示範裡的文學作品仍會用事先請模型讀好的讀數，其餘由辭典代讀。一起澆花的房間一律用辭典。</p>
+      <p>金鑰只存在這個瀏覽器，請求由你的瀏覽器直接送到 api.openai.com，不經過別的伺服器。這一頁不存原句，開啟「學新詞」會另外保存個人詞表。請求帶著不儲存回應的設定，OpenAI 怎麼處理 API 資料則依它自己的政策。一個片段大約 0.0002 美元，一篇 1,500 字的文章不到 0.001 美元。沒有金鑰時，示範裡的文學作品仍會用事先請模型讀好的讀數，其餘由辭典代讀。一起澆花的房間一律用辭典。</p>
+      <div class="choice"><button id="learnToggle" aria-pressed="false">學新詞：關</button></div>
+      <p>開啟後，模型讀過、內建辭典沒讀到的情感詞會存在這個瀏覽器。只存詞、讀數、次數與日期，不存句子。同一個詞在三個不同句子裡讀法一致，花才會學會。只用在自己打字時，房間、文章、示範、分享連結與往返信件都不用。</p>
+      <p>詞裡可能有人名或私事。關閉或重新播種都會保留詞表。你可以逐詞刪除或全部清空，日後花還是可能再學會。</p>
+      <p id="learnStatus" role="status"></p>
+      <details id="learnDetails"><summary>個人詞表</summary><div id="learnList"></div></details>
+      <div class="choice"><button id="learnExport" disabled>匯出</button><button id="learnClear" disabled>全部清空</button></div>
     </section>
     <section id="lifeBox" hidden>
       <p>花束不只照著字開花。它有自己的心情，跟在你寫的句子後面慢慢移動；有心跳，張力越高跳得越快；記得你反覆寫的詞；偶爾會說一句自己的話。</p>
       <div class="choice"><button id="voiceToggle" aria-pressed="true">心語：開</button><button id="compassToggle" aria-pressed="true">情緒羅盤：開</button><button id="faceToggle" aria-pressed="true">表情：開</button></div>
       <p><b>心語</b>是花束自己的一句話，出現在畫面下方。辭典判讀時，它在換季、長刺、你一再寫同一個詞、一段寫完、停筆很久或隔天回來時開口；模型判讀時，每讀完一句由模型替它說。<b>情緒羅盤</b>在左下角：橫軸是冷暖，縱軸是張力，細線是你一句一句走過的路（外面有圈的是模型讀的），會跳的那一點是花束此刻的心情。</p>
       <p><b>表情</b>（花靈）平時不會出現，只在換季、嚇一跳、睡著、全開或寫完一句（九秒內最多一次）時，由當下生態的天氣粒子聚成一張歪斜的 ASCII 表情，停一下再順著風散去；表情是照讀數挑的固定符號，不代表它真的有感覺。關掉之後不會再聚成臉。</p>
-      <p>按羅盤下方的「花的回信」，花束會把這一路寫成一小段話：辭典判讀時在這一頁由它自己的紀錄拼成，不連網；模型判讀時，把每一句的情感、你反覆寫的詞與最後幾句原文送給模型代筆。花束只在這個瀏覽器記下一件事：上次離開時是哪一種生態、是什麼時候，好在你回來時說得出隔了多久。你寫的字一個都不留。按「重新播種」會連這個一起清掉。</p>
+      <p>按羅盤下方的「花的回信」，花束會把這一路寫成一小段話：辭典判讀時在這一頁由它自己的紀錄拼成，不連網；模型判讀時，把每一句的情感、你反覆寫的詞與最後幾句原文送給模型代筆。花束會在這個瀏覽器記下上次離開時的生態與時間，好在你回來時說得出隔了多久。「重新播種」會清掉這筆紀錄，另外存的個人詞表會保留。</p>
     </section>
     <div id="exports" hidden>
       <div class="choice"><button id="png">下載圖片</button></div>
@@ -614,7 +624,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v3.8', BUILD_DATE = '2026-12-16', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v3.9', BUILD_DATE = '2026-12-16', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -2576,7 +2586,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     const text = r.run, sources = r.sources;
     if (!text) return;
     if (!r.overflow && emit.keyword) emit.keyword(text, sources.at(-1));
-    if (emit.noise && !r.overflow && /^([^z])\1{3,}$/i.test(text)) {
+    const match = !r.overflow && (evaluateRun(text) || emit.personal?.(text, sources));
+    if (emit.noise && !match?.reading && !r.overflow && /^([^z])\1{3,}$/i.test(text)) {
       // One key held down or hammered: a shout with no word in it.
       emit.noise(1.1, .8, text);
       r.mash = (r.mash || 0) + 1;
@@ -2599,7 +2610,6 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       if (emit.noise) { r.mash = 0; emit.sense(.2); }
       return;
     }
-    const match = !r.overflow && evaluateRun(text);
     const neg = r.negLeft > 0 ? r.neg : '', negSoft = r.negLeft > 0 && !!r.negSoft;
     const shouted = text.length >= 3 && /^[A-Z]+$/.test(text);
     const emphasis = r.emphLeft > 0 || !!match?.stretched || shouted;
@@ -2615,7 +2625,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     else if (!r.overflow && enEmphasis.test(norm)) r.emphLeft = 3;
     else if (match && !functionWords.has(match.base) && !functionWords.has(text.toLowerCase())) {
       const size = text.length / match.repeats;
-      const raw = wordReadings.get(match.base);
+      const raw = match.reading || wordReadings.get(match.base);
       for (let i = 0; i < match.repeats; i++) {
         let word = text.slice(i*size, (i+1)*size), reading = raw;
         if (raw && !i && (neg || emphasis)) {
@@ -2626,7 +2636,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         reading = applyDiscourse(r, reading, emit);
         emit(word, match.base, sources.slice(i*size, (i+1)*size), reading || null);
       }
-      if (emit.noise) r.mash = 0;
+      if (emit.noise && !match.shadow) r.mash = 0;
     }
     else if (emit.noise) {
       // A word that only holds a sentence together still counts as sense.
@@ -7795,7 +7805,24 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (judged && tag) llmTagged(tag, flower, word, reading, judged);
   }
 
+  emitWord.personal = (text, sources) => {
+    if (!learnLive() || !sources.every(s => learnLive(s))) return;
+    const base = text.toLowerCase(), entry = learn.words.get(base);
+    const reading = entry && learned(entry).reading;
+    if (!reading) return;
+    const source = sources.at(-1), shadow = llmShadowing(source);
+    source.learnKey = base;
+    if (provisional) provisional.learnKey = base;
+    if (shadow) {
+      // Keep the model's original noise gate even when the fallback knows this spelling.
+      const {score} = mashScore(text, soloReader.mash || 0);
+      if (score && llm.frag) llm.frag.noise++;
+      if (score || text.length >= 6) soloReader.mash = (soloReader.mash || 0) + 1;
+    }
+    return {base, reading, repeats: 1, shadow};
+  };
   emitWord.plain = (text,sources) => {
+    if (learnLive(sources[0])) learnHan(sources);
     if (sources.at(-1).scene || !feedKind(text,text)) return;
     if (provisional) provisional.fed.push([text,text,null,sources.at(-1).target]);
     else feedSolo(text,text,null,sources.at(-1).target);
@@ -7803,7 +7830,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   emitWord.discourse = weight => { pendingWeight = weight; };
   // A character decoded from zhuyin keys stands where its last key fell and follows it as it moves.
   emitWord.alias = (source, c) => Object.create(source, {
-    c: {value: c, enumerable: true},
+    learnId: {value: 0}, c: {value: c, enumerable: true},
     flashUntil: {get: () => source.flashUntil, set: until => { source.flashUntil = until; }}
   });
   let zyHeard = '', zyHeardAt = -Infinity, zyCount = 0;
@@ -12241,6 +12268,370 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     return {reading, words, surface, said, blend, gap, arc: LLM_ARC.includes(raw?.arc) ? raw.arc : '',
       tempo: LLM_TEMPO.includes(raw?.tempo) ? raw.tempo : '', open: raw?.open === true};
   }
+  // Personal words live outside all shared dictionaries. Only live keystrokes get the current id.
+  const learn = {on: false, id: 1, words: new Map(), seen: new Map(), told: new Set(), logs: new Map(), raw: null};
+  const learnLive = (source, hand = true) => learn.on && hand && !viewing && mode === 'solo' && !thread && !fromArchive && !recital && !article &&
+    (!source || (!source.scene && source.learnId === learn.id));
+  const learnDay = () => Math.floor(Date.now() / 86400000);
+  function learnNeg(left) {
+    for (let n = 1; n <= 3; n++) if (zhTable.get(left.slice(-n))?.neg) return true;
+    return false;
+  }
+  function learnHan(sources) {
+    const r = soloReader, before = r.unread;
+    if (provisional) provisional.undo.push(() => { r.unread = before; });
+    for (const source of sources) {
+      if (!learnLive(source)) { r.unread = null; continue; }
+      const tail = r.unread?.at(-1)?.serial === source.serial - 1 ? r.unread.slice(-3) : [];
+      tail.push(source);
+      r.unread = tail;
+      for (let i = 0; i < tail.length - 1; i++) {
+        if (tail[i].afterNeg) continue;
+        const letters = tail.slice(i), text = letters.map(s => s.c).join('');
+        const entry = learn.words.get(simplify(text));
+        if (!entry) continue;
+        const {reading} = learned(entry);
+        if (!reading) continue;
+        r.unread = null;
+        // The built-in segmenter alone decides whether 得 or 要死 follows a positive token.
+        const after = r.afterPos;
+        source.learnKey = simplify(text);
+        emitChinese(r, text, entry.word, letters, reading, emitWord);
+        r.afterPos = after;
+        break;
+      }
+    }
+  }
+  function learnWord(text) {
+    if (/^[a-z]{3,24}$/i.test(text)) {
+      const base = text.toLowerCase();
+      if (evaluateRun(text) || functionWords.has(base) || enNeg.test(text) || enSoftNeg.test(text) ||
+          enEmphasis.test(text) || enConcede.test(text) || enPivot.test(text) ||
+          typedHum.test(text) || typedLaugh.test(text) || typedGroan.test(text)) return '';
+      return base;
+    }
+    if (!/^\p{Script=Han}+$/u.test(text) || zhTable.has(text)) return '';
+    let word = text;
+    while (word) {
+      let n = Math.min(word.length, maxWordLength);
+      for (; n; n--) {
+        const token = zhTable.get(word.slice(0,n));
+        if (token?.emphasis || token?.degree) break;
+      }
+      if (!n) break;
+      word = word.slice(n);
+    }
+    word = word.replace(/[了的地得著过過着]+$/u, '');
+    if (!/^\p{Script=Han}{2,4}$/u.test(word) || /[不沒没別别無无未非我你妳您他她它們们誰谁這这那什麼么嗎吗呢吧啊呀]/.test(word)) return '';
+    for (const spelling of new Set([word, simplify(word)])) {
+      if (zhTable.has(spelling)) return '';
+      let known = false;
+      readPhrase(spelling, (w, base, sources, reading) => { if (reading) known = true; });
+      if (known) return '';
+    }
+    return word;
+  }
+  function learnEvidence(frag, raw, fine) {
+    if (!learnLive() || frag.zhuyin || !frag.sources.every(s => learnLive(s)) || !raw.surface || typeof raw.surface !== 'object' ||
+        Array.isArray(raw.surface) || raw.gap !== 0 || raw.open !== false || !LLM_ARC.includes(raw.arc) || raw.arc === '轉折' ||
+        !Array.isArray(raw.words)) return;
+    const votes = new Map();
+    for (const x of raw.words.slice(0,8)) {
+      if (x?.role !== '情' || typeof x.t !== 'string' || !x.t || x.t.length > 40 || LLM_FEEL.indexOf(x.f) <= 0 ||
+          !Number.isInteger(x.v) || Math.abs(x.v) > 100 || !Number.isInteger(x.a) || x.a < 0 || x.a > 100 || !LLM_IMG.includes(x.c)) continue;
+      const at = frag.text.indexOf(x.t);
+      if (at < 0) continue;
+      const {v,a,c,f} = llmOne(x, fine);
+      if (LLM_FEEL[f] !== x.f || (!v && !a)) continue;
+      const word = learnWord(x.t), key = simplify(word);
+      if (!word || votes.has(key) || frag.excluded?.has(key)) continue;
+      const left = frag.text.slice(0,at);
+      if (/^[a-z]/.test(word)) {
+        const prev = left.match(/[a-z'’]+(?=[^a-z'’]*$)/i)?.[0] || '';
+        if (/[a-z'’]$/i.test(left) || /^[a-z'’]/i.test(frag.text.slice(at+x.t.length)) || enNeg.test(prev) || enSoftNeg.test(prev)) continue;
+      } else if (learnNeg(left)) continue;
+      votes.set(key, {key, word, v, a, c, group: f + ':' + Math.sign(v)});
+    }
+    if (votes.size) frag.evidence = [...votes.values()];
+  }
+
+  function learned(entry) {
+    let count = 0, best = 0, reading = null;
+    for (const [key,[n,v,a,c]] of Object.entries(entry.g)) {
+      count += n;
+      if (n <= best) continue;
+      best = n;
+      reading = {v: evenRound(v), a: Math.round(a), c, f: Number(key.split(':')[0])};
+    }
+    const active = best >= 3 && best * 4 >= count * 3 && !!(reading.v || reading.a);
+    return {word: entry.word, count, f: reading.f, v: reading.v, reading: active ? reading : null};
+  }
+  function addVote(entry, vote) {
+    const {word,group,v,a,c,d,amount=1} = vote, g = {...entry?.g};
+    const [n,warm,tense] = g[group] || [0,0,0];
+    g[group] = [n+amount, (warm*n+v*amount)/(n+amount), (tense*n+a*amount)/(n+amount), c];
+    if (Object.values(g).reduce((sum,row) => sum+row[0],0) > 24) {
+      for (const [k,[m,...rest]] of Object.entries(g)) {
+        if (m < 2) delete g[k];
+        else g[k] = [Math.floor(m/2), ...rest];
+      }
+    }
+    return Object.keys(g).length ? {word: entry?.word || word, g, d} : undefined;
+  }
+  function learnFlush(frags) {
+    if (!learnLive() || !frags.some(f => f.evidence?.length)) return;
+    learnSync();
+    const d = learnDay();
+    let changed = false;
+    for (const frag of frags) {
+      const votes = frag.evidence;
+      if (!votes?.length) continue;
+      delete frag.evidence;
+      const sentence = frag.text.trim();
+      if (learn.seen.has(sentence)) continue;
+      learn.seen.set(sentence, new Set(votes.map(x => x.key)));
+      frag.votes = votes;
+      for (const vote of votes) {
+        const {key} = vote, entry = learn.words.get(key);
+        vote.d = d;
+        vote.before = entry;
+        const next = addVote(entry, vote);
+        if (next) learn.words.set(key, next);
+        else learn.words.delete(key);
+        // Keep the recent deltas so a revision can also undo a halving or a change of image.
+        const log = learn.logs.get(key) || [];
+        log.push(vote);
+        if (log.length > 24) log.shift();
+        learn.logs.set(key, log);
+        if (next && learned(next).reading && !learn.told.has(key)) {
+          learn.told.add(key);
+          toast('花學會了「' + next.word + '」');
+        }
+        changed = true;
+      }
+    }
+    if (changed) learnSave();
+  }
+  function learnRevoke(frag) {
+    delete frag.evidence;
+    if (!frag.votes || !learnLive()) return;
+    learnSync();
+    let changed = false;
+    for (const vote of frag.votes || []) {
+      const {key} = vote, log = learn.logs.get(key), i = log?.indexOf(vote) ?? -1;
+      if (i < 0) continue;
+      log.splice(i,1);
+      let entry = vote.before;
+      for (const later of log.slice(i)) {
+        later.before = entry;
+        entry = addVote(entry,later);
+      }
+      if (entry) learn.words.set(key,entry);
+      else learn.words.delete(key);
+      changed = true;
+    }
+    delete frag.votes;
+    if (changed) learnSave();
+  }
+
+  function learnGet(name) {
+    if (!viewing) try { return localStorage.getItem('keyfall.' + name); } catch {}
+  }
+  function learnPut(name, value) {
+    if (!viewing) try {
+      localStorage.setItem('keyfall.' + name, value);
+      return true;
+    } catch {}
+    return false;
+  }
+  function learnTrim() {
+    const stale = learnDay() - 120, rows = [];
+    for (const [key,entry] of learn.words) {
+      const active = !!learned(entry).reading;
+      if (!active && entry.d <= stale) learn.words.delete(key);
+      else rows.push({key,active,d:entry.d});
+    }
+    if (rows.length > 500) {
+      rows.sort((a,b) => a.active - b.active || a.d - b.d);
+      for (const row of rows.slice(0,-500)) learn.words.delete(row.key);
+    }
+    for (const key of learn.logs.keys()) if (!learn.words.has(key)) learn.logs.delete(key);
+  }
+  function learnRead(raw) {
+    const words = new Map(), today = learnDay();
+    const record = x => x && typeof x === 'object' && !Array.isArray(x);
+    let data;
+    try { data = JSON.parse(raw); } catch { return words; }
+    if (data?.v !== 1 || !record(data.w)) return words;
+    for (const [word,entry] of Object.entries(data.w)) {
+      if (word.length > 24 || !word || learnWord(word) !== word || !record(entry?.g) ||
+          !Number.isInteger(entry.d) || entry.d < 0 || entry.d > today) continue;
+      const g = {};
+      let count = 0;
+      for (const [key,row] of Object.entries(entry.g)) {
+        if (!/^(?:[1-9]|10):(?:-1|0|1)$/.test(key) || !Array.isArray(row) || row.length !== 4) continue;
+        const [n,v,a,c] = row, [f,sign] = key.split(':').map(Number);
+        if (!Number.isInteger(n) || n < 1 || n > 24 || !Number.isFinite(v) || Math.abs(v) > 2 ||
+            Math.sign(v) !== sign || sign * FEELINGS[f].sign < 0 || !Number.isFinite(a) || a < 0 || a > 2 ||
+            (!v && !a) || !Number.isInteger(c) || c < 0 || c >= LLM_IMG.length) continue;
+        count += n;
+        g[key] = row;
+      }
+      const id = simplify(word);
+      if (count && count <= 24 && !words.has(id)) words.set(id, {word,g,d:entry.d});
+    }
+    return words;
+  }
+  // Append another tab's votes to the undo log when its totals still include ours.
+  function learnMerge(key, old, next) {
+    const log = learn.logs.get(key);
+    if (!log) return;
+    for (const [group,[n,v,a,c]] of Object.entries(old.g)) {
+      const row = next.g[group];
+      if (!row || row[0] < n || (row[0] === n && (row[1] !== v || row[2] !== a || row[3] !== c))) {
+        learn.logs.delete(key);
+        return;
+      }
+    }
+    for (const [group,[n,v,a,c]] of Object.entries(next.g)) {
+      const [m,warm,tense] = old.g[group] || [0,0,0], amount = n-m;
+      if (amount) log.push({word: next.word, group, amount, v:(v*n-warm*m)/amount, a:(a*n-tense*m)/amount, c, d:next.d});
+    }
+  }
+  // Refresh before applying a delta. Keep the in-memory copy if the last write failed.
+  function learnSync(raw = learnGet('words')) {
+    if (raw !== undefined && raw !== learn.raw) {
+      const next = learnRead(raw);
+      if (!next.size && learn.words.size) learnDiscard();
+      else for (const [key,entry] of learn.words) {
+        if (!next.has(key)) learnDiscard(key);
+        else learnMerge(key,entry,next.get(key));
+      }
+      learn.raw = raw;
+      learn.words = next;
+      for (const [key,entry] of next) if (learned(entry).reading) learn.told.add(key);
+    }
+    learnTrim();
+  }
+  function learnExport() {
+    const w = Object.create(null);
+    if (!viewing) for (const {word,g,d} of learn.words.values()) w[word] = {g,d};
+    return JSON.stringify({v:1,w});
+  }
+  function learnSave() {
+    learnTrim();
+    const raw = learnExport();
+    if (learnPut('words', raw)) learn.raw = raw;
+    learnUI();
+  }
+  function learnDiscard(key) {
+    if (provisional?.learnKey && (!key || provisional.learnKey === key)) undoProvisional();
+    soloReader.unread = null;
+    if (!key) {
+      learn.id++;
+      learn.seen.clear();
+      learn.told.clear();
+      learn.logs.clear();
+    } else {
+      learn.told.delete(key);
+      learn.logs.delete(key);
+      for (const [sentence,keys] of learn.seen) {
+        keys.delete(key);
+        if (!keys.size) learn.seen.delete(sentence);
+      }
+    }
+    for (const frag of new Set([...llm.para, ...llm.queue, llm.frag])) {
+      if (!frag) continue;
+      if (key) {
+        (frag.excluded ??= new Set()).add(key);
+        if (frag.evidence) frag.evidence = frag.evidence.filter(x => x.key !== key);
+        if (frag.votes) frag.votes = frag.votes.filter(x => x.key !== key);
+      } else {
+        delete frag.evidence;
+        delete frag.votes;
+      }
+    }
+  }
+  function forgetWord(word) {
+    if (viewing) return;
+    learnSync();
+    if (word === undefined) {
+      learnDiscard();
+      learn.words.clear();
+    } else {
+      const key = simplify(String(word).toLowerCase());
+      if (!learn.words.delete(key)) return;
+      learnDiscard(key);
+    }
+    learnSave();
+  }
+  function setLearn(on, save = true) {
+    if (viewing) return;
+    if (learn.on !== !!on) {
+      learn.id++;
+      learn.on = !!on;
+      if (!on && provisional?.learnKey) undoProvisional();
+      soloReader.unread = null;
+      if (!on) for (const frag of llm.para) delete frag.evidence;
+    }
+    if (save) learnPut('learn', on ? '1' : '0');
+    learnUI();
+    return learn.on;
+  }
+  addEventListener('storage', e => {
+    if (viewing) return;
+    if (e.key === null || e.key === 'keyfall.words') {
+      learnSync(e.newValue ?? null);
+      if (!learn.words.size) learnDiscard();
+      learnUI();
+    }
+    if (e.key === null || e.key === 'keyfall.learn') setLearn(e.newValue === '1', false);
+  });
+  function learnState() {
+    const words = viewing ? [] : Array.from(learn.words.values(), learned).sort((a,b) => !!b.reading - !!a.reading);
+    const active = words.filter(x => x.reading).length;
+    return {on: learn.on && !viewing, active, pending: words.length - active, words};
+  }
+  function privacyUI() {
+    const model = llmLive() && llmCan();
+    el('privacy').textContent = inRoom() ? '打下去的字會即時傳給同桌的人；散場後不留下。'
+      : learn.on ? (model ? '句子會送到 OpenAI 判讀。' : '') + '學新詞開著，這個瀏覽器會保存個人詞表，不存句子。'
+      : model ? '模型判讀開著：寫下的句子會送到 OpenAI 判讀，這一頁不留下。' : '打下去的字不會被留下，只會變成花。';
+  }
+  let learnConfirm = false;
+  function learnUI() {
+    privacyUI();
+    const {on,active,pending,words} = learnState();
+    el('learnToggle').textContent = '學新詞：' + (on ? '開' : '關');
+    el('learnToggle').setAttribute('aria-pressed',String(on));
+    el('learnStatus').textContent = '已學會 ' + active + ' 個，觀察中 ' + pending + ' 個';
+    el('learnExport').disabled = el('learnClear').disabled = !words.length;
+    learnConfirm = false;
+    el('learnClear').textContent = '全部清空';
+    el('learnList').replaceChildren(...(el('learnDetails').open ? words.map(({word,count,f,v,reading}) => {
+      const row = document.createElement('div'), del = button('刪除', () => forgetWord(word));
+      del.setAttribute('aria-label','刪除「' + word + '」');
+      row.replaceChildren(textSpan(word + ' · ' + (reading ? '已學會' : '觀察中') + ' · ' + LLM_FEEL[f] + ' · 冷暖\u00a0' + v + ' · ' + count + '\u00a0次'), del);
+      return row;
+    }) : []));
+  }
+  el('learnToggle').onclick = () => setLearn(!learn.on);
+  el('learnDetails').ontoggle = learnUI;
+  el('learnClear').onclick = () => {
+    if (learnConfirm) return forgetWord();
+    learnConfirm = true;
+    el('learnClear').textContent = '再按一次，全部清空';
+  };
+  el('learnExport').onclick = () => {
+    if (viewing || !learn.words.size) return;
+    try {
+      const link = document.createElement('a');
+      link.download = 'keyfall-words.json';
+      link.href = URL.createObjectURL(new Blob([learnExport()], {type:'application/json'}));
+      try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href),1000); }
+    } catch { toast('這次無法匯出詞表'); }
+  };
+
   function llmFresh(script = null, index = -1) {
     return {chars: [], offsets: [], sources: [], text: '', lower: '', shadow: [], beats: 0, letters: 0, inWord: false, noise: 0, known: 0,
       zhuyin: false, from: 0, to: 0, at: simTime, script, part: script || null, echo: '', index, wi: 0, cursor: 0, state: 'open', key: '', ctx: '', error: ''};
@@ -12265,7 +12656,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   function llmShadow(word, base, sources, reading) {
     const weight = pendingWeight, source = sources.at(-1), flower = source.target;
     pendingWeight = 1;
-    (llm.frag ??= llmFresh()).known++;
+    if (!source.learnKey) (llm.frag ??= llmFresh()).known++;
     if (Object.hasOwn(discoveries, word.toLowerCase()) && /^[a-z]+$/i.test(word)) discover(word.toLowerCase());
     // What a word is about still reaches the table at once; only what it feels like waits.
     feedSolo(word, base, null, flower, source);
@@ -12281,6 +12672,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     try {
       for (const e of entries) {
         if (e.kind === 'word') {
+          const source = e.sources.at(-1);
+          if (by === 'lexicon' && source.learnKey && (!learnLive(source) || !learn.words.has(source.learnKey))) continue;
           pendingWeight = e.weight;
           llmWordAt = e.frag ? {role: e.role || '情', frag: e.frag} : null;
           emitWord(e.word, e.base, e.sources, e.reading);
@@ -12577,7 +12970,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       llm.busy--;
       if (epoch !== llm.epoch) return;
       const parts = Array.isArray(result?.parts) ? result.parts : [];
-      const fine = parts.some(llmFine);
+      const fine = parts.some(llmFine), turn = Math.round(+result?.para?.turn || 0);
       frags.forEach((frag, i) => {
         if (frag.state !== 'pending') return;
         if (parts[i]) {
@@ -12585,6 +12978,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           if (llmEnds(frag.text)) frag.part.open = false;
           frag.echo = i + 1 === frags.length ? String(result.echo || '') : '';
           frag.state = 'model';
+          if (i + 1 !== turn) learnEvidence(frag, parts[i], fine);
           llm.cache.set(frag.key, {part: frag.part, echo: frag.echo});
           if (llm.cache.size > 400) llm.cache.delete(llm.cache.keys().next().value);
         } else {
@@ -12595,13 +12989,15 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (error || parts.length < frags.length) { llm.failed++; llm.error = error || '回應不完整'; } else llm.error = '';
       // The paragraph as a whole, and what it changes in the sentences before, belong to the request;
       // they are applied with its last fragment, after everything written before it.
-      const last = frags.at(-1), turn = Math.round(+result?.para?.turn || 0);
+      const last = frags.at(-1);
       if (last.state === 'model') {
         last.paraReading = result?.para ? llmOne(result.para, fine) : null;
         if (turn >= 1 && turn <= frags.length && frags[turn - 1].state === 'model') frags[turn - 1].isTurn = true;
         last.revise = (Array.isArray(result?.revise) ? result.revise : []).map(r => ({frag: earlier[Math.round(+r?.n || 0) - 1], reading: llmOne(r, fine)}))
           .filter(r => r.frag && r.reading && r.frag.state === 'model' && llmChanged(r.frag.part?.reading, r.reading)).sort((x, y) => earlier.indexOf(x.frag) - earlier.indexOf(y.frag)).slice(-3);
       }
+      if (last.revise) for (const item of last.revise) learnRevoke(item.frag);
+      if (learn.on) learnFlush(frags.filter(frag => !llm.para.includes(frag) || document.hidden || document.visibilityState === 'hidden'));
       llmPump();
     });
   }
@@ -12637,7 +13033,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     llm.context.push(frag.text);
     if (llm.context.length > 3) llm.context.shift();
     llm.para.push(frag);
-    if (llm.para.length > 12) llm.para.shift();
+    if (llm.para.length > 12) learnFlush([llm.para.shift()]);
     if (llm.closed?.livingAcc) delete llm.closed.livingAcc;
     llm.closed = frag;
     llm.queue.push(frag);
@@ -12670,6 +13066,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   // A new line ends the paragraph: what it said becomes background for the next one.
   function llmParagraph() {
     if (!llm.para.length) return;
+    learnFlush(llm.para);
     llm.prior = (llm.prior + llm.para.map(frag => frag.text.trim()).join('')).slice(-400);
     llm.para = [];
   }
@@ -12725,6 +13122,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   // Everything still waiting is settled by the lexicon: on a reset, on leaving, on switching back.
   function llmSettle(play = true) {
+    learnFlush(llm.para);
     llm.epoch++;
     llm.waiting = [];
     const open = llm.frag;
@@ -12769,7 +13167,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     button.hidden = mode !== 'solo';
     el('judgeLexicon').setAttribute('aria-checked', String(!on));
     el('judgeModel').setAttribute('aria-checked', String(on));
-    el('privacy').textContent = llmLive() && llmCan() ? '模型判讀開著：寫下的句子會送到 OpenAI 判讀，這一頁不留下。' : '打下去的字不會被留下，只會變成花。';
+    privacyUI();
     const cost = (llm.used.input - llm.used.cached) * .1e-6 + llm.used.cached * .01e-6 + llm.used.output * .5e-6;
     el('llmStatus').textContent = (llm.key ? '金鑰已存在這個瀏覽器（末四碼 ' + llm.key.slice(-4) + '）。' : '還沒有金鑰：模型模式下只有示範文學（預先判讀）會用模型的讀數，其餘由辭典代讀。') +
       (llm.calls ? ' 這次開啟以來送出 ' + llm.calls + ' 次，約 ' + (cost < .0001 ? '不到 0.0001' : cost.toFixed(4)) + ' 美元' + (llm.failed ? '，' + llm.failed + ' 次沒有回應（' + llm.error + '）' : '') + '。' : '');
@@ -12828,14 +13226,16 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (weights) for (const args of weights) weighTag(...args);
     }
   }
+  function undoProvisional() {
+    for (const undo of provisional.undo.reverse()) undo();
+    provisional = null; evaluated = false;
+  }
   function soloBoundary(c) {
     const r = soloReader, letter = /^[a-z]$/i.test(c);
-    if (provisional && (letter || c === "'" || c === '’')) {
-      for (const undo of provisional.undo.reverse()) undo();
-      provisional = null; evaluated = false;
-    }
+    if (provisional && (letter || c === "'" || c === '’')) undoProvisional();
     if (!letter && !((c === "'" || c === '’') && r.run && !r.quote)) commitRun(true);
     readerBoundary(r, c, emitWord);
+    if (!hanChar.test(c)) { r.beforeHan = ''; r.unread = null; }
   }
   function adaptivePause(samples,gap,previous) {
     if (gap>2000+1e-6 || gap<0) return previous;
@@ -13205,6 +13605,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       soloColumn = 0.08 + random() * .84;
       const source = makeFaller(c, info, target, start, (recitalOrigin || origin)?.y);
       source.serial = typed;
+      if (learnLive(null, keyboard && !origin?.pasted)) {
+        source.learnId = learn.id;
+        if (hanChar.test(c)) {
+          source.afterNeg = learnNeg(soloReader.beforeHan || '');
+          soloReader.beforeHan = ((soloReader.beforeHan || '') + c).slice(-3);
+        }
+      }
       source.flowerBorn = target.born;
       if (thread) {
         const index = article.lineOf[recital.line], a = article.sentences[index].a;
@@ -13324,7 +13731,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const text = e.clipboardData?.getData('text/plain');
     if (text) {
       e.preventDefault();
-      drop(text);
+      drop(text, undefined, undefined, {pasted: true});
     }
   });
   let commitTimer, committed = null,
@@ -13418,7 +13825,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (e.isComposing || composing) return;
     const text = e.data ?? (e.inputType?.startsWith('insert') ? kb.value : '');
     const duplicate = committed && text === committed.data && performance.now() - committed.at < 80;
-    if (text && !duplicate) drop(text);
+    if (text && !duplicate) drop(text, undefined, undefined, e.inputType === 'insertFromPaste' ? {pasted: true} : undefined);
     else if (e.inputType === 'deleteContentBackward') drop('⌫');
     else if (e.inputType === 'insertLineBreak') drop('↵');
     committed = null;
@@ -13461,7 +13868,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('cardTitle').textContent = '這朵花讀到的字' + stateLabel;
     const words = f.words.slice().reverse().map(({ word, reading, by, role }) => textSpan(by === 'model' && reading.f ? word + '·' + FEELINGS[reading.f].name + (role === '象' ? '〔象〕' : role === '轉' ? '〔轉〕' : '') : word, reading ? '' : 'dim'));
     el('cardWords').replaceChildren(...(words.length ? words :
-      [textSpan(f.sem.n ? (inRoom() ? '這次還沒看見這朵花讀到字' : '字不會被保存，只留下讀數') : '還沒有讀到帶意思的字', 'dim')]));
+      [textSpan(f.sem.n ? (inRoom() ? '這次還沒看見這朵花讀到字' : learn.on ? '花形存檔只留讀數，個人詞表另存' : '字不會被保存，只留下讀數') : '還沒有讀到帶意思的字', 'dim')]));
     // With the model reading, what the lexicon made of the same words is kept beside it.
     const lex = !inRoom() && f.lexSem?.n ? f.lexSem : null, modelled = !inRoom() && f.words.some(w => w.by === 'model');
     readingBar('warmth', '冷暖', 5, f.sem.n ? Math.round(f.sem.v + 2) : -1, lex ? Math.round(lex.v + 2) : -1);
@@ -16532,7 +16939,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const legend = panelMode === 'meaning';
     const saving = panelMode === 'export', judging = panelMode === 'judge';
     el('judgeBox').hidden = el('lifeBox').hidden = !judging;
-    if (judging) { el('llmKey').value = ''; judgeUI(); lifeUI(); }
+    if (judging) { el('llmKey').value = ''; judgeUI(); learnUI(); lifeUI(); }
     el('legend').hidden = !legend;
     if (legend) el('legendFamilies').replaceChildren(...families.slice(1).map((_, i) => familyChip(i + 1)));
     if (legend) el('legendSpecies').replaceChildren(...FEELINGS.slice(1).map(x => {
@@ -17790,6 +18197,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (!viewing) {
       // A one-way transition. No file, object URL or payload goes in history.
       viewing = true;
+      learnDiscard();
+      learn.words.clear();
+      learn.raw = null;
+      learn.on = false;
+      learnUI();
       const policy = document.createElement('meta');
       policy.httpEquiv = 'Content-Security-Policy';
       policy.content = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'";
@@ -18242,7 +18654,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     resetMaterialEase();
     if (typed) el('hint').classList.add('off');
   }
+  addEventListener('visibilitychange', () => {
+    if (document.hidden || document.visibilityState === 'hidden') learnFlush(llm.para);
+  });
   addEventListener('pagehide', () => {
+    learnFlush(llm.para);
     if (!viewing && mode === 'solo') saveShape(true);
   });
 
@@ -20224,9 +20640,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     el('netStatus').hidden = mode === 'solo';
     el('netStatus').textContent = statusText;
     el('keyboard').disabled = el('reset').disabled = mode === 'watch';
-    el('privacy').textContent = shared
-      ? '打下去的字會即時傳給同桌的人；散場後不留下。'
-      : '打下去的字不會被留下，只會變成花。';
+    privacyUI();
     drawSeats();
   }
   function receiveRoom(r) {
@@ -20575,6 +20989,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       el('roster').style.setProperty('--roster-top',Math.ceil(el('topBar').getBoundingClientRect().height)+'px');
     }).observe(el('topBar'));
   }
+  if (!viewing) {
+    learn.on = learnGet('learn') === '1';
+    learnSync();
+    learnUI();
+  }
   el('stage').classList.toggle('viewing', viewing);
   resetScene(undefined, !viewing);
   initRoom();
@@ -20794,6 +21213,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           x: +mien.x.toFixed(2), y: +mien.y.toFixed(2), width: +mien.width.toFixed(1), motes: mien.motes.length, count: mien.count, material: mien.material}})
     },
     judge: {
+      learn: {enable: setLearn, state: learnState, remove: forgetWord, clear: () => forgetWord(), export: learnExport},
       mode: value => { setJudge(value === true || value === 'llm' ? 'llm' : 'lexicon'); return llm.on; },
       key: setLlmKey,
       oracle: fn => { llm.oracle = typeof fn === 'function' ? fn : null; judgeUI(); },

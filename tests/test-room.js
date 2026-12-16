@@ -228,6 +228,12 @@ function client(local = true, fast = true, options = {}) {
     }
     const source=options.inspect ? script.replace('  window.__kf =', `
       window.inspectTable = {
+        readerTables() {
+          const book = zhuyinBook();
+          return [zhTable.size,zhPrefixes.size,maxWordLength,wordReadings.size,soloWords.size,tagDictionary.size,
+            book.chars.size,book.words.size,book.open.size];
+        },
+        learnProse() { return [proseState.v,proseState.weight]; },
         history() { return structuredClone(living); },
         tonesDuring(fn) {
           const saved=tone; let calls=0;
@@ -2464,6 +2470,371 @@ async function testJudge() {
 const uWord = (t, f, v, a, role = '情', c = '無') => ({t, role, f, v, a, c});
 const uPart = (f, v, a, more = {}) => ({words: [], surface: {f, v}, f, v, a, c: '無', blend: '無', gap: 0, arc: '推進', tempo: '穩', open: false, ...more});
 const uReply = (parts, more = {}) => ({parts, para: {f: parts.at(-1).f, v: parts.at(-1).v, a: parts.at(-1).a, c: '無', turn: 0}, revise: [], echo: '', ...more});
+async function testLearn() {
+  const saved = new Map(disk);
+  disk.clear();
+  const page = (options = {}) => client(false,true,{benchmark:true,inspect:true,ritual:true,...options});
+  const today = Math.floor(clock/86400000);
+  const entry = (n=3,d=today) => ({g:{'1:1':[n,2,1,2]},d});
+  const put = w => disk.set('keyfall.words',JSON.stringify({v:1,w}));
+  const warm = t => uWord(t,'喜',89,51,'情','光火');
+  const part = (...words) => uPart('喜',89,51,{words});
+  const model = (c, answer = () => part(warm('時綿'))) => {
+    c.k.judge.oracle(req => uReply(req.parts.map(answer)));
+    c.k.judge.mode(true);
+  };
+  const send = (c, text) => { c.k.feed(text); c.k.advance(.05); };
+  const read = c => c.k.judge.learn.state();
+  const words = c => c.k.judge.state().words;
+  const votes = (c,word='時綿') => read(c).words.find(w => w.word === word)?.count || 0;
+  const sample = '霧綿。曦綿。綺綿。瓔珞。愛你。沐嵐。Zenvora happy!';
+  const original = c => {
+    c.k.reset(77);
+    const start = c.platform.draws;
+    c.k.feed(sample); c.k.advance(2);
+    assert.equal(hash(c),'fc32a011');
+    assert.equal(c.platform.draws-start,64);
+    assert.deepEqual(words(c),['霧','愛你','happy']);
+    assert.deepEqual(state(c).flowers.filter(f=>f.sem.n).map(f=>f.sem),
+      [{n:1,v:0,a:0,cat:1},{n:1,v:2,a:1,cat:5},{n:1,v:2,a:1,cat:0}]);
+  };
+  try {
+    // 1. Replay a v3.8 seed with no preference, then with an inactive dictionary.
+    const mutations = [], off = page({mutations});
+    assert.equal(read(off).on,false);
+    original(off);
+    model(off,()=>part(warm('綺綿')));
+    send(off,'愛綺綿。愛綺綿呀。愛綺綿嗎。\n');
+    assert.equal(off.k.judge.state().calls,3);
+    assert.equal(read(off).words.length,0);
+    assert(!mutations.some(k => k === 'keyfall.words' || k === 'keyfall.learn'));
+    off.k.judge.mode(false);
+    put({綺綿:entry(),zenvora:entry()});
+    original(page());
+    disk.delete('keyfall.words');
+
+    // 2. Only confirmed, different sentences count. Spellings share the first display form.
+    const c = page(), l = c.k.judge.learn, tables = c.inspect.readerTables();
+    c.element('learnToggle').onclick();
+    assert.equal(c.element('learnToggle').getAttribute('aria-pressed'),'true');
+    assert.match(c.element('privacy').textContent,/個人詞表/);
+    model(c,t=>part(warm(t.includes('很')?'很時綿了':t.includes('时')?'时绵':'時綿'),warm('Zenvora')));
+    send(c,'初春愛很時綿了 Zenvora。\n仲夏愛时绵 Zenvora。\n');
+    assert.equal(read(c).pending,2);
+    assert.equal(read(c).active,0);
+    c.k.judge.mode(false); c.k.reset(3);
+    send(c,'時綿 Zenvora。');
+    assert.deepEqual(words(c),[]);
+    c.k.judge.mode(true);
+    send(c,'深秋愛時綿 Zenvora。');
+    assert.equal(read(c).active,0);
+    c.k.feed('\n');
+    assert.equal(read(c).active,2);
+    assert.match(c.element('toast').textContent,/花學會了「zenvora」/);
+    assert.deepEqual(read(c).words[0],{word:'時綿',count:3,f:1,v:2,reading:{v:2,a:1,c:2,f:1}});
+    assert.deepEqual(c.inspect.readerTables(),tables);
+    c.k.judge.mode(false);
+    const learnedDisk = disk.get('keyfall.words');
+    assert(!/初春|仲夏|深秋/.test(learnedDisk));
+    assert.deepEqual(JSON.parse(learnedDisk),{v:1,w:{時綿:entry(),zenvora:entry()}});
+    const fresh = page();
+    fresh.k.reset(1); send(fresh,'时绵 ZENVORA。');
+    assert.deepEqual(words(fresh).sort(),['ZENVORA','时绵']);
+    assert.equal(fresh.k.judge.state().calls,0);
+    fresh.k.judge.learn.enable(false); fresh.k.reset(1); send(fresh,'時綿 Zenvora。');
+    assert.deepEqual(words(fresh),[]);
+    assert.equal(disk.get('keyfall.words'),learnedDisk);
+    fresh.k.judge.learn.enable(true); send(fresh,'時綿。');
+    assert.deepEqual(words(fresh),['時綿']);
+
+    // 3. A duplicate with new context still costs a request. A cache hit after clear costs none.
+    l.clear(); c.k.reset(2); model(c,()=>part(warm('時綿'),warm('時綿')));
+    const calls = c.k.judge.state().calls;
+    send(c,'愛時綿時綿。\n  愛時綿時綿。\n');
+    assert.equal(c.k.judge.state().calls,calls+2);
+    assert.equal(votes(c),1);
+    l.clear(); c.k.reset(2); send(c,'愛時綿時綿。\n');
+    assert.equal(c.k.judge.state().calls,calls+2);
+    assert.equal(votes(c),0);
+
+    // 4. Check raw fields, including values llmPart would have repaired.
+    const reject = (text, raw, reply={}) => {
+      c.k.judge.oracle(() => uReply([raw],reply));
+      const n = c.k.judge.state().calls;
+      send(c,'愛'+text+'。\n');
+      assert.equal(c.k.judge.state().calls,n+1,text);
+      assert.deepEqual(read(c).words,[],text+JSON.stringify(raw));
+    };
+    let i = 0;
+    const bad = (values, word=warm('時綿'), reply) => reject(++i+'時綿',{...part(word),...values},reply);
+    for (const values of [{gap:1},{gap:'0'},{gap:undefined},{surface:undefined},{surface:[]},{open:true},
+      {open:undefined},{arc:'轉折'},{arc:undefined}]) bad(values);
+    bad({},warm('時綿'),{para:{turn:1}});
+    for (const values of [{role:'象'},{role:'轉'},{role:undefined},{f:'無'},{f:'哀'},{f:'瞎'},{v:0,a:1},{v:'89'},
+      {v:undefined},{a:undefined},{c:undefined},{t:'沐嵐'}]) bad({},{...warm('時綿'),...values});
+    for (const t of ['不時綿','我時綿','時綿嗎','東西','開心','很開心','時愛','happy','the','haha','時綿綺綿綿','時A綿','new word','xy','a'.repeat(25)]) reject(t,part(warm(t)));
+    for (const neg of ['沒','不會','並非']) reject(neg+'時綿',part(warm('時綿')));
+    for (const neg of ['not','hardly',"isn't"]) reject(neg+' Zenvora',part(warm('Zenvora')));
+
+    // 5. Re-read before settlement, after a visibility flush, and across a delayed paragraph.
+    const revise = () => uReply([uPart('哀',-90,40)],{revise:[{n:1,f:'哀',v:-90,a:40}]});
+    for (const event of ['', 'visibilitychange', 'pagehide']) {
+      c.k.reset(3); model(c);
+      send(c,'春'+event+'愛時綿。');
+      assert.equal(votes(c),0);
+      if (event) {
+        c.platform.document.hidden = true; c.dispatch(event); c.platform.document.hidden = false;
+        assert.equal(votes(c),1);
+      }
+      c.k.judge.oracle(revise);
+      send(c,'其實很難過。\n');
+      assert.equal(votes(c),0);
+    }
+    let resolve;
+    const delayed = () => c.k.judge.oracle(() => new Promise(done => { resolve = done; }));
+    const answer = async () => { resolve(uReply([part(warm('時綿'))])); await Promise.resolve(); };
+    delayed(); send(c,'遲來的時綿。\n'); await answer();
+    assert.equal(votes(c),1);
+    send(c,'過期的時綿。\n'); c.k.judge.mode(false); await answer();
+    assert.equal(votes(c),1,'epoch invalidated the request');
+    l.clear(); model(c); send(c,'推移愛時綿。'+'愛。'.repeat(12));
+    assert.equal(votes(c),1,'shifted out of the paragraph');
+    send(c,'換模式前愛時綿。'); c.k.judge.mode(false);
+    assert.equal(votes(c),2,'settled');
+
+    l.clear(); model(c);
+    send(c,'尚未入帳愛時綿。');
+    l.enable(false); l.enable(true); c.k.feed('\n');
+    assert.equal(votes(c),0,'turning off discards pending evidence');
+    delayed(); send(c,'尚在等待愛時綿。');
+    l.enable(false); l.enable(true); await answer(); c.k.feed('\n');
+    assert.equal(votes(c),0,'a prior request cannot resume collection');
+    model(c,t=>part(uWord('時綿','喜',t.includes('春')?50:98,t.includes('夏')?99:0,'情',t.includes('秋')?'水':'無')));
+    send(c,'春日愛時綿。\n夏日愛時綿。\n秋日愛時綿。\n');
+    assert.deepEqual(JSON.parse(l.export()).w.時綿.g['1:1'],[3,5/3,2/3,1]);
+    assert.deepEqual(read(c).words[0].reading,{v:2,a:1,c:1,f:1});
+
+    // 6. Three of four is enough, three of five is not. New consensus revives the word.
+    l.clear(); model(c,t=>part(t.includes('冷') ? uWord('時綿','哀',-80,40) : warm('時綿')));
+    const vote = (n,side='暖') => send(c,n+side+'愛時綿。\n');
+    for (let n=1;n<=3;n++) vote(n);
+    vote(4,'冷'); assert.equal(read(c).active,1);
+    vote(5,'冷'); assert.equal(read(c).active,0);
+    c.k.judge.mode(false); c.k.reset(4); send(c,'時綿。'); assert.deepEqual(words(c),[]);
+    c.k.judge.mode(true);
+    for (let n=6;n<=8;n++) vote(n);
+    assert.equal(read(c).active,1);
+    assert.deepEqual(JSON.parse(l.export()).w.時綿.g,{'1:1':[6,2,1,2],'6:-1':[2,-2,1,0]});
+    for (let n=9;n<=24;n++) vote(n);
+    assert.equal(votes(c),24);
+    send(c,'再愛時綿。'); c.dispatch('pagehide');
+    assert.equal(votes(c),12);
+    c.k.judge.oracle(revise); send(c,'其實受傷了。\n');
+    assert.equal(votes(c),24,'revision restores the pre-halving counts');
+
+    // 7. The same reader retains a paused Han prefix and withdraws a Latin preview.
+    disk.set('keyfall.words',learnedDisk); c.k.judge.mode(false);
+    const live = page(), {k} = live;
+    const reset = (text='') => { k.reset(9); if (text) send(live,text); };
+    reset('時'); k.advance(.8); send(live,'綿。');
+    assert.deepEqual(words(live),['時綿']);
+    for (const sep of ['\n','，','a','愛']) {
+      reset('時'+sep+'綿。');
+      assert(!words(live).includes('時綿'),sep);
+    }
+    for (const neg of ['不','沒有','並非']) {
+      reset(neg+'時綿。');
+      assert(!words(live).includes('時綿'),neg);
+    }
+    reset('雖然時綿，');
+    assert.deepEqual(live.inspect.learnProse(),[.45,.45]);
+    send(live,'但是時綿。');
+    assert.deepEqual(live.inspect.learnProse(),[.45*.38*.88+2*1.9,.45*.38*.88+1.9]);
+    reset('Zenvora'); k.advance(1);
+    assert.deepEqual(words(live),['Zenvora']);
+    send(live,'ble ');
+    assert.deepEqual(words(live),[]);
+    assert(!state(live).flowers.some(f=>f.sem.n));
+    assert.deepEqual(live.inspect.learnProse(),[0,0]);
+    reset('not Zenvora!'); assert.equal(state(live).flowers.find(f=>f.sem.n).sem.v,-2);
+    reset('very Zenvora!'); assert.equal(state(live).flowers.find(f=>f.sem.n).sem.a,2);
+    assert.deepEqual(k.read('時綿 Zenvora'),[]);
+    assert.equal(k.prose('時綿 Zenvora').v,0);
+    const keys = 'ji3rup wu0 cp3d9 vup ';
+    const fixed = () => {
+      reset('開心。愛。時綿 Zenvora。');
+      return [k.zhuyin(keys),k.pot.words().slice(0,k.pot.words().indexOf('雨')+1),live.inspect.readerTables()];
+    };
+    const before = fixed();
+    assert.equal(before[0].heard,'我今天很開心');
+    assert.deepEqual(before[1],['時綿','愛','開心','雨']);
+    k.judge.learn.enable(false); assert.deepEqual(fixed(),before);
+    k.judge.learn.enable(true);
+    model(live); reset(keys+'。'); k.advance(2);
+    assert.equal(k.judge.state().calls,0);
+    assert(state(live).zhuyin>0);
+    reset('愛時綿。');
+    assert.deepEqual(words(live),['時綿*'],'only the model played');
+    k.judge.oracle(()=>null); reset('愛時綿！');
+    assert.deepEqual(words(live).sort(),['愛','時綿'].sort(),'lexicon shadow played on failure');
+    k.judge.mode(false);
+
+    reset('Zenvora'); k.advance(1);
+    assert.deepEqual(words(live),['Zenvora']);
+    k.judge.learn.enable(false);
+    assert.deepEqual(words(live),[],'a disabled personal preview is withdrawn');
+    k.judge.learn.enable(true);
+    const paste = text => live.dispatch('paste',{preventDefault(){},clipboardData:{getData:()=>text}});
+    reset(); paste('時綿 Zenvora。'); k.advance(1);
+    assert.deepEqual(words(live),[]);
+    const prePaste = votes(live);
+    model(live); paste('貼上的愛時綿。\n'); k.advance(.1);
+    assert.equal(votes(live),prePaste,'pasting does not train the dictionary');
+    k.judge.mode(false);
+    put({asdfjkl:entry()});
+    const noise = page(); model(noise);
+    send(noise,'asdfjkl!');
+    assert.equal(noise.k.judge.state().calls,0,'a personal match never sends a noise-only fragment');
+    assert.deepEqual(words(noise),['asdfjkl']);
+    noise.k.judge.mode(false);
+
+    // 8. Exercise the real playback paths with a word in the first line of the demo.
+    put({時綿:entry(),zenvora:entry(),時候:entry()});
+    const text = '時綿 Zenvora。', play = async on => {
+      disk.set('keyfall.learn',on?'1':'0');
+      const p = page({sessionByte:42}), {k} = p, result = [];
+      const capture = () => result.push([words(p),state(p).flowers.map(f=>f.sem),state(p).scenes,k.judge.read(),state(p).typed]);
+      const initial = k.judge.learn.export();
+      k.reset(9); k.scene('wave',0); send(p,text); capture();
+      assert(state(p).scenes.length);
+      k.reset(9); result.push(k.analyze(text));
+      k.article(text,true); k.advance(9); assert(state(p).article.done); capture();
+      k.demo('congcong'); k.advance(9); assert(state(p).demo.typed>=12); capture();
+      k.demo(null);
+      model(p); k.reset(9); k.scene('wave',0); send(p,'時綿。');
+      assert.equal(k.judge.state().calls,0);
+      assert(await k.judge.article(text,true)); k.advance(9);
+      assert(state(p).article.done && k.judge.state().calls>0); capture();
+      p.dispatch('pagehide');
+      assert.equal(k.judge.learn.export(),initial);
+      k.judge.mode(false);
+      return result;
+    };
+    assert.deepEqual(await play(false),await play(true));
+    const view = async on => {
+      disk.set('keyfall.learn',on?'1':'0');
+      const access = [], data = {v:1,t:text,seed:7,quick:true};
+      const p = page({hash:'#s=u'+Buffer.from(JSON.stringify(data)).toString('base64url'),reads:access,mutations:access,network:access});
+      for (let n=0;n<100 && !p.k.share.state().data;n++) await sleep(2);
+      assert.equal(p.k.share.state().phase,'sealed');
+      p.element('shareStart').onclick(); p.k.advance(12);
+      assert(state(p).article.done);
+      p.dispatch('pagehide'); p.dispatch('storage',{key:'keyfall.learn',newValue:'1'});
+      assert.deepEqual(access,[]);
+      assert.deepEqual(read(p),{on:false,active:0,pending:0,words:[]});
+      return [words(p),state(p).flowers.map(f=>f.sem),p.k.judge.read()];
+    };
+    assert.deepEqual(await view(false),await view(true));
+    const a=client();
+    disk.set('keyfall.learn','0'); disk.delete('keyfall.words');
+    const b=client();
+    assert(read(a).active && !read(b).active);
+    assert(await a.k.join(0,'小春')); assert(await b.k.watch());
+    await type(a,text); await advance([a,b],1600);
+    agree([a,b]); assert.equal(state(a).typed,Array.from(text).length);
+    assert(!state(a).flowers.some(f=>f.sem.n));
+    await b.k.leave(); await a.k.leave();
+
+    // 9. Persistence, partial corruption, eviction, and storage events from a second tab.
+    disk.set('keyfall.learn','1'); disk.set('keyfall.words','{');
+    assert.equal(read(page()).active,0);
+    put({時綿:entry(),沐嵐:entry(2,today-120),瓔珞:entry(3,today-180),東西:entry(),happy:entry(),
+      'not a word':entry(),'<b>':entry(),曦綿:null,啁啾:entry(25),綺綿:{g:{'1:1':[3,9,0,0]},d:today},
+      榛綿:{g:{'1:1':[3,1,1,99],'6:-1':[1,-1,0,0]},d:today},後綿:entry(3,today+1)});
+    const valid = page();
+    assert.deepEqual(read(valid).words.map(w=>w.word),['時綿','瓔珞','榛綿']);
+    assert.equal(votes(valid,'榛綿'),1);
+    const many = Object.fromEntries(Array.from({length:500},(_,n)=>['曦'+String.fromCodePoint(0x20000+n),entry()]));
+    put({...many,時綿:entry(3,today-200),瓔珞:entry(1,today-1),沐嵐:entry(1,today-5)});
+    const full = read(page());
+    assert.equal(full.words.length,500);
+    assert.equal(full.active,500);
+    assert(!full.words.some(w=>w.word==='時綿'));
+    put({時綿:entry(3,today-121),沐嵐:entry(1),瓔珞:entry(1,today-3),...Object.fromEntries(Object.entries(many).slice(0,498))});
+    const trimmed = page();
+    assert.equal(votes(trimmed,'沐嵐'),1);
+    assert.equal(votes(trimmed,'瓔珞'),0);
+    assert.equal(votes(trimmed),3);
+    const denied = page({deny:true});
+    denied.k.judge.learn.enable(true); model(denied);
+    send(denied,'甲愛時綿。\n乙愛時綿。\n丙愛時綿。\n');
+    assert.equal(read(denied).active,1);
+    denied.k.judge.mode(false); denied.k.reset(9); send(denied,'時綿。');
+    assert.deepEqual(words(denied),['時綿']);
+    put({時綿:entry(1)});
+    const tab = page(), second = page();
+    model(tab); model(second);
+    send(tab,'第一頁愛時綿。\n'); send(second,'第二頁愛時綿。\n');
+    assert.equal(votes(second),3,'merge with the latest record');
+    send(second,'提早入帳愛時綿。'); second.dispatch('pagehide');
+    send(tab,'別頁愛時綿。\n');
+    assert.equal(votes(tab),5);
+    second.k.judge.oracle(revise); send(second,'其實很冷。\n');
+    assert.equal(votes(second),4,'keep the other tab’s vote across revision');
+    model(second);
+    send(second,'等待入帳愛時綿。');
+    tab.k.judge.learn.clear();
+    second.dispatch('storage',{key:'keyfall.words',newValue:disk.get('keyfall.words')});
+    second.k.feed('\n');
+    assert.equal(votes(second),0);
+    tab.k.judge.learn.enable(false);
+    second.dispatch('storage',{key:'keyfall.learn',newValue:'0'});
+    assert.equal(read(second).on,false);
+    send(second,'不該儲存愛時綿。\n');
+    assert.equal(read(second).words.length,0);
+    second.k.judge.mode(false);
+
+    // 10. UI deletion, pending and in-flight evidence, plain JSON export, and the seeded stream.
+    disk.set('keyfall.learn','1'); put({沐嵐:entry(1),時綿:entry()});
+    const downloads=[], ui=page({downloads}), {element}=ui;
+    element('learnDetails').open=true; element('learnDetails').ontoggle();
+    assert.match(element('learnList').children[0].children[0].textContent,/時綿.*喜.*冷暖\s2.*3\s次/);
+    const del=element('learnList').children[0].children[1];
+    assert.match(del.getAttribute('aria-label'),/時綿/);
+    element('learnExport').onclick();
+    assert.equal(downloads[0][0],'keyfall-words.json');
+    assert.equal(ui.k.judge.learn.export(),disk.get('keyfall.words'));
+    model(ui); send(ui,'這一句愛時綿。'); del.onclick(); ui.k.feed('\n');
+    assert.equal(votes(ui),0);
+    assert(!disk.get('keyfall.words').includes('時綿'));
+    send(ui,'這一句也愛時綿。');
+    ui.k.judge.oracle(()=>new Promise(done=>{resolve=done;})); send(ui,'尚未回來愛時綿。');
+    element('learnClear').onclick(); assert.equal(read(ui).pending,1);
+    element('learnClear').onclick(); await answer(); ui.k.feed('\n');
+    assert.deepEqual(JSON.parse(disk.get('keyfall.words')),{v:1,w:{}});
+    assert(element('learnClear').disabled && element('learnExport').disabled);
+    ui.k.judge.mode(false); ui.k.reset(9); send(ui,'時綿。');
+    assert.deepEqual(words(ui),[]);
+    put({時綿:entry(),zenvora:entry()});
+    const sequence = on => {
+      const p = page(); p.k.judge.learn.enable(on); p.k.reset(42);
+      const result = [];
+      for (const s of ['愛時綿。','Zenvora!','時綿。','開心。']) {
+        send(p,s);
+        result.push([p.platform.draws,p.inspect.fallerStarts().map(f=>f.x)]);
+      }
+      assert.equal(p.k.judge.state().calls,0);
+      assert.equal(words(p).includes('時綿'),on);
+      return result;
+    };
+    assert.deepEqual(sequence(true),sequence(false));
+    console.log('Passed learn: default off, evidence, deduplication, filters, revisions, consensus, live reading, isolation, storage, erasure and seeded draws.');
+  } finally {
+    disk.clear();
+    for (const [key,value] of saved) disk.set(key,value);
+  }
+}
+
 async function testUndertone() {
   const {k, element} = client(false, true, {benchmark: true});
   const J = () => k.judge.state(), L = () => k.life.state(), S = () => state({k});
@@ -7097,6 +7468,7 @@ async function main() {
   testRhythm();
   testArticle();
   await testJudge();
+  await testLearn();
   await testUndertone();
   await testLife();
   await testFace();
@@ -7252,7 +7624,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {smoothMotion:testSmoothMotion,pourPot:testPourPot,ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
+  const only = {learn:testLearn,smoothMotion:testSmoothMotion,pourPot:testPourPot,ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {

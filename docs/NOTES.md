@@ -717,3 +717,14 @@ Claude 已在內建瀏覽器（Chrome）驗收桌機與手機的逐格畫面、�
   - **花頭的點擊位置**：萎縮或缺水時莖會往外彎（`renderBowScale`），但 `headX`／`headWorldX`、水珠爬升路線與 `flowerScreenPoint` 仍用舊的 `bowScale`，點擊、澆花與牽線會落在花的內側。現在全部改用 `renderBowScale`，點擊用的半徑與抬升量也一併乘上 `formScale`。
   - **退場時落到的水珠**：`deliver` 原本把舊花已滿的 `steps` 記給 `budSteps`，新花會一出生就全開；而且換上新花時 `grains` 為 `null`，同一格的 `materialVisibility` 會出錯。現在 `budSteps` 只算新花自己得到的，退場中的花不再呼叫 `openTo`，換花當下就補算花粉。以目前的速度（水珠 0.78 秒、退場約 0.47 秒）正常使用碰不到，屬於預防。
   - `testSmoothMotion` 新增這兩項斷言；Carbon 原版兩項都不會通過。
+
+## Spec v3.9　個人詞表，花從模型那裡學會新詞
+
+規格見 `docs/SPEC-v3.9-personal-words.md`。由 Codex（gpt-6.3-astra）實作，Claude 寫規格、審查並驗收。功能預設關閉。版本 `v3.9`，離線快取 `v62`。
+
+- **從現場判讀學詞**。只有自己用鍵盤或輸入法打的字會帶當次開關的編號。`learnLive` 限定讀字和收集的範圍。直接貼上、水壺、桌上物品、文章、示範、房間、觀看連結與往返檔都不採用。注音鍵還原的字也不接個人詞。模型的提示詞、回傳格式與請求次數不變。
+- **收集與改讀**。`llmRequest` 把即時片段從 `pending` 改為 `model` 時，`learnEvidence` 檢查原始回應。詞要通過詞形、否定、內建讀字和情感類型檢查。證據先掛在片段，換段、擠出段落、`llmSettle` 或頁面隱藏時由 `learnFlush` 入帳。已經換段才回來的片段直接入帳，作廢的請求仍由 `llm.epoch` 擋掉。`learnRevoke` 撤掉改讀句的證據，若已入帳就從那一票之前重算，連同後來的意象與票數減半一起處理。
+- **啟用與停用**。依情感類型和冷暖正負號分組，保留次數、冷暖與張力的平均、最後一次意象。`learned` 每次重算，最多票的一組至少三票且占四分之三，才取四捨五入的整數讀數。超過二十四票時各組票數減半捨去。繁簡用 `simplify` 比對，詞表留第一次的寫法。
+- **讀字**。`emitWord.plain` 把連續未讀的漢字交給 `learnHan`，最多回看四字。換行不增加 `serial`，所以 `soloBoundary` 另清掉前綴。中文停筆保留未讀字，命中後走 `emitChinese`。英文由 `finishLatin` 在 `evaluateRun` 落空後問 `emitWord.personal`，暫讀沿用 `provisional.undo`。模型等待時一樣走 `llmShadow`，原本會擋下的亂打片段仍由辭典代讀。共用詞表、斷詞、注音表與水壺選詞規則不變。
+- **保存與刪除**。`keyfall.learn` 存開關，`keyfall.words` 存第一版詞表。原句只在分頁記憶體裡去重，不寫入原句或雜湊。合併前重讀、逐項驗證，最多五百詞，先淘汰最久沒更新的候選，觀察滿一百二十天沒有新證據就移除。分頁間用 `storage` 同步，寫入失敗時沿用記憶體。判讀面板可逐詞刪除、按兩次清空或下載 `keyfall-words.json`。關閉與重新播種都保留詞表。
+- **測試**。`node tests/test-room.js --only learn` 用模擬平台與 `__kf.judge.oracle` 覆蓋規格第八節十項，另測過期回應、跨分頁改讀、票數減半後扣回和關閉時撤銷暫讀。關閉時比對 v3.8 的固定種子花束雜湊、讀數與亂數取用次數。模擬平台沒有實際排版或螢幕閱讀器，手機換行和朗讀仍待實機確認。
