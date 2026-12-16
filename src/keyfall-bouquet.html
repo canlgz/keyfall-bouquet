@@ -549,7 +549,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     <div id="cardJudge" hidden></div>
   </aside>
   <div class="bar bottom" id="bottomBar">
-    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.7 · 2026-12-15</span></div>
+    <div class="stats"><span>字元 <b id="sCount">0</b></span><span>花朵 <b id="sFlowers">5</b></span><span id="sEcoWrap" hidden>生態 <b id="sEco"></b></span><span id="sRhythmWrap" hidden>節奏 <b id="sRhythm"></b></span><span id="sJudgeWrap" hidden>判讀 <b id="sJudge"></b></span><span class="ver" id="sVersion">v3.8 · 2026-12-16</span></div>
     <div class="meters"><progress id="energy" aria-label="綻放能量" max="1" value="0"></progress><progress hidden id="water" aria-label="水分" max="1" value="1"></progress></div>
   </div>
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -586,7 +586,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       <p>一朵花讀過好幾類時，以最近讀得最多的一類為準；換花時舊花先收攏，新花從同一個位置開出來，顏色也往那種花的本色靠。還沒讀到帶情感的字的花，以及彩蛋花，維持原本的花形。點一朵花，卡片上的「花種」會寫出它現在是哪一種。詞表裡點名的字照詞表歸類，其餘的字由冷暖、張力與意象推定；「不」「很」這類修飾會跟著改：不開心歸到哀，不難過歸到靜。</p>
       <h3>造景與共感</h3>
       <p>除了隨文章生態自然長出成套的伴生器物，也可按「造景」指定物品放到桌上的光圈直接寫入；隨手亂打的字元僅補充基本水分，不產生花語生態。多人同桌時，十幾秒內寫下相近冷暖或意象的字會產生共感微光與連線。</p>
-      <p class="buildMeta">版本 <b id="legendVer">v3.7 · 2026-12-15</b></p>
+      <p class="buildMeta">版本 <b id="legendVer">v3.8 · 2026-12-16</b></p>
     </section>
     <section id="judgeBox" hidden>
       <p>花怎麼讀你寫的字，有兩種方式，隨時可以換。</p>
@@ -614,7 +614,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
 <script>
 (() => {
   const el = (id) => document.getElementById(id);
-  const BUILD_VERSION = 'v3.7', BUILD_DATE = '2026-12-15', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
+  const BUILD_VERSION = 'v3.8', BUILD_DATE = '2026-12-16', BUILD_LABEL = BUILD_VERSION + ' · ' + BUILD_DATE;
   if (el('sVersion')) el('sVersion').textContent = BUILD_LABEL;
   if (el('legendVer')) el('legendVer').textContent = BUILD_LABEL;
   const panel = el('panel');
@@ -1288,39 +1288,132 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     return finish(m);
   }
 
+  const slotLight = (slot) => 1 + .085 * Math.cos(slot * 7.19988 + .4);
+  const lookingBack = () => article !== null && article.view !== null;
+  const ECO_SOLO_LUSH_MS = 680, ECO_SOLO_WILT_MS = 820;
+  const visualEco = {
+    ready: false, at: 0, span: ECO_SOLO_LUSH_MS,
+    v: 0, a: 0, depth: 0, vitality: 0, flourish: 0, wilt: 0,
+    fv: 0, fa: 0, fdepth: 0, fflourish: 0, fwilt: 0,
+    tv: 0, ta: 0, tdepth: 0, tflourish: 0, twilt: 0
+  };
+  function resetVisualEco() {
+    visualEco.ready = false;
+  }
+  function stepVisualEco(dt) {
+    const target = ecologySummary();
+    if (!visualEco.ready || MOTION < 1 || lookingBack() || thread?.fast || (article && !thread && !inRoom())) {
+      visualEco.v = visualEco.fv = visualEco.tv = target.v;
+      visualEco.a = visualEco.fa = visualEco.ta = target.a;
+      visualEco.depth = visualEco.fdepth = visualEco.tdepth = target.depth;
+      visualEco.flourish = visualEco.fflourish = visualEco.tflourish = target.flourish;
+      visualEco.wilt = visualEco.fwilt = visualEco.twilt = target.wilt;
+      visualEco.vitality = target.vitality;
+      visualEco.at = simTime;
+      visualEco.ready = true;
+      return;
+    }
+    if (target.v !== visualEco.tv || target.a !== visualEco.ta || target.depth !== visualEco.tdepth ||
+        target.flourish !== visualEco.tflourish || target.wilt !== visualEco.twilt) {
+      visualEco.fv = visualEco.v; visualEco.fa = visualEco.a; visualEco.fdepth = visualEco.depth;
+      visualEco.fflourish = visualEco.flourish; visualEco.fwilt = visualEco.wilt;
+      visualEco.tv = target.v; visualEco.ta = target.a; visualEco.tdepth = target.depth;
+      visualEco.tflourish = target.flourish; visualEco.twilt = target.wilt;
+      visualEco.span = target.wilt > visualEco.wilt + .005 ? ECO_SOLO_WILT_MS : ECO_SOLO_LUSH_MS;
+      visualEco.at = simTime - Math.max(0, dt * 1000);
+    }
+    if (dt <= 0 && simTime === visualEco.at) return;
+    const t = smooth(clamp01((simTime - visualEco.at) / visualEco.span));
+    if (t >= 1) {
+      visualEco.v = target.v; visualEco.a = target.a; visualEco.depth = target.depth;
+      visualEco.flourish = target.flourish; visualEco.wilt = target.wilt;
+      visualEco.vitality = target.vitality;
+      return;
+    }
+    visualEco.v = visualEco.fv + (visualEco.tv - visualEco.fv) * t;
+    visualEco.a = visualEco.fa + (visualEco.ta - visualEco.fa) * t;
+    visualEco.depth = visualEco.fdepth + (visualEco.tdepth - visualEco.fdepth) * t;
+    visualEco.flourish = visualEco.fflourish + (visualEco.tflourish - visualEco.fflourish) * t;
+    visualEco.wilt = visualEco.fwilt + (visualEco.twilt - visualEco.fwilt) * t;
+    visualEco.vitality = visualEco.flourish - visualEco.wilt;
+  }
+  function displayedEco() {
+    const base = ecologySummary();
+    if (!visualEco.ready || MOTION < 1 || lookingBack() || thread?.fast) return base;
+    return {
+      ...base,
+      v: visualEco.v, a: visualEco.a, depth: visualEco.depth,
+      vitality: visualEco.vitality, flourish: visualEco.flourish, wilt: visualEco.wilt
+    };
+  }
+  function turnFold(f) {
+    if (f.turnAt === undefined) return 1;
+    const p = clamp01((simTime - f.turnAt) / LOOK_TURN);
+    return 1 - .82 * smooth(Math.sin(Math.PI * p));
+  }
   function posedHead(f, spread) {
-    const eco = thread ? f.climate : f.roomClimate || ecologySummary(), hold = brambleHooks[f.slot];
+    const eco = thread ? f.climate : f.roomClimate || displayedEco(), hold = brambleHooks[f.slot];
     const multi = ecoLayer.enabled && (thread || inRoom()) && multiAuthor();
-    const wiltCurl = eco.wilt && !hold
-      ? (multi ? smooth(clamp01((eco.wilt - .07) / .28)) : Math.round(eco.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5)) * 100) / 100)
+    const rawWilt = eco.wilt && !hold
+      ? (multi ? smooth(clamp01((eco.wilt - .07) / .28)) : clamp01(eco.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5))))
       : 0;
+    const wiltCurl = MOTION < 1 ? Math.round(rawWilt * 100) / 100 : Math.round(rawWilt * 2000) / 2000;
     const flourish = thread && sharePhase === 'bloom' ? Math.sin(Math.PI * shareElapsed / 6) ** 2 : 0;
-    const spreadAtRest = thread && article?.bloomed ? f.goal : f.open;
+    const retiring = f.replacement ? smooth(clamp01(f.s)) : 1;
+    const spreadAtRest = (thread && article?.bloomed ? f.goal : f.open) * turnFold(f) * (.35 + .65 * retiring);
     const wiltScale = multi ? .62 : .34;
-    const open = (spreadAtRest + (1-spreadAtRest)*flourish) * (1 - .78 * visualDry) * (1 - wiltScale * wiltCurl);
-    const model = (f.size < 0.4 ? smallHeads : heads)[f.shown || f.kind];
-    if (open >= 1 && spread === 1) return model;
-    if (f.poseAt === open && f.poseWidth === spread && f.pose) return f.pose;
+    const open = (spreadAtRest + (1 - spreadAtRest) * flourish) * (1 - .78 * visualDry) * (1 - wiltScale * wiltCurl);
+    const shrivel = Math.round(clamp01(.55 * wiltCurl + .85 * visualDry + (f.replacement ? .55 * (1 - retiring) : 0)) * 1000) / 1000;
+    const shownKind = f.shown || f.kind;
+    const model = (f.size < 0.4 ? smallHeads : heads)[shownKind];
+    if (open >= 1 && spread === 1 && shrivel === 0) return model;
+    if (f.poseAt === open && f.poseWidth === spread && f.poseShrivel === shrivel && f.pose) return f.pose;
     if (!f.pose) f.pose = { ...model, vertices: model.vertices.slice() };
     const src = model.vertices,
       dst = f.pose.vertices;
+    const isBell = shownKind === 'bell';
+    const coreScale = open >= .85 ? 1 : .54 + .46 * smooth(clamp01(open / .85));
     for (let k = 0; k < model.layers.length; k++) {
       const layer = model.layers[k];
-      if (!layer.reach) continue;
       const end = model.layers[k + 1]?.start ?? src.length;
+      if (!layer.reach) {
+        if (coreScale === 1) {
+          for (let i = layer.start; i < end; i += 7) {
+            dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2];
+            dst[i + 3] = src[i + 3]; dst[i + 4] = src[i + 4]; dst[i + 5] = src[i + 5];
+          }
+        } else {
+          for (let i = layer.start; i < end; i += 7) {
+            dst[i] = src[i] * coreScale;
+            dst[i + 1] = src[i + 1] * coreScale;
+            dst[i + 2] = src[i + 2];
+            dst[i + 3] = src[i + 3]; dst[i + 4] = src[i + 4]; dst[i + 5] = src[i + 5];
+          }
+        }
+        continue;
+      }
       const opened = smooth(clamp01((open - 0.56 * (layer.reach - 0.24)) / 0.57));
-      const width = (0.24 + 0.76 * opened) * spread,
-        lift = (1 - opened) * 0.76;
+      const width = (0.24 + 0.76 * opened) * spread * (1 - .10 * shrivel),
+        lift = (1 - opened) * (isBell ? 0.28 : 0.76 - 0.32 * shrivel),
+        sag = isBell ? 0 : 0.15 * shrivel,
+        curlTwist = 0.18 * shrivel * (1 - .45 * opened);
       for (let i = layer.start; i < end; i += 7) {
-        const x = src[i],
-          y = src[i + 1],
-          r = Math.sqrt(x * x + y * y) || 0.001;
+        const sx = src[i],
+          sy = src[i + 1],
+          r = Math.sqrt(sx * sx + sy * sy) || 0.001;
+        let x = sx, y = sy;
+        if (curlTwist > 1e-4) {
+          const tw = curlTwist * r, ct = Math.cos(tw), st = Math.sin(tw);
+          x = sx * ct - sy * st;
+          y = sx * st + sy * ct;
+        }
         dst[i] = x * width;
         dst[i + 1] = y * width;
-        dst[i + 2] = src[i + 2] + lift * r;
+        const axial = lift - sag * r;
+        dst[i + 2] = src[i + 2] + axial * r;
         const nz = src[i + 5],
-          nx = (src[i + 3] - (nz * lift * x) / r) / width,
-          ny = (src[i + 4] - (nz * lift * y) / r) / width;
+          nx = (src[i + 3] - (nz * axial * x) / r) / width,
+          ny = (src[i + 4] - (nz * axial * y) / r) / width;
         const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
         dst[i + 3] = nx / length;
         dst[i + 4] = ny / length;
@@ -1329,6 +1422,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     }
     f.poseAt = open;
     f.poseWidth = spread;
+    f.poseShrivel = shrivel;
     return f.pose;
   }
 
@@ -1469,9 +1563,10 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   const leafStride = foliage.leafEnd / 16, leafDroops = new Float32Array(16);
   let foliagePose = -99, foliageStamp = '';
   function poseFoliage() {
-    const eco = ecologySummary();
+    const eco = displayedEco();
     const gain = eco.gain || 1;
-    const droop = Math.round(clamp(visualDry + .56 * eco.wilt * gain - .18 * eco.flourish * gain * (1 - visualDry), -.26, 1) * 200) / 200;
+    const droopSteps = MOTION < 1 ? 200 : 2000;
+    const droop = Math.round(clamp(visualDry + .56 * eco.wilt * gain - .18 * eco.flourish * gain * (1 - visualDry), -.26, 1) * droopSteps) / droopSteps;
     foliagePose = droop;
     const partitioned = ecoLayer.enabled && (thread || inRoom()) && multiAuthor() && flowers?.length > 0;
     if (!partitioned) {
@@ -1487,6 +1582,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       }
       return;
     }
+    const sectorSteps = MOTION < 1 ? 100 : 1000;
     let key = '';
     for (let k = 0; k < 16; k++) {
       const [cx, cz] = leafDirections[k];
@@ -1505,7 +1601,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         sum += w * local;
         weight += w;
       }
-      const d = Math.round((sum / weight) * 100) / 100;
+      const d = Math.round((sum / weight) * sectorSteps) / sectorSteps;
       leafDroops[k] = d;
       key += d + ',';
     }
@@ -1576,10 +1672,47 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
   const reflectingMaterials=[GLAZE,WOOD_BEAD].map(mat=>({
     mat, original:palette.slice(mat*PALETTE_SIZE,(mat+1)*PALETTE_SIZE)
   }));
-  let reflectedLight, reflectedShade, reflectedEcoStamp = 'seed/0';
-  function reflectReadings() {
-    const {light,shade}=livingLight();
-    if (light!==reflectedLight || shade!==reflectedShade) {
+  let reflectedLight, reflectedShade;
+  const shownReflect = { ready: false, light: 0, shade: 0 };
+  const foliageDye = {
+    ready: false,
+    lh: 153, ls: .48, ll: 1,
+    vh: 94, vs: .58, vl: 1,
+    sh: 104, ss: .42, sl: 1,
+    dlh: -999, dls: -1, dll: -1,
+    dvh: -999, dvs: -1, dvl: -1,
+    dsh: -999, dss: -1, dsl: -1
+  };
+  function resetMaterialEase() {
+    shownReflect.ready = false;
+    foliageDye.ready = false;
+  }
+  function dyeFlower(f, h, sat, light) {
+    dye(f.mat, h, sat / 100, light);
+    f.dyedHue = h;
+    f.dyedSat = sat;
+    f.dyedLight = light;
+  }
+  function reflectReadings(dt = 0) {
+    const raw = livingLight();
+    const snap = MOTION < 1 || dt <= 0 || lookingBack() || thread?.fast;
+    if (!shownReflect.ready || snap) {
+      shownReflect.light = raw.light;
+      shownReflect.shade = raw.shade;
+      shownReflect.ready = true;
+    } else {
+      const re = 1 - Math.exp(-dt * 5.2);
+      shownReflect.light += (raw.light - shownReflect.light) * re;
+      shownReflect.shade += (raw.shade - shownReflect.shade) * re;
+      if (Math.abs(raw.light - shownReflect.light) < 1e-4) shownReflect.light = raw.light;
+      if (Math.abs(raw.shade - shownReflect.shade) < 1e-4) shownReflect.shade = raw.shade;
+    }
+    const light = shownReflect.light, shade = shownReflect.shade;
+    const reflectChanged = reflectedLight === undefined || reflectedShade === undefined ||
+      (snap ? (light !== reflectedLight || shade !== reflectedShade)
+            : (Math.abs(light - reflectedLight) >= .0015 || Math.abs(shade - reflectedShade) >= .0015 ||
+               (light === raw.light && light !== reflectedLight) || (shade === raw.shade && shade !== reflectedShade)));
+    if (reflectChanged) {
       reflectedLight=light; reflectedShade=shade;
       for (const {mat,original} of reflectingMaterials) {
         for (let k=0;k<PALETTE_SIZE;k++) {
@@ -1592,26 +1725,63 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
         }
       }
     }
-    const eco = ecologySummary();
-    const stamp = eco.biome + '/' + eco.depth;
-    if (stamp !== reflectedEcoStamp) {
-      reflectedEcoStamp = stamp;
-      const spec = BIOMES[eco.biome] || BIOMES.spring, d = eco.depth;
-      const leafHue = d ? lerpHue(153, spec.leaf[0], d) : 153;
-      const leafSat = d ? .48 + (spec.leaf[1] - .48) * d : .48;
-      const leafLight = d ? 1 + (spec.leaf[2] - 1) * d : 1;
-      if (!d) {
-        dye(LEAF, 153, .48, 1);
-        dye(VEIN, 94, .58, 1);
-        dye(STEM, 104, .42, 1);
-      } else {
-        dye(LEAF, leafHue, leafSat, leafLight);
-        dye(VEIN, lerpHue(94, spec.vein[0], d), .58 + (spec.vein[1] - .58) * d, 1 + (spec.vein[2] - 1) * d);
-        dye(STEM, lerpHue(104, spec.stem[0], d), .42 + (spec.stem[1] - .42) * d, 1 + (spec.stem[2] - 1) * d);
-      }
+    const eco = displayedEco();
+    const spec = BIOMES[eco.biome] || BIOMES.spring, d = eco.depth;
+    const tlh = d ? lerpHue(153, spec.leaf[0], d) : 153;
+    const tls = d ? .48 + (spec.leaf[1] - .48) * d : .48;
+    const tll = d ? 1 + (spec.leaf[2] - 1) * d : 1;
+    const tvh = d ? lerpHue(94, spec.vein[0], d) : 94;
+    const tvs = d ? .58 + (spec.vein[1] - .58) * d : .58;
+    const tvl = d ? 1 + (spec.vein[2] - 1) * d : 1;
+    const tsh = d ? lerpHue(104, spec.stem[0], d) : 104;
+    const tss = d ? .42 + (spec.stem[1] - .42) * d : .42;
+    const tsl = d ? 1 + (spec.stem[2] - 1) * d : 1;
+    if (!foliageDye.ready || snap) {
+      foliageDye.lh = tlh; foliageDye.ls = tls; foliageDye.ll = tll;
+      foliageDye.vh = tvh; foliageDye.vs = tvs; foliageDye.vl = tvl;
+      foliageDye.sh = tsh; foliageDye.ss = tss; foliageDye.sl = tsl;
+      foliageDye.ready = true;
+    } else {
+      const fe = 1 - Math.exp(-dt * 3.4);
+      const easeH = (a, b) => {
+        const next = lerpHue(a, b, fe);
+        return Math.abs(((b - next + 540) % 360) - 180) < .03 ? b : next;
+      };
+      const easeV = (a, b) => {
+        const next = a + (b - a) * fe;
+        return Math.abs(b - next) < 1e-4 ? b : next;
+      };
+      foliageDye.lh = easeH(foliageDye.lh, tlh); foliageDye.ls = easeV(foliageDye.ls, tls); foliageDye.ll = easeV(foliageDye.ll, tll);
+      foliageDye.vh = easeH(foliageDye.vh, tvh); foliageDye.vs = easeV(foliageDye.vs, tvs); foliageDye.vl = easeV(foliageDye.vl, tvl);
+      foliageDye.sh = easeH(foliageDye.sh, tsh); foliageDye.ss = easeV(foliageDye.ss, tss); foliageDye.sl = easeV(foliageDye.sl, tsl);
+    }
+    const hueDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+    const leafMoved = hueDiff(foliageDye.lh, foliageDye.dlh) >= .15 || Math.abs(foliageDye.ls - foliageDye.dls) >= .0015 ||
+      Math.abs(foliageDye.ll - foliageDye.dll) >= .0015 ||
+      (foliageDye.lh === tlh && foliageDye.ls === tls && foliageDye.ll === tll &&
+       (foliageDye.dlh !== tlh || foliageDye.dls !== tls || foliageDye.dll !== tll));
+    if (leafMoved) {
+      foliageDye.dlh = foliageDye.lh; foliageDye.dls = foliageDye.ls; foliageDye.dll = foliageDye.ll;
+      dye(LEAF, foliageDye.lh, foliageDye.ls, foliageDye.ll);
       [42, 177, 321].forEach((h, s) => {
-        dye(CALYX_SEAT[s], lerpHue(leafHue, h, .38), clamp(leafSat * .86 + .06, .24, .52), .74 * leafLight);
+        dye(CALYX_SEAT[s], lerpHue(foliageDye.lh, h, .38), clamp(foliageDye.ls * .86 + .06, .24, .52), .74 * foliageDye.ll);
       });
+    }
+    const veinMoved = hueDiff(foliageDye.vh, foliageDye.dvh) >= .15 || Math.abs(foliageDye.vs - foliageDye.dvs) >= .0015 ||
+      Math.abs(foliageDye.vl - foliageDye.dvl) >= .0015 ||
+      (foliageDye.vh === tvh && foliageDye.vs === tvs && foliageDye.vl === tvl &&
+       (foliageDye.dvh !== tvh || foliageDye.dvs !== tvs || foliageDye.dvl !== tvl));
+    if (veinMoved) {
+      foliageDye.dvh = foliageDye.vh; foliageDye.dvs = foliageDye.vs; foliageDye.dvl = foliageDye.vl;
+      dye(VEIN, foliageDye.vh, foliageDye.vs, foliageDye.vl);
+    }
+    const stemMoved = hueDiff(foliageDye.sh, foliageDye.dsh) >= .15 || Math.abs(foliageDye.ss - foliageDye.dss) >= .0015 ||
+      Math.abs(foliageDye.sl - foliageDye.dsl) >= .0015 ||
+      (foliageDye.sh === tsh && foliageDye.ss === tss && foliageDye.sl === tsl &&
+       (foliageDye.dsh !== tsh || foliageDye.dss !== tss || foliageDye.dsl !== tsl));
+    if (stemMoved) {
+      foliageDye.dsh = foliageDye.sh; foliageDye.dss = foliageDye.ss; foliageDye.dsl = foliageDye.sl;
+      dye(STEM, foliageDye.sh, foliageDye.ss, foliageDye.sl);
     }
   }
   let lipHue = 351, lastLipHue = -100;
@@ -1657,16 +1827,17 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (turning) f.turnAt = simTime;
     else { f.shown = look; f.turnAt = undefined; f.pose = null; f.poseAt = -1; }
   }
-  const LOOK_TURN = 560;
-  // The old head draws in, the new one comes out of the same place.
+  const LOOK_TURN = 660;
+  // The old head folds in to a closed bud, swaps invisibly at the nadir, and opens as the new species.
   function lookScale(f) {
     if (f.turnAt === undefined) return 1;
     const p = (simTime - f.turnAt) / LOOK_TURN;
     if (p >= .5 && f.shown !== f.look) { f.shown = f.look; f.pose = null; f.poseAt = -1; }
-    if (p >= 1) { f.turnAt = undefined; return 1; }
-    return 1 - .42 * Math.sin(Math.PI * p);
+    if (p >= 1) { f.turnAt = undefined; f.pose = null; f.poseAt = -1; return 1; }
+    return 1 - .68 * smooth(Math.sin(Math.PI * p));
   }
   function updateFamily(f, immediate = false) {
+    if (f.replacement) return;
     updateLook(f, immediate);
     const cat = dominant(f.sem);
     if (f.cat === cat && !immediate) return;
@@ -3318,14 +3489,14 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     if (a.view !== null) return a.sentences[a.view].eco;
     if (a.at < 0) return null;
     const target = a.sentences[a.at].eco;
-    const step = MOTION < 1 || !a.from ? 16 : Math.round(clamp01((simTime - a.since) / 2400) * 16);
-    if (step >= 16) return target;
-    if (a.mixKey === a.at * 17 + step) return a.mix;
+    const step = MOTION < 1 || !a.from ? 240 : Math.round(clamp01((simTime - a.since) / 2400) * 240);
+    if (step >= 240) return target;
+    if (a.mixKey === a.at * 241 + step) return a.mix;
     // Ease the numbers across; the name and the weather change over at the halfway mark.
-    const e = smooth(step / 16), mix = {...(step >= 8 ? target : a.from)};
+    const e = smooth(step / 240), mix = {...(step >= 120 ? target : a.from)};
     for (const key of ['v', 'a', 'depth', 'vitality']) mix[key] = a.from[key] + (target[key] - a.from[key]) * e;
     mix.flourish = Math.max(0, mix.vitality); mix.wilt = Math.max(0, -mix.vitality);
-    a.mixKey = a.at * 17 + step;
+    a.mixKey = a.at * 241 + step;
     return a.mix = mix;
   }
   function ecologySummary() {
@@ -3417,6 +3588,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     ecoKey = ecoCache = null;
     ecoBramble = -1;
     ecoTold = false;
+    resetVisualEco();
     intervals.length = 0;
     pauseMs = 700;
     resetRun();
@@ -5305,6 +5477,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       t.positioned = false;
     }
     dustDirty = true;
+    resetVisualEco();
+    resetMaterialEase();
   }
   function leaveArticleShot() {
     const a = article;
@@ -5314,7 +5488,7 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     a.live = null;
     // The looked-at flowers borrowed the same colours and cells; give them back.
     for (const f of flowers) {
-      dye(f.mat, f.hue, f.sat / 100);
+      dyeFlower(f, f.hue, f.displaySat ?? f.sat, f.light ?? slotLight(f.slot));
       updateFamily(f, true);
       f.grains = null;
       f.dirty = true;
@@ -5324,12 +5498,15 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       t.home = null; t.away = false;
     }
     dustDirty = true;
+    resetVisualEco();
+    resetMaterialEase();
   }
   function closeArticle() {
     if (!article) return;
     leaveArticleShot();
     article = null;
     ecoKey = null;
+    resetVisualEco();
     el('arcWrap').hidden = true;
     el('arcNote').textContent = '';
   }
@@ -7439,13 +7616,14 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
       special: info.special || '',
       replacement: null,
       sem: emptySem(), words: [],
-      displaySat: info.sat, light: 1,
+      displaySat: info.sat, light: slotLight(slot),
+      baseHue: info.hue,
       targetHue: info.hue,
       targetBig: info.big,
       sparkColor: `hsl(${info.hue},95%,80%)`
     });
     updateFamily(f, true);
-    dye(f.mat, f.hue, f.sat / 100);
+    dyeFlower(f, f.hue, f.displaySat, f.light);
     return f;
   }
   function seed(randomSeed) {
@@ -7513,6 +7691,8 @@ dialog p{color:var(--dim);font-size:13px;line-height:1.6}
     lipHue = 351;
     moodX = Math.cos(2.99);
     moodY = Math.sin(2.99);
+    resetVisualEco();
+    resetMaterialEase();
     const colors = [354, 315, 34, 48, 266];
     for (const c of 'af7ul') {
       const info = classify(c);
@@ -8335,6 +8515,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     life.hold = life.count = life.paraFrom = life.endAt = 0;
     life.origin = life.strong = life.later = null;
     life.startle = life.sleep = life.choke = life.hushUntil = 0;
+    life.breathSlip = 0;
     life.cue = freshCue();
     turnKick = {value: 0, at: -1e9};
     life.piece = '';
@@ -8359,7 +8540,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (!life.origin && point.f) life.origin = point;
     life.drawnAt = -1e9;
     if (prev && Math.abs(point.v - prev.v) >= 3) {
-      // A sudden turn: the heart jumps.
+      // A sudden turn: the heart jumps, while petal breathing glides into the new beat without a frame snap.
+      life.breathSlip = ((life.heart.phase + (life.breathSlip || 0) - .06 + 1.5) % 1) - .5;
       life.heart.phase = .06;
       life.startle = 1;
       if (by !== 'model') whisper('變得好快。');
@@ -8733,6 +8915,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     h.phase = (h.phase + dt * Math.max(.5, .85 + .55 * h.a + life.cue.bpm / 60) * (1 - .3 * life.sleep)) % 1;
     if (livingOn()) living.beat=oldPhase<.1 ? h.phase>=.1 : h.phase<oldPhase && h.phase>=.1;
     h.pulse = MOTION < 1 ? 0 : Math.exp(-(((h.phase - .1) / .055) ** 2)) + .55 * Math.exp(-(((h.phase - .3) / .07) ** 2));
+    if (life.breathSlip) {
+      life.breathSlip *= Math.exp(-dt * 3.2);
+      if (Math.abs(life.breathSlip) < 1e-4) life.breathSlip = 0;
+    }
     life.breath += dt * TAU * (.15 + .06 * h.a) * (1 - .45 * life.sleep);
     life.hold += ((llm.queue.some(frag => frag.state === 'pending') ? 1 : 0) - life.hold) * Math.min(1, dt * 5);
     // A sentence that catches in the throat holds the bouquet still for a moment.
@@ -12234,6 +12420,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       tag.pulse = simTime;
       if (mode === 'solo' && !articleShot()) {
         life.startle = 1;
+        life.breathSlip = ((life.heart.phase + (life.breathSlip || 0) - .06 + 1.5) % 1) - .5;
         life.heart.phase = .06;
         if (reading.f) seasonWind('hsl(' + FEELINGS[reading.f].hue + ',70%,74%)');
       }
@@ -12733,9 +12920,13 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (!ecoReplace) shedOldHead(spent);
       for (const tag of tags) if (tag.word && tag.flower === spent && !heldLoad(tag.load, simTime)) retireTag(tag);
       spent.born = typed;
+      spent.outLook = { hue: spent.hue, sat: spent.displaySat ?? spent.sat, light: spent.light ?? slotLight(spent.slot) };
+      spent.budPlanted = false;
+      spent.budChars = [];
+      spent.budSteps = 0;
+      spent.budGoal = 0;
       spent.replacement = nextInfo(info);
       spent.sem = emptySem();
-      updateFamily(spent, true);
       spent.words = [];
       spent.full = false;
       spent.delivered = 0;
@@ -13527,6 +13718,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   function startBead(f, c, hue) {
     f.planted = true;
+    if (f.replacement) f.budPlanted = true;
     const bead = { f, c, hue, t: 0, x: 0, y: 0, color: `hsl(${hue},100%,84%)` };
     beads.push(bead);
     return bead;
@@ -13547,12 +13739,16 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (f.chars.length > MEMORY) {
       f.chars.shift();
     }
+    if (f.replacement && f.budChars) {
+      f.budChars.push(b.c);
+      if (f.budChars.length > MEMORY) f.budChars.shift();
+    }
     f.hit = 1;
     const a = (b.hue * Math.PI) / 180;
     moodX += (Math.cos(a) - moodX) * 0.12;
     moodY += (Math.sin(a) - moodY) * 0.12;
     if (!f.special) {
-      f.targetHue = lerpHue(f.targetHue, b.hue, 0.2);
+      if (!b.burst) f.targetHue = lerpHue(f.targetHue, b.hue, 0.2);
       f.targetBig = clamp(f.targetBig + 0.007, 1, 1.32);
     }
     if (f.delivered === 1 && f.special) {
@@ -13562,10 +13758,15 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     const extra = !recital && f.sem.n && f.sem.v > .35 ? Math.round(f.sem.v * Math.min(3, Math.max(0, f.delivered - 1)) * .55) : 0;
     const previous = f.steps;
-    f.steps = Math.max(f.steps, Math.min(STEPS, f.delivered - 1 + extra));
+    const earned = Math.min(STEPS, f.delivered - 1 + extra);
+    if (f.replacement) {
+      // The old head is still full grown. What lands now belongs to the bud that follows it.
+      f.budSteps = Math.max(f.budSteps || 0, earned);
+      f.budGoal = f.budSteps / STEPS;
+    } else f.steps = Math.max(f.steps, earned);
     if (b.credit && thread && !thread.fast) (thread.arrivalAt ||= [])[b.credit.index] ??= ecoTime;
     if (b.credit && f.born === b.credit.born && f.steps > previous) noteGrowth(f,b.credit,f.steps-previous);
-    openTo(f, f.steps / STEPS);
+    if (!f.replacement) openTo(f, f.steps / STEPS);
   }
   function updateBeads(dt) {
     let keep = 0;
@@ -13580,7 +13781,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       const a = first ? f.waist : f.neck,
         z = first ? f.neck : f.tip;
       const t = first ? b.t / 0.43 : (b.t - 0.43) / 0.57;
-      const scale = f.stemScale, bow = first ? 1 : 1 + ((f.bowScale || 1) - 1) * t * t;
+      const scale = f.stemScale, bow = first ? 1 : 1 + ((f.renderBowScale || f.bowScale || 1) - 1) * t * t;
       project(
         f.waist[0] + (a[0] + (z[0] * bow - a[0]) * t - f.waist[0]) * scale,
         f.waist[1] + (a[1] + (z[1] - a[1]) * t - (first ? 0 : (f.wy - f.tipY) * t*t) - f.waist[1]) * scale,
@@ -13703,7 +13904,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           ((wave * H) / cw) * 0.12 * Math.sin(Math.PI * t);
         if (t === 1) {
           if (!inRoom()) f.reserved++;
-          startBead(f, p.c, classify(p.c).hue);
+          startBead(f, p.c, classify(p.c).hue).burst = true;
           continue;
         }
       } else if (p.eco) {
@@ -13782,7 +13983,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const hook=brambleHooks[f.slot];
     // A held cup stays open and strains slowly against its cane.
     const strain=hook && MOTION===1 ? .018*Math.sin(TAU*(inRoom() ? roomClock : simTime)/5000+f.slot) : 0;
-    const eco = thread ? (f.climate = headClimate(f)) : inRoom() ? evalRoomClimate(f) : ecologySummary();
+    const eco = thread ? (f.climate = headClimate(f)) : inRoom() ? evalRoomClimate(f) : displayedEco();
     const gain = eco.gain || 1, base = eco.gain ? .78 : .55;
     const localWilt = stemWilt(eco,f.sem);
     const localLush = eco.flourish ? Math.round(eco.flourish * gain * (base + (1 - base) * clamp01(f.sem.v / 1.5)) * 200) / 200 : 0;
@@ -13792,25 +13993,28 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const wiltShare = amp ? smooth(clamp01((eco.wilt - .07) / .28)) * free : 0;
     const lushShare = amp ? smooth(clamp01((eco.visualLush ?? eco.flourish) / .32)) * (1 - visualDry) * free : 0;
     const pitch=f.sem.n ? (amp ? .125 : .087)*f.sem.v*(.75+.125*f.sem.a)*(1-visualDry) : 0;
-    const tiltBias = amp
+    const retireNod = f.replacement && MOTION === 1 ? (1 - smooth(clamp01(f.s))) * .36 : 0;
+    const tiltBias = (amp
       ? lushShare * .34 + localLush * .18 * (1 - visualDry) * free - (localWilt * .55 + wiltShare * .72) * free
-      : (localLush * .11 * (1 - visualDry) - localWilt * .44) * free;
+      : (localLush * .11 * (1 - visualDry) - localWilt * .44) * free) - retireNod;
     const reach = .30 + .28 * Math.hypot(f.wx, f.wz);
     const drop = amp && !visualDry
       ? (wiltShare > 0 ? bend * 1.55 + wiltShare * .20 : Math.min(0, bend) * 1.65 - lushShare * .08) * reach + HOOK_DROP * hook
       : bend * reach + HOOK_DROP * hook * (1 - visualDry);
     const bowOut = amp && !visualDry ? wiltShare * .15 : 0;
-    const drying=f.bendAt!==bend || f.hookAt!==hook || f.dropAt!==drop || f.bowOutAt!==bowOut;
+    const visualBow = bowOut || (!amp ? Math.round(clamp01(localWilt * .65 + visualDry * .80) * free * .085 * 1000) / 1000 : 0);
+    const drying=f.bendAt!==bend || f.hookAt!==hook || f.dropAt!==drop || f.bowOutAt!==bowOut || f.vBowAt!==visualBow;
     if (!drying && pitch===f.cupPitch && strain===f.strain && tiltBias===f.ecoTilt) return;
     f.cupPitch=pitch; f.strain=strain; f.ecoTilt=tiltBias;
     if (drying) {
-      f.bendAt = bend; f.hookAt = hook; f.dropAt = drop; f.bowOutAt = bowOut;
+      f.bendAt = bend; f.hookAt = hook; f.dropAt = drop; f.bowOutAt = bowOut; f.vBowAt = visualBow;
       f.bowScale = 1 + bowOut;
+      f.renderBowScale = 1 + visualBow;
       f.tipY = f.wy - drop;
       const src = f.stem.vertices, dst = f.bentStem.vertices;
       for (let i = 0; i < src.length; i += 7) {
         const height = clamp01((src[i + 1] - f.neck[1]) / (f.wy - f.neck[1]));
-        const h2 = height * height, widen = 1 + bowOut * h2;
+        const h2 = height * height, widen = 1 + visualBow * h2;
         dst[i] = src[i] * widen;
         dst[i + 1] = src[i + 1] - drop * h2;
         dst[i + 2] = src[i + 2] * widen;
@@ -13831,7 +14035,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     f.headBasis = f.posedBasis;
     f.gustDrop = 0;
     f.spread = 1 + .05*(f.shared || 0);
-    const eco = thread ? f.climate : inRoom() ? evalRoomClimate(f) : ecologySummary(), free = 1 - clamp01(brambleHooks[f.slot]);
+    const eco = thread ? f.climate : inRoom() ? evalRoomClimate(f) : displayedEco(), free = 1 - clamp01(brambleHooks[f.slot]);
     if (f.sem.n) f.spread += .1 * (f.sem.a / 2);
     const gain = eco.gain || 1, least = eco.gain ? .75 : .5, amp = ecoLayer.enabled && (thread || inRoom()) && multiAuthor();
     if (amp) {
@@ -13882,27 +14086,55 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
   }
   const headOrder = new Uint8Array(MAXF);
   const headDepth = new Float32Array(MAXF);
-  function updateFlowerColor(f, ease) {
+  function updateFlowerColor(f, ease, dt = 0) {
+    if (f.replacement && f.outLook) {
+      // A retiring head holds its own hue and fades gently as it shrinks, never flashing the incoming bud's colour.
+      const w = 1 - smooth(clamp01(f.s));
+      const hue = f.outLook.hue;
+      const sat = f.outLook.sat * (1 - .28 * w);
+      const light = Math.max(.42, f.outLook.light * (1 - .22 * w));
+      f.hue = hue;
+      f.displaySat = sat;
+      f.light = light;
+      if (Math.abs(sat - (f.dyedSat ?? -9)) >= .22 || Math.abs(light - (f.dyedLight ?? -9)) >= .0018)
+        dyeFlower(f, hue, sat, light);
+      return;
+    }
     // Each flower keeps a tone of its own, lighter or deeper than its neighbours.
-    const own = Math.sin(f.slot * 2.39996 + 1), tone = Math.cos(f.slot * 7.19988 + .4);
-    let targetHue = f.targetHue, targetSat = f.sat, targetLight = 1 + .085 * tone;
-    const eco = ecologySummary();
+    const own = Math.sin(f.slot * 2.39996 + 1);
+    const snapColor = MOTION < 1 || lookingBack() || thread?.fast || (!f.colorReady && dt <= 0 && f.planted && f.s >= .99);
+    const baseEase = snapColor ? 1 : 1 - Math.exp(-dt * (f.sem.n ? 1.65 : 2.6));
+    f.baseHue = f.baseHue === undefined || snapColor ? f.targetHue : lerpHue(f.baseHue, f.targetHue, baseEase);
+    let targetHue = f.baseHue, targetSat = f.sat, targetLight = slotLight(f.slot);
+    const eco = displayedEco();
     const multi = ecoLayer.enabled && (thread || inRoom()) && multiAuthor();
-    const v = f.sem.n ? f.sem.v : (multi ? 0 : eco.v * .45), strength = Math.abs(v);
-    if ((f.sem.n || (!multi && eco.scored >= 3)) && strength >= .15) {
-      const offset = Math.sin(f.targetHue * Math.PI / 180);
+    const ambientWeight = f.sem.n ? 1 : (multi ? 0 : smooth(clamp01((eco.scored - 1.2) / 2.6)));
+    const v = (f.sem.n ? f.sem.v : eco.v * .45) * ambientWeight, strength = Math.abs(v);
+    const ramp = smooth(clamp01((strength - .03) / .20));
+    if (ramp > 0) {
+      const offset = Math.sin(f.baseHue * Math.PI / 180);
       // The species brings its own colour when it agrees with the warmth read; otherwise warm is gold and cold is blue.
       const type = f.sem.n ? FEELINGS[f.feeling] : null, vivid = f.feeling === 7 || f.feeling === 9;
-      const feelHue = type && type.sign * v >= 0 ? type.hue + 11 * offset + 9 * own :
-        v > 0 ? 44 - 18 * (v - 1) + 20 * offset + 12 * own : 215 + 12 * (strength - 1) + 16 * offset + 16 * own;
+      const warmHue = 44 - 18 * (Math.max(0, v) - 1) + 20 * offset + 12 * own;
+      const coolHue = 215 + 12 * (strength - 1) + 16 * offset + 16 * own;
+      const baseFeelHue = v >= 0 ? warmHue : coolHue;
+      let feelHue = baseFeelHue;
+      if (type) {
+        const agree = smooth(clamp01((type.sign * v + .08) / .24));
+        feelHue = lerpHue(baseFeelHue, type.hue + 11 * offset + 9 * own, agree);
+      }
       // A feeling tints a flower without taking its own colour away, so a bouquet
       // of one mood is still a bouquet of different flowers.
-      const pull = f.sem.n ? Math.min(.7, strength * .7) : Math.min(.36, strength * .4);
-      targetHue = lerpHue(f.targetHue, feelHue, pull);
+      const pull = (f.sem.n ? Math.min(.7, strength * .7) : Math.min(.36, strength * .4)) * ramp;
+      targetHue = lerpHue(f.baseHue, feelHue, pull);
       const envWilt = multi ? 0 : eco.wilt, envLush = multi ? 0 : eco.flourish;
-      targetSat = v > 0 ? Math.min(96, f.sat + 10 + 6 * envLush) : f.sat * (1 - (vivid ? .04 : .22 + .12 * envWilt) * Math.min(1.5, strength));
-      if (v < 0) targetLight -= (.05 + .04 * envWilt) * Math.min(1.5, strength);
-      else targetLight += .04 * envLush;
+      const warmMix = smooth(clamp01((v + .18) / .36));
+      const warmSat = Math.min(96, f.sat + (10 + 6 * envLush) * ramp);
+      const coolSat = f.sat * (1 - (vivid ? .04 : .22 + .12 * envWilt) * Math.min(1.5, strength) * ramp);
+      targetSat = coolSat + (warmSat - coolSat) * warmMix;
+      const coolLight = targetLight - (.05 + .04 * envWilt) * Math.min(1.5, strength) * ramp;
+      const warmLight = targetLight + .04 * envLush * ramp;
+      targetLight = coolLight + (warmLight - coolLight) * warmMix;
     }
     if (multi) {
       const localEco = thread ? (f.climate = headClimate(f)) : evalRoomClimate(f);
@@ -13921,28 +14153,41 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     if (MOTION === 1 && ecoLayer.enabled && f.sproutAt != null && f.sproutAt >= 0 && f.sproutBorn === curBorn && multiAuthor()) {
       const age = ecoTime - f.sproutAt;
       if (age >= 0 && age < ECO_SPROUT_MS) {
-        const mix = 1 - smooth(age / ECO_SPROUT_MS);
+        const attack = f.sproutFromBud ? 1 : smooth(clamp01(age / (ECO_SPROUT_MS * .18)));
+        const mix = attack * (1 - smooth(age / ECO_SPROUT_MS));
         targetHue = lerpHue(targetHue, seatHues[f.sproutAuthor], .92 * mix);
         targetSat = targetSat + (94 - targetSat) * .80 * mix;
         targetLight = targetLight + (1.14 - targetLight) * .55 * mix;
-        ease = Math.max(ease, .55 * mix);
-      } else if (age >= ECO_SPROUT_MS) f.sproutAt = null;
+        ease = Math.max(ease, (f.sproutFromBud ? .42 : .24) * mix);
+      } else if (age >= ECO_SPROUT_MS) {
+        f.sproutAt = null;
+        f.sproutFromBud = false;
+      }
     }
     // What was said shows over what was meant: the petals breathe towards the colour of the words
     // on every heartbeat, as far as the two lie apart.
     const face = f.face, breathing = !!face && face.born === f.born && face.dis > .1 && f.sem.n && mode === 'solo';
     if (breathing) {
-      const beat = MOTION < 1 ? .5 : .5 + .5 * Math.cos(TAU * (life.heart.phase - .12));
+      const heartPhase = life.heart.phase + (life.breathSlip || 0);
+      const beat = MOTION < 1 ? .5 : .5 + .5 * Math.cos(TAU * (heartPhase - .12));
       targetHue = lerpHue(targetHue, face.hue, face.dis * (.35 + .35 * beat));
-      ease = 1 - (1 - ease) ** 2.5;
+      ease = 1 - (1 - ease) ** 2.1;
     }
-    const hue = lerpHue(f.hue, targetHue, ease);
-    const sat = f.displaySat + (targetSat - f.displaySat) * ease;
-    const light = f.light + (targetLight - f.light) * ease;
-    const moved = Math.abs(hue - f.hue) > .001, step = breathing ? 2 : 1;
-    if ((moved && Math.round(hue / step) !== Math.round(f.hue / step)) || Math.round(sat) !== Math.round(f.displaySat) ||
-        Math.round(light * 255) !== Math.round(f.light * 255)) dye(f.mat, hue, sat / 100, light);
-    if (moved) f.hue = hue;
+    const k = snapColor ? 1 : ease;
+    const hue = k >= 1 ? targetHue : lerpHue(f.hue, targetHue, k);
+    const sat = k >= 1 ? targetSat : f.displaySat + (targetSat - f.displaySat) * k;
+    const light = k >= 1 ? targetLight : f.light + (targetLight - f.light) * k;
+    f.colorReady = true;
+    const hueDelta = Math.abs(((hue - (f.dyedHue ?? -999) + 540) % 360) - 180);
+    const satDelta = Math.abs(sat - (f.dyedSat ?? -999));
+    const lightDelta = Math.abs(light - (f.dyedLight ?? -999));
+    const settledMismatch = Math.abs(((hue - targetHue + 540) % 360) - 180) < .05 &&
+      Math.abs(sat - targetSat) < .05 && Math.abs(light - targetLight) < .0008 &&
+      (hueDelta > .02 || satDelta > .02 || lightDelta > .0003);
+    if (hueDelta >= .22 || satDelta >= .22 || lightDelta >= .0016 || settledMismatch) {
+      dyeFlower(f, hue, sat, light);
+    }
+    if (Math.abs(((hue - f.hue + 540) % 360) - 180) > .0005) f.hue = hue;
     f.displaySat = sat;
     f.light = light;
   }
@@ -13979,6 +14224,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     growBramble(dt);
     growWeeds(dt);
+    stepVisualEco(dt);
     const mood = ((Math.atan2(moodY, moodX) * 180) / Math.PI + 360) % 360;
     lipHue = lerpHue(lipHue, (mood + 180) % 360, 1 - Math.exp(-dt * 3));
     const hue = Math.round(lipHue);
@@ -13988,7 +14234,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     }
     if (paint) {
       const p=activePlots();
-      reflectReadings();
+      reflectReadings(dt);
       tableShadows(p);
       raster(tabletop, identity, 0, 0, 0, 1, 0, 0);
       drawRestedPetals();
@@ -13999,36 +14245,51 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       drawBramble();
       drawWeeds();
     }
-    const colorEase = 1 - Math.exp(-dt * 3.6);
+    const colorEase = 1 - Math.exp(-dt * 2.8);
+    const multiScale = ecoLayer.enabled && (thread || inRoom()) && multiAuthor();
     for (let i = 0; i < flowers.length; i++) {
       const f = flowers[i];
       if (f.replacement) {
-        f.s = Math.max(0, f.s - dt * 2.5);
+        f.s = Math.max(0, f.s - dt * 2.15);
         if (f.s === 0) {
           const info = f.replacement;
+          const earlyPlanted = !!f.budPlanted;
+          const earlyChars = f.budChars?.length ? f.budChars : [];
+          const earlySteps = f.budSteps || 0;
+          const earlyGoal = f.budGoal || 0;
           Object.assign(f, info, {
             replacement: null,
+            outLook: null,
+            budPlanted: false,
+            budChars: null,
+            budSteps: 0,
+            budGoal: 0,
             special: info.special,
-            steps: 0,
-            goal: 0,
-            open: 0,
+            steps: earlySteps,
+            goal: earlyGoal,
+            open: earlyGoal,
             motions: [],
             hit: 0,
-            planted: false,
+            planted: earlyPlanted,
             pose: null,
             poseAt: -1,
+            poseShrivel: -1,
             pulse: 0,
-            chars: [], dust: 0, grains: [], dirty: true,
+            chars: earlyChars, dust: 0, grains: earlyChars.length ? null : [], dirty: true,
             tones: [],
             large: null,
-            displaySat: info.sat, light: 1,
+            displaySat: info.sat, light: slotLight(f.slot),
+            baseHue: info.hue,
             targetBig: info.big,
             targetHue: info.hue,
+            colorReady: false,
             sparkColor: `hsl(${info.hue},95%,80%)`
           });
-          updateLook(f, true);
+          updateFamily(f, true);
+          // This frame still draws the pollen, so a bud that already holds a letter needs its grains now.
+          if (!f.grains) collectGrains();
           dustDirty = true;
-          dye(f.mat, f.hue, f.sat / 100);
+          dyeFlower(f, f.hue, f.displaySat, f.light);
           if (grandTime >= 0) {
             f.steps = STEPS;
             openTo(f, 1);
@@ -14037,9 +14298,16 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       } else if (f.planted) f.s = Math.min(1, f.s + dt / 0.74);
       if (f.planted && !f.replacement && f.sproutAuthor !== undefined && f.sproutAt === null &&
           (inRoom() ? f.roomBorn : f.born) === f.sproutBorn) {
+        f.sproutFromBud = f.s < .18;
+        if (f.sproutFromBud && MOTION === 1 && ecoLayer.enabled && multiAuthor()) {
+          f.hue = seatHues[f.sproutAuthor];
+          f.displaySat = 90;
+          f.light = 1.1;
+          dyeFlower(f, f.hue, f.displaySat, f.light);
+        }
         f.sproutAt = MOTION === 1 ? ecoTime : -1e9;
       }
-      f.stemScale = smooth(Math.min(1, f.s * 1.65));
+      f.stemScale = smooth(Math.min(1, f.s * (f.replacement ? 2.05 : 1.65)));
       if (f.motions.length) {
         let pending = 0,
           remaining = 0;
@@ -14057,14 +14325,26 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         f.full = true;
         if (grandTime < 0) shimmer(f.hue);
       }
-      updateFlowerColor(f, colorEase);
+      updateFlowerColor(f, colorEase, dt);
       f.lookScale = lookScale(f) * (mode === 'solo' ? ex.mult.scale : 1);
-      if (f.turned < 64) advanceFamily(f, Math.min(64, Math.floor((simTime - f.familyStart) * 64 / 800)));
+      if (f.turned < 64 && !f.replacement) advanceFamily(f, Math.min(64, Math.floor((simTime - f.familyStart) * 64 / 800)));
       f.big += (f.targetBig - f.big) * Math.min(1, dt * 3);
       f.pulse += (f.hit - f.pulse) * Math.min(1, dt * 18);
       f.hit *= Math.exp(-dt * 3.4);
       poseStem(f);
       poseSway(f, dt);
+      {
+        const fe = thread ? f.climate : inRoom() ? evalRoomClimate(f) : displayedEco();
+        const free = 1 - clamp01(brambleHooks[f.slot]);
+        const wiltAmt = fe?.wilt && free > 0
+          ? (multiScale ? smooth(clamp01((fe.wilt - .07) / .28)) : clamp01(fe.wilt * (.5 + .5 * clamp01(-f.sem.v / 1.5)))) * free
+          : 0;
+        const lushAmt = !wiltAmt && fe?.flourish
+          ? (multiScale ? smooth(clamp01((fe.visualLush ?? fe.flourish) / .32)) : clamp01(fe.flourish * (.5 + .5 * clamp01(f.sem.v / 1.5)))) * (1 - visualDry)
+          : 0;
+        const budSwell = f.replacement ? 1 : .78 + .22 * smooth(f.open);
+        f.formScale = budSwell * (1 - (multiScale ? .18 : .13) * wiltAmt) * (1 - .20 * visualDry) * (1 + .04 * lushAmt);
+      }
       if (paint) {
         materialVisibility(f);
         if (f.dirty) mapTones(f);
@@ -14074,14 +14354,15 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           for (const g of f.grains) if (g.ch) f.inkAlpha.set(g.ch, Math.max(f.inkAlpha.get(g.ch) || 0, 1 - g.alpha));
         }
       }
-      const bow = f.bowScale || 1, rwx = f.wx * bow, rwz = f.wz * bow, rty = f.tipY - (f.gustDrop || 0);
+      // Where the head is drawn is where it is pointed at.
+      const bow = f.renderBowScale || f.bowScale || 1, rwx = f.wx * bow, rwz = f.wz * bow, rty = f.tipY - (f.gustDrop || 0);
       const z = ca * rwz - sa * rwx,
         zoom = CAMERA / (CAMERA - CP * z - SP * rty);
       f.x = (centreX + unit * zoom * (ca * rwx + sa * rwz)) / SS;
       f.y = (centreY / ar - unit * zoom * (CP * rty - SP * z)) / SS;
       {
         const stem = f.stemScale, inv = 1 - stem;
-        const radius = f.size * f.big * smooth(f.s) * (1 + .06 * f.pulse + .032 * vigor);
+        const radius = f.size * f.big * smooth(f.s) * (f.formScale || 1) * (1 + .06 * f.pulse + .032 * vigor);
         const lift = radius * (.42 - .18 * f.open);
         const x = rwx * stem + f.waist[0] * inv + f.headBasis[6] * lift;
         const y = rty * stem + f.waist[1] * inv + f.headBasis[7] * lift;
@@ -14111,7 +14392,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
         inv = 1 - stem;
       if (stem <= 0) continue;
       raster(f.bentStem, identity, f.waist[0] * inv, f.waist[1] * inv, f.waist[2] * inv, stem, 0, 0);
-      const bow = f.bowScale || 1;
+      const bow = f.renderBowScale || f.bowScale || 1;
       const tx = f.wx * bow * stem + f.waist[0] * inv;
       const ty = (f.tipY - (f.gustDrop || 0)) * stem + f.waist[1] * inv;
       const tz = f.wz * bow * stem + f.waist[2] * inv;
@@ -14124,7 +14405,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
           raster(remnantCalyx, f.posedBasis, tx, ty, tz, f.size * f.big * (.48 + .18 * fade), 0, 0);
         }
       }
-      const radius = f.size * f.big * smooth(f.s) * (1 + 0.06 * f.pulse + 0.032 * vigor) * f.lookScale;
+      const emerge = f.replacement ? smooth(f.s) ** 1.35 : smooth(f.s);
+      const radius = f.size * f.big * emerge * (f.formScale || 1) * (1 + 0.06 * f.pulse + 0.032 * vigor) * f.lookScale;
       if (radius > 0.009) {
         const planter = showOrgans ? flowerPlanter(f) : -1;
         const irrigator = showOrgans ? flowerIrrigator(f) : -1;
@@ -14181,10 +14463,11 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       if (t < 0) continue;
       const reach = Math.hypot(Math.max(w.x - x0, x1 - w.x), Math.max(w.y - y0, y1 - w.y) / ar);
       const width = Math.max(4, reach * .14), radius = (reach + width) * t;
+      const env = smooth(clamp01(t / .16)) * (1 - smooth(clamp01((t - .72) / .28)));
       for (let layer = 1; layer <= 8; layer++) {
         const half = width * (9 - layer) / 8;
         const outer = radius + half, inner = Math.max(0, radius - half);
-        const gain = 1 + .014 * layer * (1 - smooth(clamp01((t - .75) * 4)));
+        const gain = 1 + .014 * layer * env;
         const end = Math.min(y1, Math.floor(w.y + outer * ar));
         for (let y = Math.max(y0, Math.ceil(w.y - outer * ar)); y <= end; y++) {
           const dy = (y - w.y) / ar;
@@ -15176,17 +15459,35 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     const hasWave = paintWordWaves(x0, x1, y0, y1);
     const hasEco = paintEcoLight(x0, x1, y0, y1);
     lum.fill(0);
-    // How deep the heads reach in this frame, front to back.
+    // How deep the heads reach in 3D camera zoom, weighted smoothly by each head's emergence
+    // so rotation occlusions and newborn buds never cause the bouquet's depth shade to pop.
+    let zSum = 0, wSum = 0;
+    for (let k = 0; k < flowers.length; k++) {
+      const f = flowers[k];
+      if (!f.planted || !(f.s > 0) || !Number.isFinite(f.headZ)) continue;
+      const w = smooth(clamp01(f.s * 1.6));
+      if (w <= 0) continue;
+      zSum += w * (CAMERA / (CAMERA - f.headZ));
+      wSum += w;
+    }
     let headBack = Infinity, headFront = -Infinity;
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0, j = 2 * (y * sceneWidth + x0); x <= x1; x++, j += 2) {
-        if (!faceFlower[samples[j] >>> 24]) continue;
-        const z = depth[j];
-        if (z < headBack) headBack = z;
-        if (z > headFront) headFront = z;
+    if (wSum > 0) {
+      const zMean = zSum / wSum;
+      for (let k = 0; k < flowers.length; k++) {
+        const f = flowers[k];
+        if (!f.planted || !(f.s > 0) || !Number.isFinite(f.headZ)) continue;
+        const w = smooth(clamp01(f.s * 1.6));
+        if (w <= 0) continue;
+        const ext = f.size * f.big * smooth(f.s) * (f.formScale || 1) * (f.lookScale || 1) *
+          (.56 + .44 * f.open * (1 - .78 * visualDry));
+        const z0 = CAMERA / (CAMERA - (f.headZ - ext));
+        const z1 = CAMERA / (CAMERA - (f.headZ + ext));
+        const b = zMean + (z0 - zMean) * w, fr = zMean + (z1 - zMean) * w;
+        if (b < headBack) headBack = b;
+        if (fr > headFront) headFront = fr;
       }
     }
-    const headSpan = headFront - headBack;
+    const headSpan = headFront > headBack ? headFront - headBack : 0;
     for (let y = y0; y <= y1; y++) {
       const front = .85 - (1 - recovery) * .94;
       const band = recovery > 0 ? Math.max(0, 1 - Math.abs(y / rows - front) / .18) : 0;
@@ -15785,7 +16086,7 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       out.x = f.headX; out.y = f.headY; out.r = f.headRadius;
       return true;
     }
-    const bow = f.bowScale || 1;
+    const bow = f.renderBowScale || f.bowScale || 1;
     project(f.wx * bow, f.tipY ?? f.wy, f.wz * bow, point);
     out.x = point.x * cw; out.y = point.y * cw; out.r = 14;
     return Number.isFinite(out.x) && Number.isFinite(out.y);
@@ -17937,6 +18238,8 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
     soloWater.from = soloWater.base = s.base;
     soloWater.relief = s.relief;
     growth = 1 - Math.exp(-fed/90);
+    resetVisualEco();
+    resetMaterialEase();
     if (typed) el('hint').classList.add('off');
   }
   addEventListener('pagehide', () => {
@@ -19230,8 +19533,10 @@ echo：你身為花束的一句心語，十四個字以內的繁體中文（原�
       f.full = model.steps === STEPS;
       if (!animate) {
         f.big = model.big;
-        f.hue = model.hue;
-        dye(f.mat, f.hue, f.sat / 100);
+        f.hue = f.baseHue = model.hue;
+        f.light = slotLight(f.slot);
+        f.colorReady = false;
+        dyeFlower(f, f.hue, f.displaySat ?? f.sat, f.light);
       }
       f.targetHue = model.hue;
       f.targetBig = model.big;

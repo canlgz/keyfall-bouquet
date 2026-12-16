@@ -410,6 +410,27 @@ function client(local = true, fast = true, options = {}) {
           const f=flowers.find(f=>f.slot===slot);
           return {normalY:f.posedBasis[7], naturalY:f.basis[7], spread:f.spread, pitch:f.cupPitch, tipY:f.tipY, wy:f.wy, poseAt:f.poseAt};
         },
+        // How far the place a head answers to lies from the end of the stem that was drawn, in head radii.
+        headOffset(index) {
+          const f=flowers[index], v=f.bentStem.vertices, src=f.stem.vertices;
+          let top=-Infinity, n=0, x=0, z=0;
+          for (let i=0;i<src.length;i+=7) top=Math.max(top,src[i+1]);
+          for (let i=0;i<src.length;i+=7) if (src[i+1]>top-.004) { x+=v[i]; z+=v[i+2]; n++; }
+          const vigor=f.size*f.big, lift=(f.headWorldY-(f.tipY-(f.gustDrop||0))*f.stemScale-f.waist[1]*(1-f.stemScale))/f.headBasis[7];
+          const hx=f.headWorldX-f.headBasis[6]*lift, hz=f.headWorldZ-f.headBasis[8]*lift;
+          return Math.hypot(hx-x/n, hz-z/n)/vigor;
+        },
+        landOnRetiring(slot) {
+          const f=flowers.find(f=>f.slot===slot);
+          // A grand bloom opens every bud on its own account; wait until none is running.
+          if (!f?.replacement || grandTime >= 0) return false;
+          f.reserved++; deliver({f,c:'苦',hue:210,t:1});
+          return true;
+        },
+        growth(slot) {
+          const f=flowers.find(f=>f.slot===slot);
+          return {retiring:!!f.replacement, steps:f.steps, goal:f.goal, open:f.open, full:f.full, delivered:f.delivered, chars:f.chars.slice(), scale:f.s};
+        },
         foliageState() {
           return {pose:foliagePose, leaf:palette[LEAF*PALETTE_SIZE+72], vein:palette[VEIN*PALETTE_SIZE+72], stem:palette[STEM*PALETTE_SIZE+72]};
         },
@@ -7086,6 +7107,7 @@ async function main() {
   await testLiving();
   await testShare();
   await testEcologySpeaks();
+  await testSmoothMotion();
   console.log(
     'Passed solo timing, seat contention, lagged three-client convergence, personal/co-written tags and discovery, late event replay, checkpoint repair, late join, spectator, reset, peak, renewal and last-leave cleanup.'
   );
@@ -7100,6 +7122,123 @@ async function main() {
     }
   }
 }
+async function testSmoothMotion() {
+  const c = client(false, false, {benchmark:true, inspect:true, deny:true, width:800, height:600, dpr:1});
+  const {k, inspect} = c;
+  const hueStep = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  const rgbStep = (a, b) => Math.max(
+    Math.abs((a & 255) - (b & 255)),
+    Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)),
+    Math.abs(((a >> 16) & 255) - ((b >> 16) & 255))
+  );
+
+  // 1. Solo live growth -> emotional wilt -> recovery: posture & foliage dye glide across frames without 1-frame snaps.
+  k.reset(42);
+  k.feed('開心 溫暖 喜悅 幸福 ');
+  k.advance(2.2);
+  const warmPose = inspect.posture(0).tipY, warmLeaf = inspect.foliageState();
+  k.feed('可是失去之後只剩孤單、悲傷、痛苦與絕望。');
+  let maxTipJump = 0, maxLeafPoseJump = 0, maxLeafRgbJump = 0, maxHueJump = 0;
+  let prevTip = warmPose, prevLeafPose = warmLeaf.pose, prevLeafRgb = warmLeaf.leaf;
+  let prevHues = k.state().flowers.map(f => f.hue);
+  for (let frame = 0; frame < 90; frame++) {
+    k.advance(1 / 60);
+    const tip = inspect.posture(0).tipY, leaf = inspect.foliageState();
+    maxTipJump = Math.max(maxTipJump, Math.abs(tip - prevTip));
+    maxLeafPoseJump = Math.max(maxLeafPoseJump, Math.abs(leaf.pose - prevLeafPose));
+    maxLeafRgbJump = Math.max(maxLeafRgbJump, rgbStep(leaf.leaf, prevLeafRgb));
+    const curFlowers = k.state().flowers;
+    curFlowers.forEach((f, i) => {
+      if (f.planted && f.s > .25 && i < prevHues.length) {
+        maxHueJump = Math.max(maxHueJump, hueStep(f.hue, prevHues[i]));
+      }
+    });
+    prevTip = tip; prevLeafPose = leaf.pose; prevLeafRgb = leaf.leaf;
+    prevHues = curFlowers.map(f => f.hue);
+  }
+  const totalTipDelta = Math.abs(prevTip - warmPose);
+  const totalLeafDelta = Math.abs(prevLeafPose - warmLeaf.pose);
+  assert(totalTipDelta > .03 && maxTipJump < totalTipDelta * .18,
+    'stem wilt glides across frames instead of 1-frame snap: maxJump=' + maxTipJump + ' total=' + totalTipDelta);
+  assert(totalLeafDelta > .2 && maxLeafPoseJump < totalLeafDelta * .16,
+    'foliage droop glides across frames: maxJump=' + maxLeafPoseJump + ' total=' + totalLeafDelta);
+  assert(rgbStep(prevLeafRgb, warmLeaf.leaf) > 18 && maxLeafRgbJump <= 10,
+    'foliage biome dye crossfades smoothly without single-frame palette jump: maxRgbJump=' + maxLeafRgbJump);
+  assert(maxHueJump < 7, 'flower hues transition smoothly without per-frame jump: maxHueJump=' + maxHueJump);
+
+  // 2. Undertone breathing stays continuous across a sudden-turn heartbeat startle.
+  k.reset(5);
+  k.judge.mode('llm');
+  k.judge.oracle(async req => uReply(req.parts.map(t => /笑著/.test(t)
+    ? uPart('哀', -50, 40, {surface:{f:'喜',v:60}, gap:2, words:[uWord('笑著','哀',-40,30), uWord('謝謝','哀',-40,30)]})
+    : uPart('喜', 90, 70, {arc:'轉折', words:[uWord('狂喜','喜',90,70,'轉')]}))));
+  k.feed('我笑著說謝謝。');
+  await sleep(10);
+  k.advance(2);
+  const breathId = k.state().flowers.find(f => f.face)?.id;
+  assert(breathId !== undefined, 'found breathing flower');
+  let prevBreathHue = k.state().flowers.find(f => f.id === breathId).hue, maxStartleHueJump = 0;
+  k.feed('忽然狂喜！');
+  await sleep(10);
+  for (let frame = 0; frame < 45; frame++) {
+    k.advance(1 / 60);
+    const h = k.state().flowers.find(f => f.id === breathId).hue;
+    maxStartleHueJump = Math.max(maxStartleHueJump, hueStep(h, prevBreathHue));
+    prevBreathHue = h;
+  }
+  assert(maxStartleHueJump < 5, 'heartbeat startle does not snap breathing flower hue: ' + maxStartleHueJump);
+  k.judge.mode('lexicon'); k.judge.oracle(null);
+
+  // 3. 38-flower replacement: retiring head holds its outgoing hue while shrinking, never flashing incoming bud hue.
+  k.reset(11);
+  k.feed('開心 '.repeat(145));
+  k.advance(5);
+  assert.equal(k.state().flowers.length, 38);
+  const before38 = k.state().flowers.map(f => ({id:f.id, s:f.s, hue:f.hue}));
+  k.feed('痛苦 絕望 ');
+  let sawShrinking = false;
+  for (let frame = 0; frame < 20; frame++) {
+    k.advance(1 / 60);
+    const now38 = k.state().flowers;
+    for (let i = 0; i < 38; i++) {
+      if (now38[i].s < before38[i].s - .05 && now38[i].s > .12) {
+        sawShrinking = true;
+        assert(hueStep(now38[i].hue, before38[i].hue) < 2.5,
+          'retiring flower keeps its own hue while shrinking: ' + now38[i].hue + ' vs ' + before38[i].hue);
+      }
+    }
+  }
+  assert(sawShrinking, 'observed retiring flower during smooth shrink');
+
+  // A bead that lands on a head still bowing out belongs to the bud after it, and lends it none of the old growth.
+  k.feed('難過 失落 '.repeat(8));
+  let caught = null;
+  for (let frame = 0; frame < 2400 && caught === null; frame++) {
+    if (frame && frame % 240 === 0) k.feed('難過 失落 '.repeat(8));
+    k.advance(1 / 60);
+    for (let slot = 0; slot < 38 && caught === null; slot++) if (inspect.landOnRetiring(slot)) caught = slot;
+  }
+  assert(caught !== null, 'caught a head while it was retiring');
+  while (inspect.growth(caught).retiring) k.advance(1 / 60);
+  const bud = inspect.growth(caught);
+  assert(bud.delivered === 1 && bud.steps === 0 && bud.goal === 0 && bud.open === 0 && !bud.full, 'the new bud starts closed: ' + JSON.stringify(bud));
+  assert.deepEqual(bud.chars, ['苦'], 'the new bud keeps only the letter that was its own');
+
+  // A drooping head answers where it is drawn, not where it stood before it bent outwards.
+  k.reset(42); k.feed('絕望痛苦悲傷孤單。'.repeat(4)); k.advance(4);
+  const offsets = k.state().flowers.map((_, i) => inspect.headOffset(i)).filter(Number.isFinite);
+  // Standing heads measure up to .034 this way, smaller ones a little more.
+  assert(offsets.length >= 5 && Math.max(...offsets) < .06, 'heads answer at the end of their drawn stem: ' + Math.max(...offsets));
+
+  // 4. Still-frame render idempotency with 3D weighted depth span.
+  k.advance(2);
+  const inkOnce = inspect.headInk();
+  inspect.bands(); // triggers a second render() without advancing simulation time
+  const inkTwice = inspect.headInk();
+  assert.deepEqual(inkOnce, inkTwice, 'repeated still-frame render() produces identical head shading');
+  console.log('Passed v3.8 polish: smooth solo wilt/flourish & foliage dye transitions, continuous flower hues across startles & 38-cap replacement, a closed bud after an early bead, heads that answer where they are drawn, and stateless 3D depth shading.');
+}
+
 const benchmarks = {
   desktopTurn: () => timeTurnWeather(1280,760,2),
   phoneTurn: () => timeTurnWeather(390,844,3),
@@ -7113,7 +7252,7 @@ const benchmarks = {
   phoneReadings: () => timeFlowerReadings(390,844,2)
 };
 if (process.argv[2] === '--only') {
-  const only = {pourPot:testPourPot,ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
+  const only = {smoothMotion:testSmoothMotion,pourPot:testPourPot,ecologySpeaks:testEcologySpeaks,roomBench:benchRoom,room:async()=>{await testRoomAttribution(); await testRoomDirection(); await testSharedMeaning();},share: testShare, judge: testJudge, undertone: testUndertone, life: testLife, face: testFace, imagery: testImagery, soundscape: testSoundscape, extreme: testExtreme, drama: testDrama, living: testLiving};
   assert(Object.hasOwn(only, process.argv[3]), 'unknown test');
   Promise.resolve(only[process.argv[3]]()).catch(err => { console.error(err); process.exitCode = 1; });
 } else if (process.argv[2] === '--bench-case') {
